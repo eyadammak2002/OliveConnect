@@ -1,0 +1,153 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { finalize } from 'rxjs';
+import { UserService } from '../../services/user.service';
+import { RegistrationRequest, Role, User } from '../../models/user.model';
+
+@Component({
+  selector: 'app-users-page',
+  imports: [ReactiveFormsModule, DatePipe],
+  templateUrl: './users-page.html',
+  styleUrl: './users-page.css',
+})
+export class UsersPage implements OnInit {
+  private fb = inject(FormBuilder);
+  private userService = inject(UserService);
+
+  roles: Role[] = ['ADMIN', 'FARMER', 'MANAGER', 'WORKER'];
+
+  users = signal<User[]>([]);
+  registrationRequests = signal<RegistrationRequest[]>([]);
+  approvalInProgress = signal(new Set<string>());
+  error = signal<string | null>(null);
+  editingId = signal<string | null>(null);
+
+  form = this.fb.nonNullable.group({
+    email: ['', [Validators.required, Validators.email]],
+    fullName: ['', Validators.required],
+    role: ['FARMER' as Role, Validators.required],
+  });
+
+  ngOnInit(): void {
+    this.load();
+    this.loadRegistrationRequests();
+  }
+
+  load(): void {
+    this.userService.findAll().subscribe({
+      next: (list) => this.users.set(list),
+      error: (e) => this.showError(e),
+    });
+  }
+
+  loadRegistrationRequests(): void {
+    this.userService.findPendingRegistrationRequests().subscribe({
+      next: (requests) => this.registrationRequests.set(requests),
+      error: (e) => this.showError(e),
+    });
+  }
+
+  approveRegistration(request: RegistrationRequest): void {
+    if (this.approvalInProgress().has(request.email)) return;
+
+    this.approvalInProgress.update((emails) => new Set(emails).add(request.email));
+    this.error.set(null);
+    this.userService.approveRegistration(request.email)
+      .pipe(finalize(() => this.approvalInProgress.update((emails) => {
+        const next = new Set(emails);
+        next.delete(request.email);
+        return next;
+      })))
+      .subscribe({
+        next: () => {
+          this.load();
+          this.loadRegistrationRequests();
+        },
+        error: (e) => this.showError(e),
+      });
+  }
+
+  downloadRegistrationDocument(request: RegistrationRequest): void {
+    this.userService.downloadRegistrationDocument(request.email).subscribe({
+      next: (response) => {
+        if (!response.body) {
+          this.error.set('Le justificatif reçu est vide.');
+          return;
+        }
+        const contentDisposition = response.headers.get('content-disposition') ?? '';
+        const filename = contentDisposition.match(/filename="?([^";]+)"?/i)?.[1] ?? 'justificatif';
+        const url = URL.createObjectURL(response.body);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (e) => this.showError(e),
+    });
+  }
+
+  rejectRegistration(request: RegistrationRequest): void {
+    if (!confirm(`Refuser la demande de ${request.fullName} ?`)) return;
+    this.error.set(null);
+    this.userService.rejectRegistration(request.email).subscribe({
+      next: () => this.loadRegistrationRequests(),
+      error: (e) => this.showError(e),
+    });
+  }
+
+  submit(): void {
+    if (this.form.invalid) return;
+    this.error.set(null);
+    const v = this.form.getRawValue();
+    const id = this.editingId();
+
+    const request$ = id
+      ? this.userService.update(id, { fullName: v.fullName, role: v.role })
+      : this.userService.invite({ email: v.email, fullName: v.fullName, role: v.role });
+
+    request$.subscribe({
+      next: () => { this.cancelEdit(); this.load(); },
+      error: (e) => this.showError(e),
+    });
+  }
+
+  edit(u: User): void {
+    this.error.set(null);
+    this.editingId.set(u.id);
+    this.form.controls.email.disable();
+    this.form.patchValue({ email: u.email, fullName: u.fullName, role: u.role });
+  }
+
+  cancelEdit(): void {
+    this.editingId.set(null);
+    this.form.controls.email.enable();
+    this.form.reset({ email: '', fullName: '', role: 'FARMER' });
+  }
+
+  countByRole(role: Role): number {
+    return this.users().filter((user) => user.role === role).length;
+  }
+
+  remove(u: User): void {
+    if (!confirm(`Supprimer ${u.fullName} ?`)) return;
+    this.userService.delete(u.id).subscribe({
+      next: () => this.load(),
+      error: (e) => this.showError(e),
+    });
+  }
+
+  private showError(e: any): void {
+    if (e.status === 0) {
+      this.error.set('Backend injoignable. Vérifie que Spring Boot tourne sur le port 8080.');
+      return;
+    }
+    const body = e.error;
+    if (body && typeof body === 'object') {
+      this.error.set(Object.values(body).join(' | '));
+    } else {
+      this.error.set('Erreur inattendue');
+    }
+  }
+}

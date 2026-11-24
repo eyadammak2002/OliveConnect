@@ -1,1 +1,80 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  /* Palette */
+  --olive-900: #1d3326;
+  --olive-700: #2d4d38;
+  --olive-500: #4a7050;
+  --sage-400: #90a889;
+  --sage-200: #dce6d6;
+  --sand-200: #e8ecdf;
+  --sand-100: #f1f4ec;
+  --ivory: #f8faf6;
+  --gold: #c5a45d;
+  --gold-soft: #e8ddb9;
+  --ink: #1e2b22;
+  --ink-soft: #657367;
+  --danger: #A4443A;
+  --danger-soft: #F6E3E0;
+  --white: #FFFFFF;
+
+  /* Typographie */
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Formes et profondeur */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --border: 1px solid rgba(39, 67, 47, 0.11);
+  --shadow-sm: 0 2px 6px rgba(29, 51, 38, 0.04);
+  --shadow-md: 0 12px 32px -14px rgba(29, 51, 38, 0.2);
+  --shadow-lg: 0 24px 64px -20px rgba(18, 38, 25, 0.3);
+
+  /* Mouvement */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --t-fast: 160ms;
+  --t-base: 280ms;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: #f4f6f1;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--olive-700);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+::selection { background: var(--gold-soft); color: var(--olive-900); }
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--sage-200); border-radius: 10px; border: 2px solid var(--ivory); }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
