@@ -156,7 +156,7 @@ export class WorkersPage implements OnInit {
       return;
     }
     if (err.status === 403) {
-      this.error.set('Accès refusé : cette page est réservée aux rôles MANAGER et ADMIN.');
+      this.error.set('Accès refusé : cette page est réservée au responsable logistique et à l’administrateur.');
       return;
     }
     if (err.status === 0) {
