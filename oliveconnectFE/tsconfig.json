@@ -3,7 +3,11 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-  "outDir": "./dist/out-tsc",
+    "outDir": "./dist/out-tsc",
+    /*nour : zedt he4i khater tal3etli erreur */
+    "rootDir": "./src",
+   /* rootDir khw */
+
     "strict": true,
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
