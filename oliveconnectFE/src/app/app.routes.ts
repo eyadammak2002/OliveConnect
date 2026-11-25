@@ -11,5 +11,7 @@ export const routes: Routes = [
   { path: 'accept-invitation', component: AcceptInvitationPage },
   { path: 'registration-request', component: RegistrationRequestPage },
   { path: 'users', component: UsersPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
+   { path: 'resources', canActivate: [authGuard], data: { roles: ['MANAGER', 'ADMIN'] }, loadChildren: () => import('./pages/resources/resources.routes').then((m) => m.RESOURCES_ROUTES) },
   { path: '**', redirectTo: 'login' },
+ 
 ];
