@@ -51,6 +51,11 @@
             <span>Demandes de récolte</span>
             <span class="nav-arrow" aria-hidden="true">›</span>
           </a>
+          <a routerLink="/dashboard/cooperative" routerLinkActive="active" (click)="menuOpen.set(false)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span>Espace coopérative</span>
+            <span class="nav-arrow" aria-hidden="true">›</span>
+          </a>
         }
         @if (currentUser()?.role === 'ADMIN') {
         <span class="nav-label">Administration</span>
@@ -74,43 +79,31 @@
           <span>Variétés d’olivier</span>
           <span class="nav-arrow" aria-hidden="true">›</span>
         </a>
+        <a routerLink="/dashboard/cooperative" routerLinkActive="active" (click)="menuOpen.set(false)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Espace coopérative</span>
+          <span class="nav-arrow" aria-hidden="true">›</span>
+        </a>
         }
         @if (currentUser()?.role === 'COLLECTION_MANAGER'
           || currentUser()?.role === 'TEAM_LEADER'
           || currentUser()?.role === 'MILL_MANAGER') {
-          <span class="nav-label">Coopérative</span>
+          <span class="nav-label">Opérations</span>
           <a routerLink="/orchard-map" routerLinkActive="active" (click)="menuOpen.set(false)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.2"/></svg>
             <span>Carte des oliveraies</span>
             <span class="nav-arrow" aria-hidden="true">›</span>
           </a>
-          <a routerLink="/dashboard/cooperative" routerLinkActive="active" (click)="menuOpen.set(false)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <span>Espace du rôle</span>
-            <span class="nav-arrow" aria-hidden="true">›</span>
-          </a>
         }
 
-        <!-- partie responsible logistique -->
-              @if (['LOGISTICS_MANAGER'].includes(currentUser()?.role ?? '')) {
+        @if (currentUser()?.role === 'LOGISTICS_MANAGER') {
         <span class="nav-label">Logistique</span>
         <a routerLink="/resources/workers" routerLinkActive="active" (click)="menuOpen.set(false)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>
           <span>Ouvriers</span>
           <span class="nav-arrow" aria-hidden="true">›</span>
         </a>
-         <span class="nav-label">Coopérative</span>
-          <a routerLink="/orchard-map" routerLinkActive="active" (click)="menuOpen.set(false)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.2"/></svg>
-            <span>Carte des oliveraies</span>
-            <span class="nav-arrow" aria-hidden="true">›</span>
-          </a>
-          <a routerLink="/dashboard/cooperative" routerLinkActive="active" (click)="menuOpen.set(false)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <span>Espace du rôle</span>
-            <span class="nav-arrow" aria-hidden="true">›</span>
-          </a>
-      }
+        }
 
       </nav>
 

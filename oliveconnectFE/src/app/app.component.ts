@@ -45,7 +45,8 @@ export class AppComponent {
     const role = this.currentUser()?.role;
     if (role === 'FARMER') return '/dashboard/farmer';
     if (role === 'ADMIN') return '/users';
-    return '/dashboard/cooperative';
+    if (role === 'LOGISTICS_MANAGER') return '/resources/workers';
+    return '/orchard-map';
   }
 
   private isPublicRoute(url: string): boolean {
