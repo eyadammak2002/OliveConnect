@@ -37,5 +37,6 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { roles: ['COLLECTION_MANAGER', 'TEAM_LEADER', 'LOGISTICS_MANAGER', 'MILL_MANAGER'] },
   },
+ { path: 'resources', canActivate: [authGuard], data: { roles: ['ADMIN', 'LOGISTICS_MANAGER'] }, loadChildren: () => import('./pages/resources/resources.routes').then((m) => m.RESOURCES_ROUTES) },
   { path: '**', redirectTo: 'login' },
 ];
