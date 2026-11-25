@@ -1,0 +1,114 @@
+<section class="page harvest-page">
+  <header class="harvest-hero">
+    <div>
+      <span class="eyebrow"><span class="eyebrow-dot"></span> Demandes de récolte</span>
+      <h1>Planifier une récolte</h1>
+      <p>Déclarez une récolte planifiée ou urgente pour l’un de vos vergers.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="notice error" role="alert">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="notice success" role="status">{{ success() }}</div>
+  }
+
+  <div class="harvest-layout">
+    <form class="card harvest-form" [formGroup]="form" (ngSubmit)="submit()">
+      <span class="section-kicker">{{ editingId() ? 'Modifier la demande' : 'Nouvelle déclaration' }}</span>
+      <h2>{{ editingId() ? 'Modifier ma demande' : 'Déclarer une récolte' }}</h2>
+
+      <div class="field">
+        <label for="orchardId">Verger concerné</label>
+        <select id="orchardId" formControlName="orchardId">
+          <option value="">Sélectionnez un verger</option>
+          @for (orchard of orchards(); track orchard.id) {
+            <option [value]="orchard.id">{{ orchard.name }} — {{ orchard.governorate }}</option>
+          }
+        </select>
+      </div>
+
+      <fieldset class="request-type">
+        <legend>Type de récolte</legend>
+        <label>
+          <input type="radio" formControlName="requestType" value="PLANNED" />
+          <span><strong>Planifiée</strong><small>Récolte prévue à une date choisie.</small></span>
+        </label>
+        <label>
+          <input type="radio" formControlName="requestType" value="URGENT" />
+          <span><strong>Urgente</strong><small>Récolte à traiter en priorité.</small></span>
+        </label>
+      </fieldset>
+
+      @if (form.controls.requestType.value === 'PLANNED') {
+        <div class="field">
+          <label for="preferredDate">Date souhaitée</label>
+          <input id="preferredDate" type="date" formControlName="preferredDate" />
+        </div>
+      }
+
+      <div class="field">
+        <label for="estimatedQuantityKg">Quantité estimée (kg)</label>
+        <input id="estimatedQuantityKg" type="number" min="1" max="1000000" formControlName="estimatedQuantityKg" />
+      </div>
+
+      <div class="field">
+        <label for="notes">Informations complémentaires</label>
+        <textarea id="notes" rows="4" formControlName="notes"
+                  placeholder="Accès, maturité, contraintes ou informations utiles…"></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="primary-button" [disabled]="form.invalid || saving()">
+          {{ saving() ? 'Envoi…' : (editingId() ? 'Enregistrer les modifications' : 'Envoyer la demande') }}
+        </button>
+        @if (editingId()) {
+          <button type="button" class="secondary-button" (click)="cancelEdit()">Annuler</button>
+        }
+      </div>
+    </form>
+
+    <section class="card requests-list" aria-labelledby="requests-heading">
+      <div class="list-heading">
+        <div>
+          <span class="section-kicker">Suivi des demandes</span>
+          <h2 id="requests-heading">Mes récoltes</h2>
+        </div>
+        <span class="count">{{ requests().length }}</span>
+      </div>
+
+      @if (loading()) {
+        <p class="list-message">Chargement des demandes…</p>
+      } @else if (requests().length) {
+        @for (request of requests(); track request.id) {
+          <article class="request-row">
+            <div class="request-main">
+              <span class="request-icon" [class.urgent]="request.requestType === 'URGENT'" aria-hidden="true">♧</span>
+              <div>
+                <strong>{{ request.orchardName }}</strong>
+                <small>{{ typeLabel(request.requestType) }}</small>
+                @if (request.preferredDate) {
+                  <small>Souhaitée le {{ request.preferredDate | date:'dd/MM/yyyy' }}</small>
+                }
+              </div>
+            </div>
+            <div class="request-quantity">
+              <strong>{{ request.estimatedQuantityKg | number }}</strong>
+              <small>kg estimés</small>
+            </div>
+            <span class="status" [attr.data-status]="request.status">{{ statusLabel(request.status) }}</span>
+            <div class="request-actions">
+              @if (canEdit(request)) {
+                <button type="button" class="text-button" (click)="edit(request)">Modifier</button>
+                <button type="button" class="text-button danger" (click)="cancelRequest(request)">Annuler</button>
+              }
+            </div>
+          </article>
+        }
+      } @else {
+        <p class="list-message">Aucune demande de récolte enregistrée.</p>
+      }
+    </section>
+  </div>
+</section>

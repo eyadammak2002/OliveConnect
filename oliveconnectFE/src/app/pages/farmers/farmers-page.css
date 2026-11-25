@@ -1,0 +1,27 @@
+.farmers-page { display: grid; gap: 1.25rem; }
+.farmers-hero { padding: clamp(1.25rem, 3vw, 2rem); border-radius: 22px; background: linear-gradient(120deg, #203b2b, #45674a); color: #fff; }
+.farmers-hero h1 { margin: .4rem 0; color: #fff; font-size: clamp(1.8rem, 3vw, 2.5rem); }
+.farmers-hero p { margin: 0; color: rgba(255,255,255,.82); }
+.farmers-hero .section-kicker { color: #d7c58d; }
+.profile-notice, .profile-message { padding: 1rem 1.2rem; border-radius: 14px; }
+.profile-notice.error { color: #7a2c25; background: #fae9e6; }
+.profile-notice.success { color: #285437; background: #e7f2e7; }
+.profile-message { margin: 0; color: #68746a; }
+.profile-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+.profile-layout.admin-layout { grid-template-columns: minmax(240px, .7fr) minmax(0, 1.8fr); align-items: start; }
+.farmer-list, .profile-form { padding: clamp(1.1rem, 2.4vw, 1.6rem); }
+.card-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.2rem; }
+.card-heading h2 { font-size: 1.4rem; }
+.profile-count { display: grid; place-items: center; min-width: 2rem; height: 2rem; border-radius: 50%; background: #e8ecdf; color: #2d4d38; font-weight: 700; }
+.farmer-option { display: grid; width: 100%; gap: .25rem; padding: .9rem; border: 0; border-top: 1px solid #e8ecdf; background: transparent; text-align: left; cursor: pointer; color: #203b2b; }
+.farmer-option.selected { background: #f0f4eb; border-radius: 10px; }
+.farmer-option small, .farmer-option span, .profile-email { color: #657367; overflow-wrap: anywhere; }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.field-grid label { display: grid; gap: .4rem; font-weight: 600; color: #364a3b; }
+.field-grid input, .field-grid select { min-width: 0; width: 100%; min-height: 46px; padding: .65rem .75rem; border: 1px solid #d5ded2; border-radius: 10px; background: #fff; color: #1e2b22; }
+.field-grid .wide { grid-column: 1 / -1; }
+.profile-actions { display: flex; justify-content: flex-end; margin-top: 1.25rem; }
+.primary-button { min-height: 46px; padding: .7rem 1.1rem; border: 0; border-radius: 10px; background: #2d4d38; color: #fff; font-weight: 700; cursor: pointer; }
+.primary-button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 800px) { .profile-layout.admin-layout { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .field-grid { grid-template-columns: 1fr; } .field-grid .wide { grid-column: auto; } }

@@ -1,0 +1,149 @@
+<main class="auth-page">
+  <section class="auth-story" aria-label="À propos d’OliveConnect">
+    <a class="auth-brand" routerLink="/login" aria-label="OliveConnect, accueil">
+      <svg class="auth-brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <circle cx="24" cy="24" r="23" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M14 33c8-1 15-8 20-19" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        <ellipse cx="19" cy="27" rx="5" ry="2.4" transform="rotate(-35 19 27)" fill="#A3AD83"/>
+        <ellipse cx="25" cy="21" rx="5" ry="2.4" transform="rotate(-45 25 21)" fill="#A3AD83"/>
+        <ellipse cx="31" cy="16" rx="4.4" ry="2.1" transform="rotate(-55 31 16)" fill="#A3AD83"/>
+      </svg>
+      <span class="auth-brand-copy">
+        <span class="auth-brand-name">OliveConnect</span>
+        <span class="auth-brand-tag">Récolte &amp; pressoirs</span>
+      </span>
+    </a>
+    <div class="story-content">
+      <span class="story-kicker">Rejoignez l’équipe</span>
+      <h2>La prochaine<br><em>saison se prépare.</em></h2>
+      <p>Faites une demande d’accès à OliveConnect. Un administrateur examinera votre demande avant toute activation.</p>
+    </div>
+    <div class="story-footer"><span class="story-dot"></span>Votre compte reste protégé jusqu’à son approbation.</div>
+  </section>
+
+  <section class="auth-main">
+    <section class="auth-card registration-card" aria-labelledby="registration-title">
+      <p class="eyebrow">Adhésion agricole · Demande à vérifier</p>
+      <h1 id="registration-title">Demander à devenir agriculteur adhérent</h1>
+      <p class="intro">
+        Décrivez votre exploitation. Après vérification, l’administrateur pourra approuver votre demande et vous envoyer un lien d’activation par e-mail.
+      </p>
+
+      @if (error()) {
+        <div class="alert" role="alert">{{ error() }}</div>
+      }
+      @if (success()) {
+        <div class="success" role="status">{{ success() }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <h2 class="form-section-title">Informations personnelles</h2>
+        <div class="registration-fields">
+          <div class="field">
+            <label for="firstName">Prénom</label>
+            <input id="firstName" type="text" formControlName="firstName" autocomplete="given-name" />
+            @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
+              <small class="error">Saisissez votre prénom.</small>
+            }
+          </div>
+          <div class="field">
+            <label for="lastName">Nom</label>
+            <input id="lastName" type="text" formControlName="lastName" autocomplete="family-name" />
+            @if (form.controls.lastName.touched && form.controls.lastName.invalid) {
+              <small class="error">Saisissez votre nom.</small>
+            }
+          </div>
+          <div class="field">
+            <label for="phone">Téléphone</label>
+            <input id="phone" type="tel" formControlName="phone" autocomplete="tel" placeholder="+216 ..." />
+            @if (form.controls.phone.touched && form.controls.phone.invalid) {
+              <small class="error">Saisissez un numéro de téléphone valide.</small>
+            }
+          </div>
+          <div class="field">
+            <label for="email">Adresse e-mail</label>
+            <input id="email" type="email" formControlName="email" autocomplete="email"
+                   placeholder="nom@exemple.com" />
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <small class="error">Saisissez une adresse e-mail valide.</small>
+            }
+          </div>
+        </div>
+
+        <h2 class="form-section-title">Exploitation agricole</h2>
+        <div class="field">
+          <label for="agriculturalStatus">Statut agricole</label>
+          <select id="agriculturalStatus" formControlName="agriculturalStatus">
+            <option value="OWNER">Propriétaire agricole</option>
+            <option value="OPERATOR">Exploitant agricole</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="farmName">Nom de l’exploitation</label>
+          <input id="farmName" type="text" formControlName="farmName" />
+          @if (form.controls.farmName.touched && form.controls.farmName.invalid) {
+            <small class="error">Le nom de l’exploitation est obligatoire.</small>
+          }
+        </div>
+        <div class="registration-fields">
+          <div class="field">
+            <label for="governorate">Gouvernorat</label>
+            <input id="governorate" type="text" formControlName="governorate" />
+          </div>
+          <div class="field">
+            <label for="delegation">Délégation</label>
+            <input id="delegation" type="text" formControlName="delegation" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="farmAddress">Adresse de l’exploitation</label>
+          <input id="farmAddress" type="text" formControlName="farmAddress" autocomplete="street-address" />
+        </div>
+        <div class="registration-fields">
+          <div class="field">
+            <label for="totalAreaHectares">Superficie totale (hectares)</label>
+            <input id="totalAreaHectares" type="number" min="0.01" step="0.01" formControlName="totalAreaHectares" />
+            @if (form.controls.totalAreaHectares.touched && form.controls.totalAreaHectares.invalid) {
+              <small class="error">La superficie doit être supérieure à zéro.</small>
+            }
+          </div>
+          <div class="field">
+            <label for="orchardCount">Nombre de vergers</label>
+            <input id="orchardCount" type="number" min="1" step="1" formControlName="orchardCount" />
+            @if (form.controls.orchardCount.touched && form.controls.orchardCount.invalid) {
+              <small class="error">Saisissez au moins un verger.</small>
+            }
+          </div>
+          <div class="field">
+            <label for="oliveTreeCount">Nombre approximatif d’oliviers</label>
+            <input id="oliveTreeCount" type="number" min="1" step="1" formControlName="oliveTreeCount" />
+            @if (form.controls.oliveTreeCount.touched && form.controls.oliveTreeCount.invalid) {
+              <small class="error">Saisissez au moins un olivier.</small>
+            }
+          </div>
+        </div>
+        <div class="field">
+          <label for="oliveVarieties">Variétés d’oliviers cultivées</label>
+          <input id="oliveVarieties" type="text" formControlName="oliveVarieties"
+                 placeholder="Ex. Chemlali, Chetoui" />
+        </div>
+        <div class="field">
+          <label for="supportingDocumentInput">Document justificatif (PDF, JPG ou PNG, 5 Mo max.)</label>
+          <input #supportingDocumentInput id="supportingDocumentInput" type="file"
+                 accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                 (change)="setSupportingDocument($event)" />
+          @if (supportingDocument()) {
+            <small>{{ supportingDocument()?.name }}</small>
+          }
+        </div>
+
+        <button class="submit-button" type="submit" [disabled]="loading()">
+          {{ loading() ? 'Envoi en cours…' : 'Soumettre ma demande d’adhésion' }}
+        </button>
+      </form>
+
+      <p class="registration-link"><a routerLink="/login">← Retour à la connexion</a></p>
+    </section>
+    <p class="auth-footer">Vos informations sont utilisées uniquement pour traiter votre demande.</p>
+  </section>
+</main>
