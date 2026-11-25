@@ -7,4 +7,9 @@ export const RESOURCES_ROUTES: Routes = [
     path: 'workers',
     loadComponent: () => import('./workers-page').then((m) => m.WorkersPage),
   },
+  {
+  path: 'tractors',
+  loadComponent: () =>
+    import('./tractors-page').then((m) => m.TractorsPage),
+},
 ];
