@@ -134,15 +134,18 @@
       <div class="field">
         <label for="role">Rôle</label>
         <select id="role" formControlName="role">
+          @if (editingId() && form.controls.role.value === '') {
+            <option value="" disabled>Choisissez un rôle valide</option>
+          }
           @for (r of roles; track r) {
-            <option [value]="r">{{ r }}</option>
+            <option [value]="r">{{ roleLabel(r) }}</option>
           }
         </select>
       </div>
 
       <div class="actions">
-        <button type="submit" class="btn btn-primary" [disabled]="form.invalid">
-          {{ editingId() ? 'Enregistrer' : 'Envoyer une invitation' }}
+        <button type="submit" class="btn btn-primary" [disabled]="form.invalid || submitInProgress()">
+          {{ submitInProgress() ? 'Envoi en cours…' : (editingId() ? 'Enregistrer' : 'Envoyer une invitation') }}
         </button>
         @if (editingId()) {
           <button type="button" class="btn btn-ghost" (click)="cancelEdit()">Annuler</button>
@@ -176,7 +179,7 @@
                     </div>
                   </div>
                 </td>
-                <td><span class="badge" [attr.data-role]="u.role">{{ u.role }}</span></td>
+                <td><span class="badge" [attr.data-role]="u.role">{{ roleLabel(u.role) }}</span></td>
                 <td class="date">{{ u.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                 <td>
                   <div class="row-actions">

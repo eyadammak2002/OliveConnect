@@ -37,3 +37,51 @@ Les nouveaux champs sont conservés dans la table Cassandra
 `registration_request_details`, sans modifier ni supprimer la table des demandes
 existante. Le stockage local du justificatif convient au développement ; un
 déploiement partagé doit utiliser un stockage de fichiers privé et persistant.
+
+## Catalogue des variétés d'olivier
+
+Les variétés sont conservées dans la table Cassandra `olive_varieties`.
+`GET /api/olive-varieties/active` expose les variétés disponibles aux agriculteurs.
+Les administrateurs gèrent le catalogue avec `GET /api/olive-varieties`,
+`POST /api/olive-varieties` et `PUT /api/olive-varieties/{id}`. Une désactivation
+masque une variété des nouvelles sélections sans supprimer son historique.
+La création et la modification d'un verger reçoivent `oliveVarieties` comme
+liste d'identifiants UUID. Le backend refuse les variétés absentes ou inactives.
+Les valeurs historiques qui ne figurent plus dans le catalogue sont conservées
+lors de la modification d'un verger. Au premier démarrage, les variétés
+tunisiennes courantes sont ajoutées au catalogue si elles n'existent pas déjà.
+
+## Profils agriculteurs
+
+`GET /api/farmers/me` et `PUT /api/farmers/me` permettent à un agriculteur de
+consulter et modifier sa fiche. Les administrateurs peuvent consulter les fiches
+avec `GET /api/farmers` et les mettre à jour avec `GET/PUT /api/farmers/{id}`.
+Les profils sont stockés dans `farmers`. Pour les adhérents existants, les
+informations de `registration_request_details` servent de lecture de secours
+jusqu'à leur première modification.
+
+## Smart Orchard Map
+
+Les endpoints authentifiés `GET /api/orchards/map`,
+`GET /api/orchards/map/{id}`, `GET /api/orchards/map/statistics` et
+`GET /api/orchards/map/search` alimentent la carte Leaflet. Un agriculteur ne
+voit que ses oliveraies; l'administrateur et les rôles opérationnels voient les
+données nécessaires à la carte. Les visiteurs restent limités aux informations
+publiques exposées par `/api/public/orchards`; ils ne reçoivent ni coordonnées
+GPS précises, ni identité d'agriculteur, ni statut opérationnel.
+
+La carte réutilise le dernier statut non annulé d'une demande de récolte. Tant
+qu'il n'existe pas d'entité `Alert` dans le module de récolte, les alertes
+urgentes sont dérivées d'une maturité `URGENT` ou d'une demande de récolte
+`URGENT`. Les vergers sans coordonnées sont affichés dans la liste mais ne
+reçoivent pas de position approximative. Les fonds cartographiques utilisent
+les tuiles OpenStreetMap; les déploiements manipulant des coordonnées sensibles
+doivent valider ce fournisseur ou utiliser un service de tuiles auto-hébergé.
+
+Les nouveaux vergers et les modifications doivent inclure une latitude et une
+longitude valides. Depuis le formulaire, l'agriculteur peut saisir les
+coordonnées ou les relever sur place avec le GPS du navigateur (permission
+requise; HTTPS nécessaire en déploiement). La carte offre ensuite des liens
+d'itinéraire Google Maps et Waze vers la position enregistrée. L'indication de
+précision GPS est celle fournie par l'appareil et doit être vérifiée sur le
+terrain avant d'envoyer une équipe.

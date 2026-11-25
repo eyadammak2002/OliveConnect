@@ -1,0 +1,138 @@
+package oliveconnectBE.service.impl;
+
+import oliveconnectBE.dao.OrchardRepository;
+import oliveconnectBE.dto.OrchardRequest;
+import oliveconnectBE.dto.OrchardResponse;
+import oliveconnectBE.dto.PublicOrchardResponse;
+import oliveconnectBE.entities.Orchard;
+import oliveconnectBE.entities.OrchardKey;
+import oliveconnectBE.exception.ResourceNotFoundException;
+import oliveconnectBE.service.interfaces.OrchardService;
+import oliveconnectBE.service.interfaces.OliveVarietyService;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+public class OrchardServiceImpl implements OrchardService {
+
+    private final OrchardRepository orchardRepository;
+    private final OliveVarietyService oliveVarietyService;
+
+    public OrchardServiceImpl(OrchardRepository orchardRepository, OliveVarietyService oliveVarietyService) {
+        this.orchardRepository = orchardRepository;
+        this.oliveVarietyService = oliveVarietyService;
+    }
+
+    @Override
+    public List<OrchardResponse> findMine(UUID farmerId) {
+        return orchardRepository.findByFarmerId(farmerId).stream()
+                .sorted(Comparator.comparing(Orchard::getCreatedAt,
+                        Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Override
+    public List<PublicOrchardResponse> findPublic() {
+        return orchardRepository.findAll().stream()
+                .filter(orchard -> orchard.getOrchardStatus() != oliveconnectBE.entities.enums.OrchardStatus.INACTIVE)
+                .sorted(Comparator.comparing(Orchard::getGovernorate, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(Orchard::getName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .map(orchard -> new PublicOrchardResponse(
+                        orchard.getName(),
+                        orchard.getGovernorate(),
+                        orchard.getDelegation(),
+                        orchard.getArea(),
+                        orchard.getOliveVarieties(),
+                        orchard.getOliveTreeCount(),
+                        orchard.getMaturityStatus()))
+                .toList();
+    }
+
+    @Override
+    public long countByFarmer(UUID farmerId) {
+        return orchardRepository.countByFarmerId(farmerId);
+    }
+
+    @Override
+    public OrchardResponse findMine(UUID farmerId, UUID orchardId) {
+        return toResponse(getOwned(farmerId, orchardId));
+    }
+
+    @Override
+    public OrchardResponse create(UUID farmerId, OrchardRequest request) {
+        Instant now = Instant.now();
+        Orchard orchard = new Orchard();
+        orchard.setKey(new OrchardKey(farmerId, UUID.randomUUID()));
+        apply(orchard, request, null);
+        orchard.setCreatedAt(now);
+        orchard.setUpdatedAt(now);
+        return toResponse(orchardRepository.save(orchard));
+    }
+
+    @Override
+    public OrchardResponse update(UUID farmerId, UUID orchardId, OrchardRequest request) {
+        Orchard orchard = getOwned(farmerId, orchardId);
+        apply(orchard, request, orchard.getOliveVarieties());
+        orchard.setUpdatedAt(Instant.now());
+        return toResponse(orchardRepository.save(orchard));
+    }
+
+    @Override
+    public void delete(UUID farmerId, UUID orchardId) {
+        orchardRepository.delete(getOwned(farmerId, orchardId));
+    }
+
+    private Orchard getOwned(UUID farmerId, UUID orchardId) {
+        return orchardRepository.findById(new OrchardKey(farmerId, orchardId))
+                .orElseThrow(() -> new ResourceNotFoundException("Verger introuvable."));
+    }
+
+    private void apply(Orchard orchard, OrchardRequest request, String existingVarieties) {
+        orchard.setName(request.name().trim());
+        orchard.setGovernorate(request.governorate().trim());
+        orchard.setDelegation(request.delegation().trim());
+        orchard.setAddress(request.address().trim());
+        orchard.setLatitude(request.latitude());
+        orchard.setLongitude(request.longitude());
+        orchard.setArea(request.area());
+        String selectedVarieties = String.join(", ",
+                oliveVarietyService.resolveActiveLabels(request.oliveVarieties()));
+        String legacyVarieties = existingVarieties == null ? "" : Arrays.stream(existingVarieties.split(","))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty()
+                        && (!oliveVarietyService.isKnownLabel(value) || !oliveVarietyService.isActiveLabel(value)))
+                .collect(Collectors.joining(", "));
+        orchard.setOliveVarieties(legacyVarieties.isEmpty()
+                ? selectedVarieties
+                : selectedVarieties + ", " + legacyVarieties);
+        orchard.setOliveTreeCount(request.oliveTreeCount());
+        orchard.setOrchardStatus(request.orchardStatus());
+        orchard.setMaturityStatus(request.maturityStatus());
+    }
+
+    private OrchardResponse toResponse(Orchard orchard) {
+        return new OrchardResponse(
+                orchard.getKey().getId(),
+                orchard.getKey().getFarmerId(),
+                orchard.getName(),
+                orchard.getGovernorate(),
+                orchard.getDelegation(),
+                orchard.getAddress(),
+                orchard.getLatitude(),
+                orchard.getLongitude(),
+                orchard.getArea(),
+                orchard.getOliveVarieties(),
+                orchard.getOliveTreeCount(),
+                orchard.getOrchardStatus(),
+                orchard.getMaturityStatus(),
+                orchard.getCreatedAt(),
+                orchard.getUpdatedAt());
+    }
+}

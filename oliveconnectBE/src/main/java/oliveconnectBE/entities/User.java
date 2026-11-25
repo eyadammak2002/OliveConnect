@@ -1,6 +1,5 @@
 package oliveconnectBE.entities;
 
-import oliveconnectBE.entities.enums.Role;
 import org.springframework.data.cassandra.core.mapping.Column;
 import org.springframework.data.cassandra.core.mapping.PrimaryKey;
 import org.springframework.data.cassandra.core.mapping.Table;
@@ -22,7 +21,7 @@ public class User {
     @Column("full_name")
     private String fullName;
 
-    private Role role;
+    private String role;
 
     @Column("created_at")
     private Instant createdAt;
@@ -37,8 +36,8 @@ public class User {
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
-    public Role getRole() { return role; }
-    public void setRole(Role role) { this.role = role; }
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public boolean isEnabled() { return enabled; }

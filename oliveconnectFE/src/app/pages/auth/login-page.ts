@@ -8,8 +8,10 @@ import { Role } from '../../models/user.model';
 const landingPageByRole: Record<Role, string> = {
   ADMIN: '/users',
   FARMER: '/dashboard/farmer',
-  MANAGER: '/dashboard/manager',
-  WORKER: '/dashboard/worker',
+  COLLECTION_MANAGER: '/dashboard/cooperative',
+  TEAM_LEADER: '/dashboard/cooperative',
+  LOGISTICS_MANAGER: '/dashboard/cooperative',
+  MILL_MANAGER: '/dashboard/cooperative',
 };
 
 @Component({

@@ -6,6 +6,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import oliveconnectBE.entities.User;
+import oliveconnectBE.entities.enums.Role;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -31,11 +32,11 @@ public class JwtService {
         this.expiration = expiration;
     }
 
-    public String generateToken(User user) {
+    public String generateToken(User user, Role role) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(user.getId().toString())
-                .claim("role", user.getRole().name())
+                .claim("role", role.name())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(expiration)))
                 .signWith(signingKey)

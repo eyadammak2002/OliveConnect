@@ -1,0 +1,67 @@
+.cooperative-page {
+  width: min(100%, 1320px);
+  margin: 0 auto;
+  padding: 32px 38px 56px;
+}
+
+.cooperative-hero {
+  margin-bottom: 18px;
+  padding: 30px 34px;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 86% 16%, rgba(161, 187, 131, .2), transparent 28%),
+    linear-gradient(118deg, #274735, #315c3f);
+  color: #fff;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d7c587;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d6c27d;
+}
+
+.cooperative-hero h1 {
+  margin: 10px 0 6px;
+  color: #fff;
+  font-size: clamp(26px, 3vw, 34px);
+}
+
+.cooperative-hero p { margin: 0; color: #d0dece; font-size: 15px; }
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.role-grid article {
+  display: grid;
+  gap: 7px;
+  min-height: 130px;
+  padding: 22px;
+  border: 1px solid rgba(39, 67, 47, .09);
+  border-radius: 16px;
+  background: #fff;
+  color: #718075;
+  font-size: 14px;
+}
+
+.role-grid strong { color: #263d2d; font-size: 17px; }
+
+@media (max-width: 650px) {
+  .cooperative-page { padding: 18px 14px 32px; }
+  .cooperative-hero { padding: 23px; }
+  .role-grid { grid-template-columns: 1fr; }
+}

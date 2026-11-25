@@ -11,10 +11,10 @@ import oliveconnectBE.dto.MessageResponse;
 import oliveconnectBE.dto.UserResponse;
 import oliveconnectBE.entities.InvitationToken;
 import oliveconnectBE.entities.User;
+import oliveconnectBE.entities.enums.Role;
 import oliveconnectBE.exception.InvalidCredentialsException;
 import oliveconnectBE.exception.InvalidInvitationException;
 import oliveconnectBE.exception.ResourceNotFoundException;
-import oliveconnectBE.mapper.UserMapper;
 import oliveconnectBE.security.JwtService;
 import oliveconnectBE.service.interfaces.AuthService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -35,20 +35,17 @@ public class AuthServiceImpl implements AuthService {
     private final InvitationTokenRepository invitationTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-    private final UserMapper userMapper;
 
     public AuthServiceImpl(UserRepository userRepository,
                            UserByEmailRepository userByEmailRepository,
                            InvitationTokenRepository invitationTokenRepository,
                            PasswordEncoder passwordEncoder,
-                           JwtService jwtService,
-                           UserMapper userMapper) {
+                           JwtService jwtService) {
         this.userRepository = userRepository;
         this.userByEmailRepository = userByEmailRepository;
         this.invitationTokenRepository = invitationTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
-        this.userMapper = userMapper;
     }
 
     @Override
@@ -57,12 +54,14 @@ public class AuthServiceImpl implements AuthService {
         User user = userByEmailRepository.findById(email)
                 .flatMap(index -> userRepository.findById(index.getUserId()))
                 .orElseThrow(InvalidCredentialsException::new);
+        Role role = supportedRole(user.getRole());
         if (!user.isEnabled() || user.getPasswordHash() == null
+                || role == null
                 || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }
-        return new AuthResponse(jwtService.generateToken(user),
-                new AuthUserResponse(user.getId(), user.getEmail(), user.getFullName(), user.getRole()));
+        return new AuthResponse(jwtService.generateToken(user, role),
+                new AuthUserResponse(user.getId(), user.getEmail(), user.getFullName(), role));
     }
 
     @Override
@@ -95,7 +94,22 @@ public class AuthServiceImpl implements AuthService {
         if (!user.isEnabled()) {
             throw new InvalidCredentialsException();
         }
-        return userMapper.toResponse(user);
+        Role role = supportedRole(user.getRole());
+        if (role == null) {
+            throw new InvalidCredentialsException();
+        }
+        return new UserResponse(user.getId(), user.getEmail(), user.getFullName(), role.name(), user.getCreatedAt());
+    }
+
+    private Role supportedRole(String role) {
+        if (role == null) {
+            return null;
+        }
+        try {
+            return Role.valueOf(role);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
     }
 
     private String hashToken(String token) {
