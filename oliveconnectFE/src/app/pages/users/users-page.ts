@@ -15,18 +15,26 @@ export class UsersPage implements OnInit {
   private fb = inject(FormBuilder);
   private userService = inject(UserService);
 
-  roles: Role[] = ['ADMIN', 'FARMER', 'MANAGER', 'WORKER'];
+  roles: Role[] = [
+    'ADMIN',
+    'FARMER',
+    'COLLECTION_MANAGER',
+    'TEAM_LEADER',
+    'LOGISTICS_MANAGER',
+    'MILL_MANAGER',
+  ];
 
   users = signal<User[]>([]);
   registrationRequests = signal<RegistrationRequest[]>([]);
   approvalInProgress = signal(new Set<string>());
+  submitInProgress = signal(false);
   error = signal<string | null>(null);
   editingId = signal<string | null>(null);
 
   form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     fullName: ['', Validators.required],
-    role: ['FARMER' as Role, Validators.required],
+    role: ['FARMER', Validators.required],
   });
 
   ngOnInit(): void {
@@ -98,18 +106,27 @@ export class UsersPage implements OnInit {
   }
 
   submit(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid || this.submitInProgress()) return;
     this.error.set(null);
     const v = this.form.getRawValue();
     const id = this.editingId();
+    const role = this.roles.find((candidate) => candidate === v.role);
+    if (!role) {
+      this.error.set('Choisissez un rôle valide pour ce membre.');
+      return;
+    }
 
     const request$ = id
-      ? this.userService.update(id, { fullName: v.fullName, role: v.role })
-      : this.userService.invite({ email: v.email, fullName: v.fullName, role: v.role });
+      ? this.userService.update(id, { fullName: v.fullName, role })
+      : this.userService.invite({ email: v.email, fullName: v.fullName, role });
 
-    request$.subscribe({
+    this.submitInProgress.set(true);
+    request$.pipe(finalize(() => this.submitInProgress.set(false))).subscribe({
       next: () => { this.cancelEdit(); this.load(); },
-      error: (e) => this.showError(e),
+      error: (e) => {
+        if (e.status === 409) this.load();
+        this.showError(e);
+      },
     });
   }
 
@@ -117,7 +134,8 @@ export class UsersPage implements OnInit {
     this.error.set(null);
     this.editingId.set(u.id);
     this.form.controls.email.disable();
-    this.form.patchValue({ email: u.email, fullName: u.fullName, role: u.role });
+    const supportedRole = this.roles.find((role) => role === u.role) ?? '';
+    this.form.patchValue({ email: u.email, fullName: u.fullName, role: supportedRole });
   }
 
   cancelEdit(): void {
@@ -128,6 +146,18 @@ export class UsersPage implements OnInit {
 
   countByRole(role: Role): number {
     return this.users().filter((user) => user.role === role).length;
+  }
+
+  roleLabel(role: string): string {
+    const labels: Record<string, string> = {
+      ADMIN: 'Administrateur',
+      FARMER: 'Agriculteur',
+      COLLECTION_MANAGER: 'Responsable de collecte',
+      TEAM_LEADER: 'Chef d’équipe de récolte',
+      LOGISTICS_MANAGER: 'Responsable logistique',
+      MILL_MANAGER: 'Responsable du pressoir',
+    };
+    return labels[role] ?? `Rôle à corriger (${role})`;
   }
 
   remove(u: User): void {

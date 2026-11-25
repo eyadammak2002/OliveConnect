@@ -41,8 +41,15 @@ export class AppComponent {
       : 'OC';
   }
 
+  homeRoute(): string {
+    const role = this.currentUser()?.role;
+    if (role === 'FARMER') return '/dashboard/farmer';
+    if (role === 'ADMIN') return '/users';
+    return '/dashboard/cooperative';
+  }
+
   private isPublicRoute(url: string): boolean {
     const path = url.split(/[?#]/, 1)[0];
-    return ['/login', '/registration-request', '/accept-invitation'].includes(path);
+    return ['/', '/login', '/registration-request', '/accept-invitation'].includes(path);
   }
 }
