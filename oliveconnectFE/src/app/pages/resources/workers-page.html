@@ -1,0 +1,140 @@
+<section class="page">
+  <header class="hero">
+    <div class="hero-text">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> Espace logistique</span>
+      <h1>Gestion des ouvriers</h1>
+      <p>Suivez les ouvriers saisonniers, leur spécialité et leur disponibilité pour les prochaines tournées de récolte.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="alert" role="alert">{{ error() }}</div>
+  }
+
+  <div class="stats">
+    <article class="stat">
+      <div><span class="stat-label">Ouvriers</span><strong>{{ workers().length }}</strong></div>
+      <span class="stat-caption">enregistrés</span>
+    </article>
+    <article class="stat">
+      <div><span class="stat-label">Disponibles</span><strong>{{ availableCount() }}</strong></div>
+      <span class="stat-caption">prêts à partir</span>
+    </article>
+    <article class="stat">
+      <div><span class="stat-label">Indisponibles</span><strong>{{ unavailableCount() }}</strong></div>
+      <span class="stat-caption">en repos ou affectés</span>
+    </article>
+  </div>
+
+  <div class="grid">
+    <form [formGroup]="form" (ngSubmit)="submit()" class="card form-card" novalidate>
+      <span class="section-kicker">{{ editingId() ? 'Mise à jour' : 'Nouvel ouvrier' }}</span>
+      <h2>{{ editingId() ? 'Modifier l’ouvrier' : 'Ajouter un ouvrier' }}</h2>
+      <p class="card-sub">Renseignez l’identité, la spécialité et la disponibilité.</p>
+
+      <div class="field">
+        <label for="fullName">Nom complet</label>
+        <input id="fullName" type="text" formControlName="fullName" placeholder="Prénom Nom" />
+        @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+          <small class="err">Nom obligatoire (120 caractères maximum)</small>
+        }
+      </div>
+
+      <div class="field">
+        <label for="phone">Téléphone</label>
+        <input id="phone" type="tel" formControlName="phone" placeholder="20 123 456" />
+        @if (form.controls.phone.touched && form.controls.phone.invalid) {
+          <small class="err">Numéro valide obligatoire (8 à 20 chiffres)</small>
+        }
+      </div>
+
+      <div class="field">
+        <label for="skill">Spécialité</label>
+        <select id="skill" formControlName="skill">
+          @for (s of skillOptions(); track s) {
+            <option [value]="s">{{ s }}{{ s === legacySkill() ? ' (hors liste)' : '' }}</option>
+          }
+        </select>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" formControlName="available" />
+        <span>Disponible pour les tournées</span>
+      </label>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ editingId() ? 'Enregistrer' : 'Ajouter l’ouvrier' }}
+        </button>
+        @if (editingId()) {
+          <button type="button" class="btn btn-ghost" (click)="cancelEdit()">Annuler</button>
+        }
+      </div>
+    </form>
+
+    <div class="card table-card">
+      <div class="table-head">
+        <div>
+          <span class="section-kicker">Annuaire</span>
+          <h2>Ouvriers saisonniers</h2>
+        </div>
+        <div class="filters" role="group" aria-label="Filtrer par disponibilité">
+          <button type="button" [class.active]="filter() === 'all'" (click)="setFilter('all')">Tous</button>
+          <button type="button" [class.active]="filter() === 'available'" (click)="setFilter('available')">Disponibles</button>
+          <button type="button" [class.active]="filter() === 'unavailable'" (click)="setFilter('unavailable')">Indisponibles</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Ouvrier</th><th>Spécialité</th><th>Disponibilité</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (w of visibleWorkers(); track w.id) {
+              <tr>
+                <td>
+                  <div class="member">
+                    <span class="initial">{{ w.fullName.charAt(0) }}</span>
+                    <div>
+                      <strong>{{ w.fullName }}</strong>
+                      <small>{{ w.phone }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ w.skill }}</td>
+                <td>
+                  <button type="button" class="badge" [class.on]="w.available" (click)="toggleAvailability(w)"
+                          [title]="w.available ? 'Marquer indisponible' : 'Marquer disponible'">
+                    {{ w.available ? 'Disponible' : 'Indisponible' }}
+                  </button>
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <button class="icon-btn" type="button" (click)="edit(w)" aria-label="Modifier" title="Modifier">
+                      <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>
+                    </button>
+                    <button class="icon-btn danger" type="button" (click)="remove(w)" aria-label="Supprimer" title="Supprimer">
+                      <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr class="empty-row">
+                <td colspan="4">
+                  <div class="empty">
+                    <p>{{ loading() ? 'Chargement…' : 'Aucun ouvrier à afficher' }}</p>
+                    @if (!loading()) {
+                      <small>Ajoutez un ouvrier depuis le formulaire ou changez de filtre.</small>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
