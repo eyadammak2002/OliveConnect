@@ -26,6 +26,26 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
     }
 
+    @ExceptionHandler(DuplicateOliveVarietyException.class)
+    public ResponseEntity<Map<String, String>> duplicateOliveVariety(DuplicateOliveVarietyException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidOliveVarietyException.class)
+    public ResponseEntity<Map<String, String>> invalidOliveVariety(InvalidOliveVarietyException ex) {
+        return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(HarvestRequestNotEditableException.class)
+    public ResponseEntity<Map<String, String>> harvestRequestNotEditable(HarvestRequestNotEditableException ex) {
+        return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> illegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+    }
+
     @ExceptionHandler({DuplicateRegistrationRequestException.class, InvalidRegistrationRequestException.class})
     public ResponseEntity<Map<String, String>> registrationRequestConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));

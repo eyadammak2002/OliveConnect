@@ -123,9 +123,11 @@ td { padding: 12px 18px; vertical-align: middle; }
 .date { color: #77847a; font-size: 9px; white-space: nowrap; }
 .badge { display: inline-flex; min-height: 23px; align-items: center; padding: 0 9px; border: 1px solid transparent; border-radius: 999px; font-size: 8px; font-weight: 700; letter-spacing: .06em; }
 .badge[data-role='ADMIN'] { border-color: #eee3c5; background: #f8f2e3; color: #8c6d2d; }
-.badge[data-role='MANAGER'] { border-color: #d7e5d5; background: #eef5eb; color: #426c48; }
 .badge[data-role='FARMER'] { border-color: #e2e8d0; background: #f2f5e9; color: #667441; }
-.badge[data-role='WORKER'] { border-color: #e2e7e1; background: #f2f4f1; color: #68756c; }
+.badge[data-role='COLLECTION_MANAGER'] { border-color: #e8dbc1; background: #f8f2e4; color: #806632; }
+.badge[data-role='TEAM_LEADER'] { border-color: #d6e3ef; background: #edf4f8; color: #48677f; }
+.badge[data-role='LOGISTICS_MANAGER'] { border-color: #dacfe8; background: #f4eff8; color: #69527d; }
+.badge[data-role='MILL_MANAGER'] { border-color: #ead8cd; background: #faf1eb; color: #80573f; }
 .row-actions { display: flex; justify-content: flex-end; gap: 4px; }
 .icon-btn { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; }
 .icon-btn svg { width: 16px; height: 16px; fill: none; stroke: #607963; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

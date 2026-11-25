@@ -1,0 +1,182 @@
+<section class="page dashboard-page">
+  <header class="dashboard-hero">
+    <div class="hero-copy">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> Tableau de bord agriculteur</span>
+      <h1>Bonjour, {{ farmerName()?.fullName ?? 'agriculteur' }}</h1>
+      <p>Suivez l’état de vos vergers et les priorités de récolte.</p>
+    </div>
+    <div class="hero-date">
+      <span>Aujourd’hui</span>
+      <strong>{{ today }}</strong>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="dashboard-loading">
+      <span class="loading-dot"></span>
+      Chargement des données de votre exploitation…
+    </div>
+  } @else if (error()) {
+    <div class="alert" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" (click)="load()">Réessayer</button>
+    </div>
+  } @else {
+    @if (dashboard(); as data) {
+    <section class="quick-actions" aria-label="Actions rapides">
+      <a routerLink="/orchards" class="quick-action">
+        <span class="quick-icon">+</span>
+        <span>
+          <strong>Ajouter un verger</strong>
+          <small>Créer une nouvelle parcelle</small>
+        </span>
+      </a>
+      <a routerLink="/orchards" class="quick-action">
+        <span class="quick-icon map-icon">⌖</span>
+        <span>
+          <strong>Gérer mes parcelles</strong>
+          <small>Modifier ou mettre à jour</small>
+        </span>
+      </a>
+      <a routerLink="/orchard-map" class="quick-action">
+        <span class="quick-icon map-icon">⌖</span>
+        <span>
+          <strong>Smart Orchard Map</strong>
+          <small>Voir mes vergers sur la carte</small>
+        </span>
+      </a>
+    </section>
+
+    <div class="stats">
+      <article class="stat">
+        <span class="stat-icon">◉</span>
+        <div>
+          <span class="stat-label">Vergers</span>
+          <strong>{{ data.orchardCount }}</strong>
+          <small>{{ data.activeOrchardCount }} actif(s)</small>
+        </div>
+      </article>
+      <article class="stat">
+        <span class="stat-icon">ha</span>
+        <div>
+          <span class="stat-label">Superficie</span>
+          <strong>{{ data.totalArea | number:'1.2-2' }}</strong>
+          <small>hectares exploités</small>
+        </div>
+      </article>
+      <article class="stat">
+        <span class="stat-icon">♧</span>
+        <div>
+          <span class="stat-label">Oliviers</span>
+          <strong>{{ data.oliveTreeCount }}</strong>
+          <small>arbres enregistrés</small>
+        </div>
+      </article>
+      <article class="stat urgent">
+        <span class="stat-icon">!</span>
+        <div>
+          <span class="stat-label">Priorités</span>
+          <strong>{{ data.urgentOrchardCount }}</strong>
+          <small>récolte(s) urgente(s)</small>
+        </div>
+      </article>
+    </div>
+
+    <div class="dashboard-grid">
+      <section class="card priority-card">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">À surveiller</span>
+            <h2>Priorités de récolte</h2>
+          </div>
+          <span class="count">{{ data.urgentOrchardCount + data.optimalOrchardCount }}</span>
+        </div>
+
+        @for (orchard of urgentOrchards(); track orchard.id) {
+          <article class="priority-row urgent-row">
+            <span class="priority-dot"></span>
+            <div>
+              <strong>{{ orchard.name }}</strong>
+              <small>{{ orchard.governorate }}, {{ orchard.delegation }}</small>
+            </div>
+            <span class="badge maturity" data-maturity="URGENT">Récolte urgente</span>
+          </article>
+        }
+        @for (orchard of optimalOrchards(); track orchard.id) {
+          <article class="priority-row">
+            <span class="priority-dot optimal-dot"></span>
+            <div>
+              <strong>{{ orchard.name }}</strong>
+              <small>{{ orchard.governorate }}, {{ orchard.delegation }}</small>
+            </div>
+            <span class="badge maturity" data-maturity="OPTIMAL">Maturité optimale</span>
+          </article>
+        }
+        @if (!urgentOrchards().length && !optimalOrchards().length) {
+          <div class="empty-compact">Aucune récolte prioritaire à signaler.</div>
+        }
+      </section>
+
+      <section class="card state-card">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Vue d’ensemble</span>
+            <h2>État des vergers</h2>
+          </div>
+        </div>
+        <div class="state-bars">
+          <div class="state-row">
+            <span>Actifs</span>
+            <div class="bar"><span [style.width.%]="data.orchardCount ? data.activeOrchardCount / data.orchardCount * 100 : 0"></span></div>
+            <strong>{{ data.activeOrchardCount }}</strong>
+          </div>
+          <div class="state-row">
+            <span>Récolte en cours</span>
+            <div class="bar harvest"><span [style.width.%]="data.orchardCount ? data.harvestingOrchardCount / data.orchardCount * 100 : 0"></span></div>
+            <strong>{{ data.harvestingOrchardCount }}</strong>
+          </div>
+          <div class="state-row">
+            <span>Urgents</span>
+            <div class="bar urgent-bar"><span [style.width.%]="data.orchardCount ? data.urgentOrchardCount / data.orchardCount * 100 : 0"></span></div>
+            <strong>{{ data.urgentOrchardCount }}</strong>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card orchard-section">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Situation terrain</span>
+          <h2>Mes parcelles</h2>
+        </div>
+        <a routerLink="/orchards" class="section-link">Gérer tous les vergers <span>→</span></a>
+      </div>
+
+      <div class="orchard-list">
+        @for (orchard of data.orchards; track orchard.id) {
+          <article class="orchard-row">
+            <div class="orchard-name">
+              <span class="orchard-mark">♧</span>
+              <div>
+                <strong>{{ orchard.name }}</strong>
+                <small>{{ orchard.governorate }}, {{ orchard.delegation }}</small>
+              </div>
+            </div>
+            <span class="orchard-metric"><strong>{{ orchard.area | number:'1.2-2' }}</strong> ha</span>
+            <span class="orchard-metric"><strong>{{ orchard.oliveTreeCount }}</strong> oliviers</span>
+            <span class="badge" [attr.data-status]="orchard.orchardStatus">{{ statusLabel(orchard.orchardStatus) }}</span>
+            <span class="badge maturity" [attr.data-maturity]="orchard.maturityStatus">{{ maturityLabel(orchard.maturityStatus) }}</span>
+          </article>
+        } @empty {
+          <div class="empty">
+            <span class="empty-mark">♧</span>
+            <strong>Aucun verger enregistré</strong>
+            <a routerLink="/orchards">Ajouter mon premier verger</a>
+          </div>
+        }
+      </div>
+    </section>
+    }
+  }
+</section>

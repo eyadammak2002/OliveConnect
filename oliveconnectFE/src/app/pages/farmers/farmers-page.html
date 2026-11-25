@@ -1,0 +1,84 @@
+<section class="page farmers-page">
+  <header class="farmers-hero">
+    <div>
+      <span class="section-kicker">{{ isAdmin() ? 'Administration' : 'Mon exploitation' }}</span>
+      <h1>{{ isAdmin() ? 'Profils des agriculteurs' : 'Mon profil agricole' }}</h1>
+      <p>{{ isAdmin()
+        ? 'Consultez et mettez à jour les informations agricoles des adhérents.'
+        : 'Gardez à jour vos coordonnées et les informations de votre exploitation.' }}</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="profile-notice error" role="alert">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="profile-notice success" role="status">{{ success() }}</div>
+  }
+
+  @if (loading()) {
+    <section class="card profile-message">Chargement des profils…</section>
+  } @else {
+    <div class="profile-layout" [class.admin-layout]="isAdmin()">
+      @if (isAdmin()) {
+        <section class="card farmer-list" aria-labelledby="farmers-list-title">
+          <div class="card-heading">
+            <h2 id="farmers-list-title">Adhérents</h2>
+            <span class="profile-count">{{ profiles().length }}</span>
+          </div>
+          @for (profile of profiles(); track profile.userId) {
+            <button type="button" class="farmer-option"
+                    [class.selected]="selectedId() === profile.userId"
+                    (click)="select(profile)">
+              <strong>{{ profile.fullName }}</strong>
+              <small>{{ profile.email }}</small>
+              <span>{{ profile.farmName || 'Profil à compléter' }}</span>
+            </button>
+          } @empty {
+            <p class="profile-message">Aucun agriculteur adhérent n’est enregistré.</p>
+          }
+        </section>
+      }
+
+      @if (!isAdmin() || selectedId()) {
+        <form class="card profile-form" [formGroup]="form" (ngSubmit)="submit()">
+          <div class="card-heading">
+            <div>
+              <span class="section-kicker">Informations personnelles et agricoles</span>
+              <h2>{{ isAdmin() ? 'Fiche adhérent' : 'Mon exploitation' }}</h2>
+            </div>
+            @if (isAdmin()) {
+              <span class="profile-email">{{ selectedProfile()?.email }}</span>
+            }
+          </div>
+
+          <div class="field-grid">
+            <label>Prénom<input formControlName="firstName" autocomplete="given-name" /></label>
+            <label>Nom<input formControlName="lastName" autocomplete="family-name" /></label>
+            <label>Téléphone<input formControlName="phone" type="tel" autocomplete="tel" /></label>
+            <label>Statut agricole
+              <select formControlName="agriculturalStatus">
+                <option value="OWNER">Propriétaire</option>
+                <option value="OPERATOR">Exploitant</option>
+              </select>
+            </label>
+            <label>Nom de l’exploitation<input formControlName="farmName" /></label>
+            <label>Gouvernorat<input formControlName="governorate" /></label>
+            <label>Délégation<input formControlName="delegation" /></label>
+            <label>Adresse de l’exploitation<input formControlName="farmAddress" /></label>
+            <label>Superficie totale (ha)<input type="number" min="0.01" step="0.01" formControlName="totalAreaHectares" /></label>
+            <label>Nombre de vergers<input type="number" min="1" formControlName="orchardCount" /></label>
+            <label class="wide">Variétés cultivées<input formControlName="oliveVarieties" /></label>
+            <label>Nombre d’oliviers<input type="number" min="1" formControlName="oliveTreeCount" /></label>
+          </div>
+
+          <div class="profile-actions">
+            <button class="primary-button" type="submit" [disabled]="form.invalid || saving()">
+              {{ saving() ? 'Enregistrement…' : 'Enregistrer le profil' }}
+            </button>
+          </div>
+        </form>
+      }
+    </div>
+  }
+</section>

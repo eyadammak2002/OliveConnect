@@ -71,7 +71,7 @@ public class UserServiceImpl implements UserService {
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         user.setFullName(req.fullName());
-        user.setRole(req.role());
+        user.setRole(req.role().name());
         user.setCreatedAt(Instant.now());
         user.setEnabled(true);
 
@@ -91,7 +91,7 @@ public class UserServiceImpl implements UserService {
         user.setId(UUID.randomUUID());
         user.setEmail(email);
         user.setFullName(request.fullName().trim());
-        user.setRole(request.role());
+        user.setRole(request.role().name());
         user.setCreatedAt(Instant.now());
         user.setEnabled(false);
 
@@ -132,7 +132,7 @@ public class UserServiceImpl implements UserService {
     public UserResponse update(UUID id, UserUpdateRequest req) {
         User user = getOrThrow(id);
         user.setFullName(req.fullName());
-        user.setRole(req.role());
+        user.setRole(req.role().name());
         return mapper.toResponse(userRepository.save(user));
     }
 

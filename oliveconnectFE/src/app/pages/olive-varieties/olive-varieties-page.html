@@ -1,0 +1,90 @@
+<section class="page varieties-page">
+  <header class="varieties-hero">
+    <div>
+      <span class="eyebrow"><span class="eyebrow-dot"></span> Administration</span>
+      <h1>Variétés d’olivier</h1>
+      <p>Gérez le catalogue utilisé par les agriculteurs lors de la déclaration de leurs vergers.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="notice error" role="alert">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="notice success" role="status">{{ success() }}</div>
+  }
+
+  <div class="varieties-layout">
+    <form class="card variety-form" [formGroup]="form" (ngSubmit)="submit()">
+      <span class="section-kicker">{{ editingId() ? 'Modifier le catalogue' : 'Nouvelle entrée' }}</span>
+      <h2>{{ editingId() ? 'Modifier une variété' : 'Ajouter une variété' }}</h2>
+      <p>La désactivation masque la variété des nouveaux formulaires sans l’effacer des anciens vergers.</p>
+
+      <div class="field">
+        <label for="variety-label">Nom de la variété</label>
+        <input id="variety-label" type="text" formControlName="label"
+               placeholder="Ex. Chemlali" maxlength="100" />
+        @if (form.controls.label.touched && form.controls.label.invalid) {
+          <small class="field-error">Saisissez un nom (100 caractères maximum).</small>
+        }
+      </div>
+
+      <label class="active-control">
+        <input type="checkbox" formControlName="active" />
+        <span>
+          <strong>Variété disponible</strong>
+          <small>Les agriculteurs peuvent la sélectionner.</small>
+        </span>
+      </label>
+
+      <div class="form-actions">
+        <button class="primary-button" type="submit" [disabled]="form.invalid || saving()">
+          {{ saving() ? 'Enregistrement…' : (editingId() ? 'Enregistrer' : 'Ajouter au catalogue') }}
+        </button>
+        @if (editingId()) {
+          <button class="secondary-button" type="button" (click)="cancelEdit()">Annuler</button>
+        }
+      </div>
+    </form>
+
+    <section class="card variety-list" aria-labelledby="varieties-heading">
+      <div class="list-heading">
+        <div>
+          <span class="section-kicker">Catalogue persistant</span>
+          <h2 id="varieties-heading">Variétés gérées</h2>
+        </div>
+        <span class="variety-count">{{ varieties().length }}</span>
+      </div>
+
+      @if (loading()) {
+        <p class="list-message">Chargement du catalogue…</p>
+      } @else if (varieties().length) {
+        <ul>
+          @for (variety of varieties(); track variety.code) {
+            <li class="variety-row">
+              <div class="variety-name">
+                <span class="olive-mark" aria-hidden="true">♧</span>
+                <div>
+                  <strong>{{ variety.label }}</strong>
+                  <span class="status" [class.inactive]="!variety.active">
+                    {{ variety.active ? 'Disponible' : 'Désactivée' }}
+                  </span>
+                </div>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="text-button" (click)="edit(variety)">Modifier</button>
+                <button type="button" class="text-button"
+                        [class.enable-button]="!variety.active"
+                        (click)="toggleActive(variety)">
+                  {{ variety.active ? 'Désactiver' : 'Réactiver' }}
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="list-message">Aucune variété dans le catalogue. Ajoutez-en une pour commencer.</p>
+      }
+    </section>
+  </div>
+</section>

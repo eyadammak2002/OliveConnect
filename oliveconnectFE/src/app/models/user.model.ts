@@ -1,10 +1,16 @@
-export type Role = 'ADMIN' | 'FARMER' | 'MANAGER' | 'WORKER';
+export type Role =
+    | 'ADMIN'
+    | 'FARMER'
+    | 'COLLECTION_MANAGER'
+    | 'TEAM_LEADER'
+    | 'LOGISTICS_MANAGER'
+    | 'MILL_MANAGER';
 
 export interface User {
   id: string;
   email: string;
   fullName: string;
-  role: Role;
+  role: string;
   createdAt: string;
 }
 

@@ -38,7 +38,19 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/accept-invitation",
                             "/api/auth/registration-requests").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/farmers/me").hasRole("FARMER")
+                    .requestMatchers(HttpMethod.PUT, "/api/farmers/me").hasRole("FARMER")
+                    .requestMatchers("/api/farmers", "/api/farmers/**").hasRole("ADMIN")
+                    .requestMatchers("/api/orchards/map", "/api/orchards/map/**").hasAnyRole(
+                            "ADMIN", "FARMER", "COLLECTION_MANAGER", "TEAM_LEADER", "LOGISTICS_MANAGER", "MILL_MANAGER")
+                    //eyaboussarsar
+                    .requestMatchers("/api/dashboard/farmer").hasRole("FARMER")
+                    .requestMatchers("/api/orchards/**").hasRole("FARMER")
+                    .requestMatchers("/api/harvest-requests/**").hasRole("FARMER")
+                    .requestMatchers(HttpMethod.GET, "/api/olive-varieties/active").hasRole("FARMER")
+                    .requestMatchers("/api/olive-varieties/**").hasRole("ADMIN")
                     .requestMatchers("/api/users/invitations", "/api/users/**").hasRole("ADMIN")
                     .anyRequest().authenticated())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

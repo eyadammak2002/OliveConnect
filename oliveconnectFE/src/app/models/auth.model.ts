@@ -1,6 +1,8 @@
 import { Role, User } from './user.model';
 
-export interface AuthUser extends Pick<User, 'id' | 'email' | 'fullName' | 'role'> {}
+export interface AuthUser extends Omit<Pick<User, 'id' | 'email' | 'fullName' | 'role'>, 'role'> {
+  role: Role;
+}
 
 export interface LoginRequest {
   email: string;

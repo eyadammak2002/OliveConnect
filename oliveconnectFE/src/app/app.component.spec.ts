@@ -23,6 +23,7 @@ describe('AppComponent', () => {
 
   it('should render the OliveConnect brand', () => {
     const fixture = TestBed.createComponent(AppComponent);
+    fixture.componentInstance.isAuthPage.set(false);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.brand-name')?.textContent).toContain('OliveConnect');
