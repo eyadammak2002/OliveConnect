@@ -14,9 +14,22 @@ export const authGuard: CanActivateFn = (route) => {
         return router.createUrlTree(['/login']);
       }
       const allowedRoles = route.data['roles'] as Role[] | undefined;
-      return !allowedRoles || allowedRoles.includes(user.role)
-        ? true
-        : router.createUrlTree(['/login']);
+      if (!allowedRoles || allowedRoles.includes(user.role)) {
+        return true;
+      }
+      if (user.role === 'LOGISTICS_MANAGER') {
+        return router.createUrlTree(['/resources/workers']);
+      }
+      if (user.role === 'FARMER') {
+        return router.createUrlTree(['/dashboard/farmer']);
+      }
+      if (user.role === 'ADMIN') {
+        return router.createUrlTree(['/users']);
+      }
+      if (['COLLECTION_MANAGER', 'TEAM_LEADER', 'MILL_MANAGER'].includes(user.role)) {
+        return router.createUrlTree(['/orchard-map']);
+      }
+      return router.createUrlTree(['/login']);
     }),
     catchError(() => of(router.createUrlTree(['/login']))),
   );

@@ -35,7 +35,7 @@ export const routes: Routes = [
     path: 'dashboard/cooperative',
     component: CooperativeWorkspacePage,
     canActivate: [authGuard],
-    data: { roles: ['COLLECTION_MANAGER', 'TEAM_LEADER', 'LOGISTICS_MANAGER', 'MILL_MANAGER'] },
+    data: { roles: ['ADMIN', 'FARMER'] },
   },
  { path: 'resources', canActivate: [authGuard], data: { roles: ['ADMIN', 'LOGISTICS_MANAGER'] }, loadChildren: () => import('./pages/resources/resources.routes').then((m) => m.RESOURCES_ROUTES) },
   { path: '**', redirectTo: 'login' },
