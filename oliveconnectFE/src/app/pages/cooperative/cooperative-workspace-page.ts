@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
+import { Role } from '../../models/user.model';
 
 @Component({
   selector: 'app-cooperative-workspace-page',
@@ -11,13 +12,14 @@ export class CooperativeWorkspacePage {
 
   roleLabel(): string {
     const role = this.currentUser()?.role;
-    return {
+    const labels: Record<Role, string> = {
       ADMIN: 'Administrateur',
       FARMER: 'Agriculteur',
       COLLECTION_MANAGER: 'Responsable de collecte',
-      TEAM_LEADER: 'Chef d’équipe de récolte',
+      TEAM_LEADER: 'Chef d’équipe',
       LOGISTICS_MANAGER: 'Responsable logistique',
       MILL_MANAGER: 'Responsable du pressoir',
-    }[role ?? 'COLLECTION_MANAGER'];
+    };
+    return labels[role ?? 'COLLECTION_MANAGER'];
   }
 }
