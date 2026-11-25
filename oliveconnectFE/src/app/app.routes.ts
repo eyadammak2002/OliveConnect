@@ -1,3 +1,41 @@
 import { Routes } from '@angular/router';
+import { UsersPage } from './pages/users/users-page';
+import { LoginPage } from './pages/auth/login-page';
+import { AcceptInvitationPage } from './pages/auth/accept-invitation-page';
+import { RegistrationRequestPage } from './pages/auth/registration-request-page';
+import { OrchardsPage } from './pages/orchards/orchards-page';
+import { FarmerDashboardPage } from './pages/dashboard/farmer-dashboard-page';
+import { OliveVarietiesPage } from './pages/olive-varieties/olive-varieties-page';
+import { CooperativeWorkspacePage } from './pages/cooperative/cooperative-workspace-page';
+import { authGuard } from './services/auth.guard';
+import { PublicHomePage } from './pages/public/public-home-page';
+import { HarvestRequestsPage } from './pages/harvest-requests/harvest-requests-page';
+import { FarmersPage } from './pages/farmers/farmers-page';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  { path: '', component: PublicHomePage },
+  { path: 'login', component: LoginPage },
+  { path: 'accept-invitation', component: AcceptInvitationPage },
+  { path: 'registration-request', component: RegistrationRequestPage },
+  { path: 'dashboard/farmer', component: FarmerDashboardPage, canActivate: [authGuard], data: { roles: ['FARMER'] } },
+  { path: 'orchards', component: OrchardsPage, canActivate: [authGuard], data: { roles: ['FARMER'] } },
+  { path: 'farmer/profile', component: FarmersPage, canActivate: [authGuard], data: { roles: ['FARMER'] } },
+  { path: 'farmers', component: FarmersPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
+  {
+    path: 'orchard-map',
+    loadComponent: () => import('./pages/orchard-map/orchard-map-page')
+      .then((module) => module.OrchardMapPage),
+    canActivate: [authGuard],
+    data: { roles: ['FARMER', 'ADMIN', 'COLLECTION_MANAGER', 'TEAM_LEADER', 'LOGISTICS_MANAGER', 'MILL_MANAGER'] },
+  },
+  { path: 'harvest-requests', component: HarvestRequestsPage, canActivate: [authGuard], data: { roles: ['FARMER'] } },
+  { path: 'users', component: UsersPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
+  { path: 'olive-varieties', component: OliveVarietiesPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
+  {
+    path: 'dashboard/cooperative',
+    component: CooperativeWorkspacePage,
+    canActivate: [authGuard],
+    data: { roles: ['COLLECTION_MANAGER', 'TEAM_LEADER', 'LOGISTICS_MANAGER', 'MILL_MANAGER'] },
+  },
+  { path: '**', redirectTo: 'login' },
+];

@@ -1,0 +1,89 @@
+<main class="public-page">
+  <header class="public-header">
+    <a class="public-brand" routerLink="/" aria-label="Accueil OliveConnect">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="23"/>
+        <path d="M14 33c8-1 15-8 20-19"/>
+        <ellipse cx="19" cy="27" rx="5" ry="2.4" transform="rotate(-35 19 27)"/>
+        <ellipse cx="25" cy="21" rx="5" ry="2.4" transform="rotate(-45 25 21)"/>
+        <ellipse cx="31" cy="16" rx="4.4" ry="2.1" transform="rotate(-55 31 16)"/>
+      </svg>
+      <span>
+        <strong>OliveConnect</strong>
+        <small>Récolte &amp; pressoirs</small>
+      </span>
+    </a>
+    <nav aria-label="Navigation visiteur">
+      <a routerLink="/login" class="nav-login">Se connecter</a>
+      <a routerLink="/registration-request" class="nav-register">Demander une adhésion</a>
+    </nav>
+  </header>
+
+  <section class="public-hero">
+    <div>
+      <span class="eyebrow"><span></span> Coopérative oléicole connectée</span>
+      <h1>Du verger à la récolte,<br><em>chaque olive compte.</em></h1>
+      <p>Découvrez la filière agricole soutenue par OliveConnect et soumettez une demande pour rejoindre la coopérative.</p>
+      <div class="hero-actions">
+        <a routerLink="/registration-request" class="primary-link">Devenir agriculteur adhérent</a>
+        <a href="#orchards" class="secondary-link">Consulter les vergers</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="public-stats" aria-label="Informations générales">
+    <article><small>Vergers publiés</small><strong>{{ orchards().length }}</strong></article>
+    <article><small>Gouvernorats</small><strong>{{ governorateCount() }}</strong></article>
+    <article><small>Superficie visible</small><strong>{{ totalArea() | number:'1.2-2' }} ha</strong></article>
+  </section>
+
+  <section class="orchard-directory" id="orchards">
+    <div class="directory-heading">
+      <div>
+        <span class="section-kicker">Répartition agricole</span>
+        <h2>Vergers visibles publiquement</h2>
+        <p>Vue non confidentielle : localisation administrative, superficie et maturité. Les adresses exactes et données des agriculteurs restent privées.</p>
+      </div>
+      <label class="public-search">
+        <span aria-hidden="true">⌕</span>
+        <input type="search" [value]="search()" (input)="search.set($any($event.target).value)"
+               placeholder="Gouvernorat, délégation, variété…" />
+      </label>
+    </div>
+
+    @if (loading()) {
+      <p class="public-message">Chargement des informations publiques…</p>
+    } @else if (error()) {
+      <p class="public-message error">{{ error() }}</p>
+    } @else if (filteredOrchards().length) {
+      <div class="public-orchard-grid">
+        @for (orchard of filteredOrchards(); track $index) {
+          <article>
+            <div class="orchard-location">
+              <span aria-hidden="true">♧</span>
+              <div>
+                <strong>{{ orchard.name }}</strong>
+                <small>{{ orchard.governorate }} · {{ orchard.delegation }}</small>
+              </div>
+            </div>
+            <dl>
+              <div><dt>Superficie</dt><dd>{{ orchard.area | number:'1.2-2' }} ha</dd></div>
+              <div><dt>Oliviers</dt><dd>{{ orchard.oliveTreeCount | number }}</dd></div>
+              <div><dt>Variétés</dt><dd>{{ orchard.oliveVarieties }}</dd></div>
+            </dl>
+            <span class="maturity" [attr.data-maturity]="orchard.maturityStatus">
+              {{ maturityLabel(orchard.maturityStatus) }}
+            </span>
+          </article>
+        }
+      </div>
+    } @else {
+      <p class="public-message">Aucun verger public ne correspond à votre recherche.</p>
+    }
+  </section>
+
+  <footer class="public-footer">
+    <span>OliveConnect · Coopérative oléicole</span>
+    <a routerLink="/login">Accès membres</a>
+  </footer>
+</main>
