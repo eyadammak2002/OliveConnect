@@ -1,0 +1,37 @@
+<section class="notifications-page">
+  <header class="notifications-heading">
+    <div>
+      <span class="eyebrow">Centre de suivi</span>
+      <h1>Notifications</h1>
+      <p>Les dernières activités concernant votre espace OliveConnect.</p>
+    </div>
+    <span class="total-count">{{ notifications.items().length }}</span>
+  </header>
+
+  @if (error()) {
+    <p class="empty-state error" role="alert">{{ error() }}</p>
+  } @else if (loading()) {
+    <p class="empty-state">Chargement des notifications…</p>
+  } @else if (notifications.items().length === 0) {
+    <p class="empty-state">Aucune notification pour le moment.</p>
+  } @else {
+    <div class="notification-list">
+      @for (notification of notifications.items(); track notification.id) {
+        <article class="notification-row" [class.unread]="!notification.isRead">
+          <span class="notification-mark" aria-hidden="true"></span>
+          <div class="notification-content">
+            <div class="notification-meta">
+              <span>{{ typeLabel(notification.type) }}</span>
+              <time [attr.datetime]="notification.createdAt">{{ notification.createdAt | date:'dd/MM/yyyy, HH:mm' }}</time>
+            </div>
+            <h2>{{ notification.title }}</h2>
+            <p>{{ notification.message }}</p>
+          </div>
+          @if (!notification.isRead) {
+            <span class="unread-label">Non lue</span>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>
