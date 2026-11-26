@@ -29,6 +29,13 @@ export const routes: Routes = [
     data: { roles: ['FARMER', 'ADMIN', 'COLLECTION_MANAGER', 'TEAM_LEADER', 'LOGISTICS_MANAGER', 'MILL_MANAGER'] },
   },
   { path: 'harvest-requests', component: HarvestRequestsPage, canActivate: [authGuard], data: { roles: ['FARMER'] } },
+  {
+    path: 'diagnosis',
+    loadComponent: () => import('./pages/diagnosis/diagnosis-page')
+      .then((module) => module.DiagnosisPage),
+    canActivate: [authGuard],
+    data: { roles: ['FARMER'] },
+  },
   { path: 'users', component: UsersPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
   { path: 'olive-varieties', component: OliveVarietiesPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
   {

@@ -45,6 +45,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/farmers", "/api/farmers/**").hasRole("ADMIN")
                     .requestMatchers("/api/orchards/map", "/api/orchards/map/**").hasAnyRole(
                             "ADMIN", "FARMER", "COLLECTION_MANAGER", "TEAM_LEADER", "LOGISTICS_MANAGER", "MILL_MANAGER")
+                    .requestMatchers("/api/diagnoses/**").hasRole("FARMER")
                     //eyaboussarsar
                     .requestMatchers("/api/dashboard/farmer").hasRole("FARMER")
                     .requestMatchers("/api/orchards/**").hasRole("FARMER")
