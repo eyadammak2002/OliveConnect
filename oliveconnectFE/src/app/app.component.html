@@ -153,6 +153,33 @@
             {{ currentUser()?.role === 'FARMER' ? 'Gestion de mon exploitation' : 'Administration de l’équipe' }}
           </span>
         </div>
+        <div class="notification-center">
+          <button class="notification-trigger" type="button" (click)="toggleNotifications()"
+                  [attr.aria-expanded]="notificationsOpen()"
+                  [attr.aria-label]="'Notifications, ' + notificationState.unreadCount() + ' non lues'"
+                  title="Notifications">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+            @if (notificationState.unreadCount() > 0) {
+              <span class="notification-badge">{{ notificationState.unreadCount() > 99 ? '99+' : notificationState.unreadCount() }}</span>
+            }
+          </button>
+          @if (notificationsOpen()) {
+            <section class="notification-popover" aria-label="Notifications récentes">
+              <header><strong>Notifications</strong><a routerLink="/notifications" (click)="notificationsOpen.set(false)">Tout voir</a></header>
+              @if (notificationState.items().length === 0) {
+                <p class="notification-empty">Aucune notification récente.</p>
+              } @else {
+                @for (item of notificationState.items().slice(0, 5); track item.id) {
+                  <article class="popover-item">
+                    <span class="popover-dot" [class.unread]="!item.isRead" aria-hidden="true"></span>
+                    <div><strong>{{ item.title }}</strong><p>{{ item.message }}</p></div>
+                  </article>
+                }
+                <a class="notification-history-link" routerLink="/notifications" (click)="notificationsOpen.set(false)">Ouvrir l’historique</a>
+              }
+            </section>
+          }
+        </div>
         <div class="topbar-user">
           <div class="user-copy">
             <span class="user-name">{{ currentUser()?.fullName ?? 'Compte administrateur' }}</span>

@@ -37,6 +37,12 @@ export const routes: Routes = [
     data: { roles: ['FARMER'] },
   },
   { path: 'users', component: UsersPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
+  {
+    path: 'notifications',
+    loadComponent: () => import('./pages/notifications/notifications-page')
+      .then((module) => module.NotificationsPage),
+    canActivate: [authGuard],
+  },
   { path: 'olive-varieties', component: OliveVarietiesPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
   {
     path: 'dashboard/cooperative',

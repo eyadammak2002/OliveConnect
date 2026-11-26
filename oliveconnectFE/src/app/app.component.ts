@@ -1,9 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from './services/auth.service';
+import { NotificationsService } from './services/notifications.service';
 
 @Component({
   selector: 'app-root',
@@ -14,24 +15,42 @@ import { AuthService } from './services/auth.service';
 export class AppComponent {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly notifications = inject(NotificationsService);
 
   readonly title = 'OliveConnect';
   readonly menuOpen = signal(false);
+  readonly notificationsOpen = signal(false);
   readonly isAuthPage = signal(this.isPublicRoute(this.router.url));
   readonly currentUser = this.authService.currentUser;
+  readonly notificationState = this.notifications;
 
   constructor() {
+    effect(() => {
+      if (this.currentUser()) this.notifications.connect();
+      else this.notifications.disconnect();
+    });
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
     ).subscribe(({ urlAfterRedirects }) => {
       this.isAuthPage.set(this.isPublicRoute(urlAfterRedirects));
       this.menuOpen.set(false);
+      this.notificationsOpen.set(false);
     });
   }
 
   logout(): void {
     this.authService.logout();
     void this.router.navigateByUrl('/login');
+  }
+
+  toggleNotifications(): void {
+    const opening = !this.notificationsOpen();
+    this.notificationsOpen.set(opening);
+    if (opening) {
+      this.notifications.loadHistory().subscribe({
+        next: () => this.notifications.markAllRead().subscribe(),
+      });
+    }
   }
 
   userInitials(): string {

@@ -93,6 +93,20 @@
 .topbar-context { display: grid; gap: 2px; margin-right: auto; }
 .crumb { color: #526453; font-size: 10px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
 .topbar-subtitle { color: #869187; font-size: 12px; }
+.notification-center { position: relative; flex: 0 0 auto; }
+.notification-trigger { position: relative; display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgba(39, 67, 47, .12); border-radius: 11px; background: #fff; color: #416d49; cursor: pointer; }
+.notification-trigger svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.notification-badge { position: absolute; top: -5px; right: -6px; display: grid; min-width: 18px; height: 18px; place-items: center; padding: 0 4px; border: 2px solid #f8faf6; border-radius: 999px; background: #b4473b; color: #fff; font-size: 9px; font-weight: 800; }
+.notification-popover { position: absolute; z-index: 30; top: calc(100% + 12px); right: 0; width: min(360px, calc(100vw - 28px)); overflow: hidden; border: 1px solid #dfe7dc; border-radius: 10px; background: #fff; box-shadow: 0 18px 42px -24px rgba(20, 42, 26, .45); }
+.notification-popover > header { display: flex; align-items: center; justify-content: space-between; padding: 15px 16px; border-bottom: 1px solid #edf1eb; color: #2d4633; font-size: 13px; }
+.notification-popover > header a, .notification-history-link { color: #416d49; font-size: 12px; font-weight: 700; text-decoration: none; }
+.popover-item { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 10px; padding: 13px 16px; border-bottom: 1px solid #edf1eb; }
+.popover-item strong { display: block; color: #2e4634; font-size: 12px; }
+.popover-item p { margin: 4px 0 0; color: #718075; font-size: 11px; line-height: 1.4; }
+.popover-dot { width: 7px; height: 7px; margin-top: 3px; border-radius: 50%; background: #a9b5a7; }
+.popover-dot.unread { background: #b4473b; }
+.notification-empty { margin: 0; padding: 20px 16px; color: #718075; font-size: 12px; }
+.notification-history-link { display: block; padding: 13px 16px; text-align: center; }
 .topbar-user { display: flex; align-items: center; gap: 12px; }
 .user-copy { display: grid; gap: 2px; text-align: right; }
 .user-name { max-width: 190px; overflow: hidden; color: var(--ink); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -155,6 +169,7 @@
   .topbar-subtitle { display: none; }
   .user-copy { display: none; }
   .topbar-user { gap: 8px; }
+  .notification-trigger { width: 38px; height: 38px; }
   .logout-button { width: 38px; justify-content: center; padding: 0; }
   .logout-button span { display: none; }
 }
