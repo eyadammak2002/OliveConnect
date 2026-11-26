@@ -1,0 +1,205 @@
+<section class="page">
+  <header class="hero">
+    <div class="hero-text">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> Espace logistique</span>
+      <h1>Gestion des bennes</h1>
+      <p>Suivez les bennes utilisées pour le transport des olives, leurs références, leurs capacités et leur disponibilité.</p>
+    </div>
+  </header>
+
+  @if (errorMessage) {
+    <div class="alert error" role="alert">{{ errorMessage }}</div>
+  }
+
+  @if (successMessage) {
+    <div class="alert success" role="status">{{ successMessage }}</div>
+  }
+
+  <div class="stats">
+    <article class="stat">
+      <div>
+        <span class="stat-label">Bennes</span>
+        <strong>{{ bennes.length }}</strong>
+      </div>
+      <span class="stat-caption">enregistrées</span>
+    </article>
+
+    <article class="stat">
+      <div>
+        <span class="stat-label">Disponibles</span>
+        <strong>{{ availableCount }}</strong>
+      </div>
+      <span class="stat-caption">prêtes pour le transport</span>
+    </article>
+
+    <article class="stat">
+      <div>
+        <span class="stat-label">Indisponibles</span>
+        <strong>{{ unavailableCount }}</strong>
+      </div>
+      <span class="stat-caption">affectées ou en maintenance</span>
+    </article>
+  </div>
+
+  <div class="grid">
+    <form [formGroup]="form" (ngSubmit)="submit()" class="card form-card" novalidate>
+      <span class="section-kicker">
+        {{ editingId ? 'Mise à jour' : 'Nouvelle benne' }}
+      </span>
+
+      <h2>{{ editingId ? 'Modifier une benne' : 'Ajouter une benne' }}</h2>
+      <p class="card-sub">Renseignez les informations de la benne et sa disponibilité.</p>
+
+      <div class="field">
+        <label for="reference">Référence *</label>
+        <input id="reference" type="text" formControlName="reference"
+               placeholder="Ex. BEN-001" maxlength="50" />
+
+        @if (form.controls['reference']?.touched && form.controls['reference']?.invalid) {
+          <small class="err">La référence est obligatoire.</small>
+        }
+      </div>
+
+            <div class="field">
+        <label for="type">Type de benne *</label>
+
+        <select id="type" formControlName="type">
+          <option value="" disabled>Choisir un type de benne</option>
+
+          @for (type of benneTypes; track type) {
+            <option [value]="type">{{ type }}</option>
+          }
+        </select>
+
+        @if (form.controls['type']?.touched && form.controls['type']?.invalid) {
+          <small class="err">Veuillez sélectionner un type de benne.</small>
+        }
+      </div>
+
+      <div class="field">
+        <label for="capacity">Capacité (kg) *</label>
+        <input id="capacity" type="number" formControlName="capacity"
+               placeholder="Ex. 5000" />
+
+        @if (form.controls['capacity']?.touched && form.controls['capacity']?.invalid) {
+          <small class="err">La capacité est obligatoire.</small>
+        }
+      </div>
+
+      <div class="field">
+        <label for="registrationNumber">Matricule</label>
+        <input id="registrationNumber" type="text" formControlName="registrationNumber"
+               placeholder="Ex. 123 TU 4567 (facultatif)" maxlength="30" />
+      </div>
+
+      <label class="check">
+        <input type="checkbox" formControlName="available" />
+        Benne disponible
+      </label>
+
+      <div class="actions">
+        <button class="btn btn-primary" type="submit" [disabled]="saving">
+          {{ saving ? 'Enregistrement…' : (editingId ? 'Modifier' : 'Ajouter') }}
+        </button>
+
+        <button type="button" class="btn btn-ghost" (click)="resetForm()">
+          Annuler
+        </button>
+      </div>
+    </form>
+
+    <div class="card table-card">
+      <div class="table-head">
+        <div>
+          <span class="section-kicker">Parc matériel</span>
+          <h2>Liste des bennes</h2>
+        </div>
+
+        <div class="filters" role="group" aria-label="Filtrer par disponibilité">
+          <button type="button" [class.active]="filterAvailable === 'all'"
+                  (click)="filterAvailable = 'all'">Toutes</button>
+          <button type="button" [class.active]="filterAvailable === 'true'"
+                  (click)="filterAvailable = 'true'">Disponibles</button>
+          <button type="button" [class.active]="filterAvailable === 'false'"
+                  (click)="filterAvailable = 'false'">Indisponibles</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Benne</th>
+              <th>Capacité</th>
+              <th>Matricule</th>
+              <th>Disponibilité</th>
+              <th></th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (benne of filteredBennes; track benne.id ?? benne.reference) {
+              <tr>
+                <td>
+                  <div class="member">
+                    <span class="initial">{{ benne.type?.charAt(0) || 'B' }}</span>
+                    <div>
+                      <strong>{{ benne.reference }} — {{ benne.type }}</strong>
+                      <small>Réf. {{ benne.reference }}</small>
+                    </div>
+                  </div>
+                </td>
+
+                <td>{{ benne.capacity }} kg</td>
+
+                <td>{{ benne.registrationNumber || '—' }}</td>
+
+                <td>
+                  <button type="button"
+                          class="badge"
+                          [class.on]="benne.available"
+                          [class.unavailable]="!benne.available"
+                          (click)="toggleAvailability(benne)"
+                          [title]="benne.available ? 'Marquer indisponible' : 'Marquer disponible'">
+                    {{ benne.available ? 'Disponible' : 'Indisponible' }}
+                  </button>
+                </td>
+                
+
+                <td>
+                  <div class="row-actions">
+                    <button class="icon-btn" type="button" (click)="editBenne(benne)"
+                            aria-label="Modifier" title="Modifier">
+                      <svg viewBox="0 0 24 24">
+                        <path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16v4Z"/>
+                        <path d="M13.5 6.5l4 4"/>
+                      </svg>
+                    </button>
+
+                    <button class="icon-btn danger" type="button" (click)="deleteBenne(benne)"
+                            aria-label="Supprimer" title="Supprimer">
+                      <svg viewBox="0 0 24 24">
+                        <path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/>
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr class="empty-row">
+                <td colspan="5">
+                  <div class="empty">
+                    <p>{{ loading ? 'Chargement des bennes…' : 'Aucune benne trouvée' }}</p>
+                    @if (!loading) {
+                      <small>Ajoutez une benne depuis le formulaire ou changez de filtre.</small>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

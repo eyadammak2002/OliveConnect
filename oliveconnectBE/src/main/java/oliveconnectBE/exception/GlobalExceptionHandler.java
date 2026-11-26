@@ -36,6 +36,25 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
     }
 
+    @ExceptionHandler(InvalidDiagnosisImageException.class)
+    public ResponseEntity<Map<String, String>> invalidDiagnosisImage(InvalidDiagnosisImageException ex) {
+        return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(DiagnosisAiUnavailableException.class)
+    public ResponseEntity<Map<String, String>> diagnosisAiUnavailable(DiagnosisAiUnavailableException ex) {
+        logger.warn("Le service IA de diagnostic n’est pas disponible.", ex);
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(DiagnosisImageStorageException.class)
+    public ResponseEntity<Map<String, String>> diagnosisImageStorage(DiagnosisImageStorageException ex) {
+        logger.error("Erreur de stockage d'une image de diagnostic.", ex);
+        return ResponseEntity.internalServerError()
+                .body(Map.of("error", ex.getMessage()));
+    }
+
     @ExceptionHandler(HarvestRequestNotEditableException.class)
     public ResponseEntity<Map<String, String>> harvestRequestNotEditable(HarvestRequestNotEditableException ex) {
         return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));

@@ -33,5 +33,5 @@ build/
 .vscode/
 
 # Local environment variables and credentials
-.env
+
 .data/
