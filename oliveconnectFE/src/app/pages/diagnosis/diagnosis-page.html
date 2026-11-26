@@ -1,0 +1,246 @@
+<section class="page diagnosis-page">
+  <header class="diagnosis-hero">
+    <div>
+      <span class="eyebrow"><span class="eyebrow-dot"></span> Diagnostic intelligent</span>
+      <h1>Santé de vos oliviers</h1>
+      <p>Analysez une image et consultez l’historique privé de vos diagnostics.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="notice error" role="alert">{{ error() }}</div>
+  }
+
+  <nav class="diagnosis-tabs" aria-label="Sections du diagnostic">
+    <button type="button" [class.active]="tab() === 'analyze'" (click)="tab.set('analyze'); selected.set(null)">Analyser une image</button>
+    <button type="button" [class.active]="tab() === 'history'" (click)="openHistory()">Historique</button>
+  </nav>
+
+  @if (tab() === 'analyze') {
+    @if (selected(); as result) {
+      <section class="card result-card" [attr.data-status]="result.status">
+        <div class="result-head">
+          <div>
+            <span class="section-kicker">Résultat de l’analyse</span>
+            <h2>{{ statusLabel(result.status) }}</h2>
+            <p>{{ result.message }}</p>
+          </div>
+          <button type="button" class="secondary-button" (click)="closeDetail(); selected.set(null)">Nouvelle analyse</button>
+        </div>
+        <div class="result-layout">
+          @if (imageUrl()) {
+            <img [src]="imageUrl()" [alt]="'Image analysée pour ' + result.orchardName" />
+          }
+          <div class="result-content">
+            @if (result.status === 'DETECTED') {
+              <span class="diagnosis-label">Classe détectée</span>
+              <strong class="disease-name">{{ diseaseLabel(result.diseaseName) }}</strong>
+              @if (result.diseaseName !== diseaseLabel(result.diseaseName)) {
+                <small class="model-label">Libellé du modèle : {{ result.diseaseName }}</small>
+              }
+              <p class="confidence">Confiance : {{ confidencePercent(result.confidence) }} %</p>
+            } @else if (result.status === 'UNCERTAIN') {
+              <strong class="disease-name">{{ diseaseLabel(result.diseaseName) }}</strong>
+              @if (result.diseaseName && result.diseaseName !== diseaseLabel(result.diseaseName)) {
+                <small class="model-label">Libellé du modèle : {{ result.diseaseName }}</small>
+              }
+              <p class="confidence">Confiance : {{ confidencePercent(result.confidence) }} %</p>
+            } @else {
+              <strong class="disease-name">Aucune maladie détectée</strong>
+            }
+            <p class="description">{{ result.description }}</p>
+            @if (result.detections.length) {
+              <div class="detection-summary">
+                <strong>{{ result.detectionCount }}</strong>
+                <span>détection(s) dans l’image</span>
+              </div>
+            }
+            <section class="action-plan" aria-labelledby="action-plan-heading">
+              <h3 id="action-plan-heading">Que faire maintenant ?</h3>
+              <ol>
+                @for (step of actionPlan(result); track step) { <li>{{ step }}</li> }
+              </ol>
+            </section>
+            @if (result.symptoms.length) {
+              <h3>Symptômes observables</h3>
+              <ul>@for (item of result.symptoms; track item) { <li>{{ item }}</li> }</ul>
+            }
+            @if (result.recommendations.length) {
+              <h3>Recommandations</h3>
+              <ul>@for (item of result.recommendations; track item) { <li>{{ item }}</li> }</ul>
+            }
+            <p class="disclaimer">{{ result.disclaimer }}</p>
+          </div>
+        </div>
+      </section>
+    } @else {
+      <div class="diagnosis-layout">
+        <form class="card diagnosis-form" (ngSubmit)="analyze()">
+          <span class="section-kicker">Nouvelle analyse</span>
+          <h2>Importer une image</h2>
+
+          <div class="field">
+            <label for="diagnosis-orchard">Verger concerné</label>
+            <select id="diagnosis-orchard" [(ngModel)]="selectedOrchardId" name="orchardId" required>
+              <option value="">Sélectionnez un verger</option>
+              @for (orchard of orchards(); track orchard.id) {
+                <option [value]="orchard.id">{{ orchard.name }} — {{ orchard.governorate }}</option>
+              }
+            </select>
+          </div>
+
+          <fieldset class="image-types">
+            <legend>Type d’image</legend>
+            <label><input type="radio" [(ngModel)]="imageType" name="imageType" value="LEAF" />Feuille</label>
+            <label><input type="radio" [(ngModel)]="imageType" name="imageType" value="BRANCH" />Branche</label>
+            <label><input type="radio" [(ngModel)]="imageType" name="imageType" value="FRUIT" />Fruit</label>
+          </fieldset>
+
+          <div class="field">
+            <label for="diagnosis-image">Image JPG, JPEG ou PNG</label>
+            <input #imageInput id="diagnosis-image" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                   (change)="onFileSelected($event)" />
+            <small>Taille maximale : 5 Mo.</small>
+          </div>
+
+          @if (previewUrl()) {
+            <div class="preview">
+              <img [src]="previewUrl()" alt="Aperçu de l’image à analyser" />
+              <button type="button" class="remove-button" (click)="removeImage(imageInput)">Supprimer</button>
+            </div>
+          }
+
+          <button type="submit" class="primary-button" [disabled]="!selectedOrchardId || !selectedFile || analyzing()">
+            {{ analyzing() ? 'Analyse en cours…' : 'Analyser l’image' }}
+          </button>
+        </form>
+
+        <aside class="card guidance">
+          <span class="section-kicker">Avant l’analyse</span>
+          <h2>Photo recommandée</h2>
+          <ul>
+            <li>Cadrez une feuille, une branche ou un fruit bien éclairé.</li>
+            <li>Évitez les images floues ou fortement retouchées.</li>
+            <li>Ajoutez plusieurs photos si nécessaire.</li>
+          </ul>
+          <p>Une prédiction automatique doit toujours être confirmée par une observation spécialisée.</p>
+        </aside>
+      </div>
+    }
+  } @else {
+    <section class="card history-card">
+      <div class="history-head">
+        <div><span class="section-kicker">Mes analyses</span><h2>Historique des diagnostics</h2></div>
+      </div>
+      <div class="filters">
+        <input type="search" [(ngModel)]="diseaseFilter" name="diseaseFilter" placeholder="Rechercher une maladie" />
+        <select [(ngModel)]="orchardFilter" name="orchardFilter">
+          <option value="">Toutes les exploitations</option>
+          @for (orchard of orchards(); track orchard.id) { <option [value]="orchard.id">{{ orchard.name }}</option> }
+        </select>
+        <input type="date" [(ngModel)]="fromDate" name="fromDate" aria-label="Date de début" />
+        <input type="date" [(ngModel)]="toDate" name="toDate" aria-label="Date de fin" />
+        <button type="button" class="secondary-button" (click)="loadHistory(0)">Filtrer</button>
+        <button type="button" class="text-button" (click)="resetFilters()">Réinitialiser</button>
+      </div>
+
+      @if (loading()) {
+        <p class="list-message">Chargement de l’historique…</p>
+      } @else if (history().length) {
+        @for (item of history(); track item.id) {
+          <article class="history-row" (click)="openDetail(item)">
+            <div>
+              <strong>{{ item.diseaseName || 'Aucune maladie détectée' }}</strong>
+              <small>{{ item.orchardName }} · {{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</small>
+            </div>
+            <span class="status" [attr.data-status]="item.status">{{ statusLabel(item.status) }}</span>
+            <strong class="history-confidence">{{ item.confidence === null ? '—' : confidencePercent(item.confidence) + ' %' }}</strong>
+            <button type="button" class="text-button" (click)="$event.stopPropagation(); openDetail(item)">Voir le détail</button>
+          </article>
+        }
+        @if (totalPages() > 1) {
+          <div class="pagination">
+            <button type="button" [disabled]="page() === 0" (click)="loadHistory(page() - 1)">Précédent</button>
+            <span>Page {{ page() + 1 }} / {{ totalPages() }}</span>
+            <button type="button" [disabled]="page() + 1 >= totalPages()" (click)="loadHistory(page() + 1)">Suivant</button>
+          </div>
+        }
+      } @else {
+        <p class="list-message">Aucun diagnostic enregistré.</p>
+      }
+    </section>
+
+    @if (selected(); as detail) {
+      <div class="detail-overlay" role="dialog" aria-modal="true" aria-label="Détail du diagnostic">
+        <section class="detail-panel" [attr.data-status]="detail.status">
+          <button type="button" class="close-button" (click)="closeDetail()">Fermer</button>
+          @if (imageUrl()) { <img [src]="imageUrl()" alt="Image du diagnostic" /> }
+          <span class="status" [attr.data-status]="detail.status">{{ statusLabel(detail.status) }}</span>
+          <h2>{{ detail.status === 'NO_DETECTION' ? 'Aucune maladie détectée' : diseaseLabel(detail.diseaseName) }}</h2>
+          @if (detail.diseaseName && detail.diseaseName !== diseaseLabel(detail.diseaseName)) {
+            <small class="model-label">Libellé du modèle : {{ detail.diseaseName }}</small>
+          }
+          <p>{{ detail.message }}</p>
+          @if (detail.confidence !== null) { <p><strong>Confiance :</strong> {{ confidencePercent(detail.confidence) }} %</p> }
+          <p><strong>Détections :</strong> {{ detail.detectionCount }}</p>
+          <p>{{ detail.description }}</p>
+          <h3>Que faire maintenant ?</h3>
+          <ol>@for (step of actionPlan(detail); track step) { <li>{{ step }}</li> }</ol>
+          @if (detail.recommendations.length) {
+            <h3>Recommandations</h3>
+            <ul>@for (item of detail.recommendations; track item) { <li>{{ item }}</li> }</ul>
+          }
+          <p class="disclaimer">{{ detail.disclaimer }}</p>
+          <button type="button" class="danger-button" (click)="deleteDiagnosis(detail)">Supprimer</button>
+        </section>
+      </div>
+    }
+  }
+
+  <section class="field-guide" aria-labelledby="field-guide-title">
+    <header class="field-guide-heading">
+      <div>
+        <span class="section-kicker">Conseils pratiques</span>
+        <h2 id="field-guide-title">Guide de vigilance dans l’oliveraie</h2>
+        <p>Repères d’observation et premières actions prudentes — ces fiches ne remplacent pas un diagnostic sur le terrain.</p>
+        <p class="guide-scope">Ces exemples sont informatifs : ils ne signifient pas que le modèle reconnaît chacune de ces maladies.</p>
+      </div>
+      <span class="guide-icon" aria-hidden="true">♧</span>
+    </header>
+    <div class="guide-grid">
+      @for (guide of diseaseGuides; track guide.name) {
+        <details class="guide-card">
+          <summary>
+            <span class="guide-summary-copy">
+              <strong>{{ guide.name }}</strong>
+              <small>{{ guide.scientificName }}</small>
+            </span>
+            <span class="guide-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="guide-content">
+            <h3>Signes à observer</h3>
+            <p>{{ guide.signs }}</p>
+            <h3>Premiers gestes</h3>
+            <ol>
+              @for (action of guide.actions; track action) { <li>{{ action }}</li> }
+            </ol>
+            <p class="guide-alert"><strong>Demandez conseil :</strong> {{ guide.alert }}</p>
+          </div>
+        </details>
+      }
+    </div>
+    <aside class="treatment-warning">
+      <span class="warning-symbol" aria-hidden="true">!</span>
+      <p><strong>À propos des produits de traitement</strong> Le modèle ne prescrit ni médicament ni pesticide. Ne traitez pas sur la seule base d’une image : faites confirmer le problème et vérifiez les produits autorisés et les consignes locales auprès d’un conseiller agricole qualifié.</p>
+    </aside>
+    <div class="field-routine">
+      <h3>Une bonne observation en 4 étapes</h3>
+      <ol>
+        <li><strong>Comparer</strong><span>Regardez plusieurs arbres et différentes parties de l’olivier.</span></li>
+        <li><strong>Documenter</strong><span>Prenez des photos nettes, datées, rapprochées et d’ensemble.</span></li>
+        <li><strong>Suivre</strong><span>Notez le verger, la zone concernée et l’évolution des symptômes.</span></li>
+        <li><strong>Confirmer</strong><span>Consultez un spécialiste avant toute intervention importante.</span></li>
+      </ol>
+    </div>
+  </section>
+</section>
