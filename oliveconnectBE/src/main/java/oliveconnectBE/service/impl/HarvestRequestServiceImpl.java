@@ -9,6 +9,7 @@ import oliveconnectBE.entities.HarvestRequestKey;
 import oliveconnectBE.entities.Orchard;
 import oliveconnectBE.entities.OrchardKey;
 import oliveconnectBE.entities.enums.HarvestRequestStatus;
+import oliveconnectBE.entities.enums.Role;
 import oliveconnectBE.exception.HarvestRequestNotEditableException;
 import oliveconnectBE.exception.ResourceNotFoundException;
 import oliveconnectBE.service.interfaces.HarvestRequestService;
@@ -25,11 +26,14 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
 
     private final HarvestRequestRepository harvestRequestRepository;
     private final OrchardRepository orchardRepository;
+    private final NotificationService notificationService;
 
     public HarvestRequestServiceImpl(HarvestRequestRepository harvestRequestRepository,
-                                     OrchardRepository orchardRepository) {
+                                     OrchardRepository orchardRepository,
+                                     NotificationService notificationService) {
         this.harvestRequestRepository = harvestRequestRepository;
         this.orchardRepository = orchardRepository;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -53,7 +57,11 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         entity.setCreatedAt(now);
         entity.setUpdatedAt(now);
         entity = harvestRequestRepository.save(entity);
-        return toResponse(entity, orchardName(farmerId, entity.getOrchardId()));
+        String name = orchardName(farmerId, entity.getOrchardId());
+        notificationService.notifyRole(Role.COLLECTION_MANAGER, "Nouvelle demande de récolte",
+            "Une demande de récolte a été créée pour « " + name + " ».",
+            "HARVEST_REQUEST_CREATED", entity.getKey().getId());
+        return toResponse(entity, name);
     }
 
     @Override
@@ -65,7 +73,11 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         apply(entity, request);
         entity.setUpdatedAt(Instant.now());
         entity = harvestRequestRepository.save(entity);
-        return toResponse(entity, orchardName(farmerId, entity.getOrchardId()));
+        String name = orchardName(farmerId, entity.getOrchardId());
+        notificationService.notifyRole(Role.COLLECTION_MANAGER, "Demande de récolte modifiée",
+            "Une demande de récolte a été modifiée pour « " + name + " ».",
+            "HARVEST_REQUEST_UPDATED", entity.getKey().getId());
+        return toResponse(entity, name);
     }
 
     @Override
@@ -75,7 +87,11 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         entity.setStatus(HarvestRequestStatus.CANCELLED);
         entity.setUpdatedAt(Instant.now());
         entity = harvestRequestRepository.save(entity);
-        return toResponse(entity, orchardName(farmerId, entity.getOrchardId()));
+        String name = orchardName(farmerId, entity.getOrchardId());
+        notificationService.notifyRole(Role.COLLECTION_MANAGER, "Demande de récolte annulée",
+            "Une demande de récolte a été annulée pour « " + name + " ».",
+            "HARVEST_REQUEST_CANCELLED", entity.getKey().getId());
+        return toResponse(entity, name);
     }
 
     private void apply(HarvestRequest entity, HarvestRequestSubmission request) {
