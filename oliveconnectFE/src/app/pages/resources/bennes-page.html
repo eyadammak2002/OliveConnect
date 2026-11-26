@@ -155,12 +155,16 @@
                 <td>{{ benne.registrationNumber || '—' }}</td>
 
                 <td>
-                  <span class="badge"
-                        [class.on]="benne.available"
-                        [class.unavailable]="!benne.available">
+                  <button type="button"
+                          class="badge"
+                          [class.on]="benne.available"
+                          [class.unavailable]="!benne.available"
+                          (click)="toggleAvailability(benne)"
+                          [title]="benne.available ? 'Marquer indisponible' : 'Marquer disponible'">
                     {{ benne.available ? 'Disponible' : 'Indisponible' }}
-                  </span>
+                  </button>
                 </td>
+                
 
                 <td>
                   <div class="row-actions">

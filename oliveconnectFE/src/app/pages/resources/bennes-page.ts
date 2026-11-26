@@ -46,7 +46,22 @@ export class BennesPage implements OnInit {
   ngOnInit(): void {
     this.loadBennes();
   }
+  toggleAvailability(benne: Benne): void {
+    this.errorMessage = '';
 
+    this.benneService.update(benne.id, {
+      reference: benne.reference,
+      type: benne.type,
+      capacity: benne.capacity,
+      registrationNumber: benne.registrationNumber ?? '',
+      available: !benne.available,
+    }).subscribe({
+      next: () => this.loadBennes(),
+      error: () => {
+        this.errorMessage = 'Erreur lors de la modification de la disponibilité.';
+      },
+    });
+  }
   loadBennes(): void {
     this.loading = true;
     this.errorMessage = '';
