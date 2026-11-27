@@ -15,5 +15,9 @@ export const RESOURCES_ROUTES: Routes = [
 },{
   path: 'bennes',
   component: BennesPage
-}
+},
+  {
+    path: 'equipment',
+    loadComponent: () => import('./equipment-page').then((m) => m.EquipmentPage),
+  },
 ];
