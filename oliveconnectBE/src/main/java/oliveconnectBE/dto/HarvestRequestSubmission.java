@@ -14,5 +14,6 @@ public record HarvestRequestSubmission(
         @NotNull HarvestRequestType requestType,
         LocalDate preferredDate,
         @NotNull @Min(1) @Max(1000000) Integer estimatedQuantityKg,
-        @Size(max = 1000) String notes) {
+        @Size(max = 1000) String notes,
+        @Size(max = 1000) String urgencyReason) {
 }
