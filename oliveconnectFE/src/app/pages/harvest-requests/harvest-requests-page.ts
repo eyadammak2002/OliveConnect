@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -6,6 +6,7 @@ import { HarvestRequestService } from '../../services/harvest-request.service';
 import { OrchardService } from '../../services/orchard.service';
 import { HarvestRequest, HarvestRequestStatus, HarvestRequestType } from '../../models/harvest-request.model';
 import { Orchard } from '../../models/orchard.model';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-harvest-requests-page',
@@ -17,6 +18,7 @@ export class HarvestRequestsPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(HarvestRequestService);
   private readonly orchardService = inject(OrchardService);
+  private readonly authService = inject(AuthService);
 
   readonly requests = signal<HarvestRequest[]>([]);
   readonly orchards = signal<Orchard[]>([]);
@@ -25,11 +27,22 @@ export class HarvestRequestsPage implements OnInit {
   readonly editingId = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly success = signal<string | null>(null);
+  readonly statusFilter = signal('');
+  readonly urgentOnly = signal(false);
+  readonly searchTerm = signal('');
+  readonly isManager = computed(() => this.authService.currentUser()?.role === 'COLLECTION_MANAGER');
+  readonly filteredRequests = computed(() => {
+    const term = this.searchTerm().trim().toLocaleLowerCase();
+    return this.requests().filter((request) =>
+      (!this.urgentOnly() || request.requestType === 'URGENT')
+      && (!term || `${request.farmerName} ${request.orchardName}`.toLocaleLowerCase().includes(term)));
+  });
 
   readonly form = this.fb.nonNullable.group({
     orchardId: ['', Validators.required],
     requestType: ['PLANNED' as HarvestRequestType, Validators.required],
     preferredDate: [''],
+    urgencyReason: ['', Validators.maxLength(1000)],
     estimatedQuantityKg: [100, [Validators.required, Validators.min(1), Validators.max(1000000)]],
     notes: ['', Validators.maxLength(1000)],
   });
@@ -40,16 +53,21 @@ export class HarvestRequestsPage implements OnInit {
 
   load(): void {
     this.loading.set(true);
-    this.service.findMine()
+    const requests$ = this.isManager()
+      ? this.service.findQueue(this.statusFilter() || undefined, this.urgentOnly() ? 'URGENT' : undefined)
+      : this.service.findMine();
+    requests$
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (requests) => this.requests.set(requests),
         error: (error) => this.showError(error),
       });
-    this.orchardService.findMine().subscribe({
-      next: (orchards) => this.orchards.set(orchards),
-      error: (error) => this.showError(error),
-    });
+    if (!this.isManager()) {
+      this.orchardService.findMine().subscribe({
+        next: (orchards) => this.orchards.set(orchards),
+        error: (error) => this.showError(error),
+      });
+    }
   }
 
   submit(): void {
@@ -65,6 +83,7 @@ export class HarvestRequestsPage implements OnInit {
       preferredDate: raw.requestType === 'PLANNED' && raw.preferredDate ? raw.preferredDate : null,
       estimatedQuantityKg: Number(raw.estimatedQuantityKg),
       notes: raw.notes.trim() || null,
+      urgencyReason: raw.requestType === 'URGENT' ? raw.urgencyReason.trim() || null : null,
     };
     const id = this.editingId();
     const operation = id ? this.service.update(id, request) : this.service.create(request);
@@ -81,7 +100,7 @@ export class HarvestRequestsPage implements OnInit {
   }
 
   edit(request: HarvestRequest): void {
-    if (request.status !== 'PENDING') return;
+    if (!this.canEdit(request)) return;
     this.editingId.set(request.id);
     this.error.set(null);
     this.success.set(null);
@@ -91,6 +110,7 @@ export class HarvestRequestsPage implements OnInit {
       preferredDate: request.preferredDate ?? '',
       estimatedQuantityKg: request.estimatedQuantityKg,
       notes: request.notes ?? '',
+      urgencyReason: request.urgencyReason ?? '',
     });
   }
 
@@ -102,11 +122,12 @@ export class HarvestRequestsPage implements OnInit {
       preferredDate: '',
       estimatedQuantityKg: 100,
       notes: '',
+      urgencyReason: '',
     });
   }
 
   cancelRequest(request: HarvestRequest): void {
-    if (request.status !== 'PENDING') return;
+    if (!this.canEdit(request)) return;
     if (!confirm(`Annuler la demande de récolte pour « ${request.orchardName} » ?`)) return;
     this.service.cancel(request.id).subscribe({
       next: () => {
@@ -132,7 +153,38 @@ export class HarvestRequestsPage implements OnInit {
   }
 
   canEdit(request: HarvestRequest): boolean {
-    return request.status === 'PENDING';
+    return ['PENDING', 'APPROVED', 'SCHEDULED'].includes(request.status)
+      && !['IN_PROGRESS', 'COMPLETED', 'CANCELLED'].includes(request.tourStatus ?? '');
+  }
+
+  setStatusFilter(value: string): void {
+    this.statusFilter.set(value);
+    this.load();
+  }
+
+  setUrgentOnly(value: boolean): void {
+    this.urgentOnly.set(value);
+    this.load();
+  }
+
+  setSearch(value: string): void {
+    this.searchTerm.set(value);
+  }
+
+  approveRequest(request: HarvestRequest): void {
+    this.service.approve(request.id).subscribe({
+      next: () => { this.success.set('La demande a été validée.'); this.load(); },
+      error: (error) => this.showError(error),
+    });
+  }
+
+  rejectRequest(request: HarvestRequest): void {
+    const reason = prompt(`Motif de refus pour « ${request.orchardName} » (facultatif) :`);
+    if (reason === null) return;
+    this.service.reject(request.id, reason.trim() || null).subscribe({
+      next: () => { this.success.set('La demande a été refusée.'); this.load(); },
+      error: (error) => this.showError(error),
+    });
   }
 
   private showError(error: { status?: number; error?: { error?: string } }): void {
