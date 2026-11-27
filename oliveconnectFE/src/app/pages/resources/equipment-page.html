@@ -1,0 +1,175 @@
+<section class="page">
+  <header class="hero">
+    <div class="hero-text">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> Espace logistique</span>
+      <h1>Gestion du matériel</h1>
+      <p>Suivez le stock de filets et de vibrateurs, enregistrez les approvisionnements et repérez les stocks bas avant la récolte.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="alert" role="alert">{{ error() }}</div>
+  }
+
+  <div class="stats">
+    <article class="stat">
+      <div><span class="stat-label">Références</span><strong>{{ items().length }}</strong></div>
+      <span class="stat-caption">filets et vibrateurs</span>
+    </article>
+    <article class="stat">
+      <div><span class="stat-label">Unités en stock</span><strong>{{ totalUnits() }}</strong></div>
+      <span class="stat-caption">toutes références</span>
+    </article>
+    <article class="stat">
+      <div><span class="stat-label">Stock bas</span><strong>{{ lowCount() }}</strong></div>
+      <span class="stat-caption">à réapprovisionner</span>
+    </article>
+  </div>
+
+  <div class="grid">
+    <div class="side">
+      @if (restockTarget(); as target) {
+        <form [formGroup]="restockForm" (ngSubmit)="submitRestock()" class="card form-card restock-card" novalidate>
+          <span class="section-kicker">Approvisionnement</span>
+          <h2>Réapprovisionner</h2>
+          <p class="card-sub">{{ typeLabel(target.type) }} · {{ target.reference }} — stock actuel : {{ target.quantity }}</p>
+
+          <div class="field">
+            <label for="restockQty">Quantité reçue</label>
+            <input id="restockQty" type="number" min="1" step="1" formControlName="quantity" />
+            @if (restockForm.controls.quantity.touched && restockForm.controls.quantity.invalid) {
+              <small class="err">Entier entre 1 et 100 000</small>
+            }
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">Ajouter au stock</button>
+            <button type="button" class="btn btn-ghost" (click)="cancelRestock()">Annuler</button>
+          </div>
+        </form>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="card form-card" novalidate>
+        <span class="section-kicker">{{ editingId() ? 'Mise à jour' : 'Nouvelle référence' }}</span>
+        <h2>{{ editingId() ? 'Modifier le matériel' : 'Ajouter du matériel' }}</h2>
+        <p class="card-sub">Type, référence, stock actuel et seuil d’alerte.</p>
+
+        <div class="field">
+          <label for="type">Type</label>
+          <select id="type" formControlName="type">
+            @for (t of types; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="reference">Référence</label>
+          <input id="reference" type="text" formControlName="reference" placeholder="FIL-12x8" />
+          @if (form.controls.reference.touched && form.controls.reference.invalid) {
+            <small class="err">Référence obligatoire (60 caractères maximum)</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="quantity">Quantité en stock</label>
+          <input id="quantity" type="number" min="0" step="1" formControlName="quantity" />
+          @if (form.controls.quantity.touched && form.controls.quantity.invalid) {
+            <small class="err">Entier positif ou nul</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="threshold">Seuil d’alerte</label>
+          <input id="threshold" type="number" min="0" step="1" formControlName="lowStockThreshold" />
+          @if (form.controls.lowStockThreshold.touched && form.controls.lowStockThreshold.invalid) {
+            <small class="err">Entier positif ou nul</small>
+          }
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            {{ editingId() ? 'Enregistrer' : 'Ajouter le matériel' }}
+          </button>
+          @if (editingId()) {
+            <button type="button" class="btn btn-ghost" (click)="cancelEdit()">Annuler</button>
+          }
+        </div>
+      </form>
+    </div>
+
+    <div class="card table-card">
+      <div class="table-head">
+        <div>
+          <span class="section-kicker">Inventaire</span>
+          <h2>Filets et vibrateurs</h2>
+        </div>
+        <div class="filter-group">
+          <div class="filters" role="group" aria-label="Filtrer par type">
+            <button type="button" [class.active]="typeFilter() === 'all'" (click)="setTypeFilter('all')">Tous</button>
+            <button type="button" [class.active]="typeFilter() === 'NET'" (click)="setTypeFilter('NET')">Filets</button>
+            <button type="button" [class.active]="typeFilter() === 'SHAKER'" (click)="setTypeFilter('SHAKER')">Vibrateurs</button>
+          </div>
+          <button type="button" class="low-toggle" [class.active]="lowOnly()" (click)="toggleLowOnly()">Stock bas</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Matériel</th><th>Stock</th><th>État</th><th>Dernier appro.</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (e of visibleItems(); track e.id) {
+              <tr>
+                <td>
+                  <div class="member">
+                    <span class="initial">{{ e.type === 'NET' ? 'F' : 'V' }}</span>
+                    <div>
+                      <strong>{{ e.reference }}</strong>
+                      <small>{{ typeLabel(e.type) }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <strong class="qty">{{ e.quantity }}</strong>
+                  <small class="threshold">seuil {{ e.lowStockThreshold }}</small>
+                </td>
+                <td>
+                  <span class="badge" [class.on]="!e.lowStock" [class.low]="e.lowStock">
+                    {{ e.lowStock ? 'Stock bas' : 'Stock suffisant' }}
+                  </span>
+                </td>
+                <td>{{ e.lastRestockedAt ? (e.lastRestockedAt | date: 'dd/MM/yyyy') : '—' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="icon-btn" type="button" (click)="openRestock(e)" aria-label="Réapprovisionner" title="Réapprovisionner">
+                      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                    </button>
+                    <button class="icon-btn" type="button" (click)="edit(e)" aria-label="Modifier" title="Modifier">
+                      <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>
+                    </button>
+                    <button class="icon-btn danger" type="button" (click)="remove(e)" aria-label="Supprimer" title="Supprimer">
+                      <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr class="empty-row">
+                <td colspan="5">
+                  <div class="empty">
+                    <p>{{ loading() ? 'Chargement…' : 'Aucun matériel à afficher' }}</p>
+                    @if (!loading()) {
+                      <small>Ajoutez une référence depuis le formulaire ou changez de filtre.</small>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
