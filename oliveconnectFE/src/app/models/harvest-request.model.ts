@@ -10,8 +10,15 @@ export interface HarvestRequest {
   preferredDate: string | null;
   estimatedQuantityKg: number;
   notes: string | null;
+  urgencyReason: string | null;
   createdAt: string;
   updatedAt: string;
+  tourId: string | null;
+  scheduledDate: string | null;
+  tourStatus: 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | null;
+  rejectionReason: string | null;
+  farmerId: string;
+  farmerName: string;
 }
 
 export interface HarvestRequestSubmission {
@@ -20,4 +27,5 @@ export interface HarvestRequestSubmission {
   preferredDate: string | null;
   estimatedQuantityKg: number;
   notes: string | null;
+  urgencyReason: string | null;
 }

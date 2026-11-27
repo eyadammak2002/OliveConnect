@@ -2,6 +2,7 @@ package oliveconnectBE.entities;
 
 import oliveconnectBE.entities.enums.HarvestRequestStatus;
 import oliveconnectBE.entities.enums.HarvestRequestType;
+import oliveconnectBE.entities.enums.TourStatus;
 import org.springframework.data.cassandra.core.mapping.Column;
 import org.springframework.data.cassandra.core.mapping.PrimaryKey;
 import org.springframework.data.cassandra.core.mapping.Table;
@@ -32,6 +33,21 @@ public class HarvestRequest {
 
     private String notes;
 
+    @Column("urgency_reason")
+    private String urgencyReason;
+
+    @Column("tour_id")
+    private UUID tourId;
+
+    @Column("scheduled_date")
+    private Instant scheduledDate;
+
+    @Column("tour_status")
+    private TourStatus tourStatus;
+
+    @Column("rejection_reason")
+    private String rejectionReason;
+
     @Column("created_at")
     private Instant createdAt;
 
@@ -52,6 +68,16 @@ public class HarvestRequest {
     public void setEstimatedQuantityKg(Integer estimatedQuantityKg) { this.estimatedQuantityKg = estimatedQuantityKg; }
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+    public String getUrgencyReason() { return urgencyReason; }
+    public void setUrgencyReason(String urgencyReason) { this.urgencyReason = urgencyReason; }
+    public UUID getTourId() { return tourId; }
+    public void setTourId(UUID tourId) { this.tourId = tourId; }
+    public Instant getScheduledDate() { return scheduledDate; }
+    public void setScheduledDate(Instant scheduledDate) { this.scheduledDate = scheduledDate; }
+    public TourStatus getTourStatus() { return tourStatus; }
+    public void setTourStatus(TourStatus tourStatus) { this.tourStatus = tourStatus; }
+    public String getRejectionReason() { return rejectionReason; }
+    public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
