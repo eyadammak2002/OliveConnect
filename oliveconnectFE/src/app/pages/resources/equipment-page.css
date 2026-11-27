@@ -1,0 +1,18 @@
+/* Compléments à resources-shared.css (même style que la page des ouvriers) */
+.side { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 92px; }
+.side .form-card { position: static; }
+.restock-card { border-color: rgba(49, 90, 61, .22); background: linear-gradient(180deg, #f6faf3, #fff); }
+
+.filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.low-toggle { min-height: 34px; padding: 0 13px; border: 1px solid #e3eadf; border-radius: 999px; background: #fff; color: #8a5a2b; cursor: pointer; font-size: 10px; font-weight: 600; }
+.low-toggle.active { border-color: #e8c9a4; background: #fff4e6; color: #8a4b0f; }
+
+.qty { color: #26382c; font-size: 14px; font-weight: 700; }
+.threshold { display: block; margin-top: 2px; color: #78847a; font-size: 9px; }
+.badge.low { border-color: #f0d5b5; background: #fff4e6; color: #9a5a14; cursor: default; }
+.badge { cursor: default; }
+.badge:hover { filter: none; }
+
+@media (max-width: 860px) {
+  .side { position: static; }
+}
