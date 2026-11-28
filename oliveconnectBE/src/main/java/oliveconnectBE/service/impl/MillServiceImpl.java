@@ -1,0 +1,114 @@
+package oliveconnectBE.service.impl;
+
+import oliveconnectBE.dao.MillRepository;
+import oliveconnectBE.dao.ReceiptByMillDayRepository;
+import oliveconnectBE.dto.MillCapacityRequest;
+import oliveconnectBE.dto.MillDaySummary;
+import oliveconnectBE.dto.MillRequest;
+import oliveconnectBE.dto.MillResponse;
+import oliveconnectBE.entities.Mill;
+import oliveconnectBE.entities.ReceiptByMillDay;
+import oliveconnectBE.entities.enums.ReceiptQuality;
+import oliveconnectBE.exception.ResourceNotFoundException;
+import oliveconnectBE.mapper.MillMapper;
+import oliveconnectBE.service.interfaces.MillService;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+public class MillServiceImpl implements MillService {
+
+    private final MillRepository millRepository;
+    private final ReceiptByMillDayRepository receiptRepository;
+    private final MillMapper mapper;
+
+    public MillServiceImpl(MillRepository millRepository, ReceiptByMillDayRepository receiptRepository,
+                           MillMapper mapper) {
+        this.millRepository = millRepository;
+        this.receiptRepository = receiptRepository;
+        this.mapper = mapper;
+    }
+
+    @Override
+    public MillResponse create(MillRequest request) {
+        Mill mill = mapper.toEntity(request);
+        Instant now = Instant.now();
+        mill.setId(UUID.randomUUID());
+        mill.setCreatedAt(now);
+        mill.setAvailableCapacityKg(mill.getDailyCapacityKg());
+        mill.setCapacityUpdatedAt(now);
+        if (request.active() == null) {
+            mill.setActive(true);
+        }
+        return mapper.toResponse(millRepository.save(mill));
+    }
+
+    @Override
+    public List<MillResponse> findAll() {
+        return millRepository.findAll().stream()
+                .sorted(Comparator.comparing(Mill::getName, String.CASE_INSENSITIVE_ORDER))
+                .map(mapper::toResponse)
+                .toList();
+    }
+
+    @Override
+    public MillResponse findById(UUID id) {
+        return mapper.toResponse(getOrThrow(id));
+    }
+
+    @Override
+    public MillResponse update(UUID id, MillRequest request) {
+        Mill mill = getOrThrow(id);
+        mapper.apply(request, mill);
+        // La capacité disponible ne peut pas dépasser la nouvelle capacité nominale.
+        if (mill.getAvailableCapacityKg() > mill.getDailyCapacityKg()) {
+            mill.setAvailableCapacityKg(mill.getDailyCapacityKg());
+            mill.setCapacityUpdatedAt(Instant.now());
+        }
+        return mapper.toResponse(millRepository.save(mill));
+    }
+
+    @Override
+    public void delete(UUID id) {
+        millRepository.delete(getOrThrow(id));
+    }
+
+    @Override
+    public MillResponse updateCapacity(UUID id, MillCapacityRequest request) {
+        Mill mill = getOrThrow(id);
+        if (request.availableCapacityKg() > mill.getDailyCapacityKg()) {
+            throw new IllegalArgumentException("La capacité disponible ne peut pas dépasser la capacité journalière ("
+                    + mill.getDailyCapacityKg() + " kg).");
+        }
+        mill.setAvailableCapacityKg(request.availableCapacityKg());
+        mill.setCapacityUpdatedAt(Instant.now());
+        return mapper.toResponse(millRepository.save(mill));
+    }
+
+    @Override
+    public MillDaySummary summary(UUID id, LocalDate date) {
+        Mill mill = getOrThrow(id);
+        List<ReceiptByMillDay> rows = receiptRepository.findByMillAndDay(id, date);
+        double total = rows.stream().mapToDouble(ReceiptByMillDay::getWeightKg).sum();
+        Map<ReceiptQuality, Double> byQuality = rows.stream()
+                .filter(r -> r.getQuality() != null)
+                .collect(Collectors.groupingBy(ReceiptByMillDay::getQuality,
+                        () -> new EnumMap<>(ReceiptQuality.class),
+                        Collectors.summingDouble(ReceiptByMillDay::getWeightKg)));
+        return new MillDaySummary(date, rows.size(), total, byQuality,
+                mill.getDailyCapacityKg(), mill.getAvailableCapacityKg());
+    }
+
+    private Mill getOrThrow(UUID id) {
+        return millRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pressoir introuvable : " + id));
+    }
+}

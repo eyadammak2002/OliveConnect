@@ -1,0 +1,280 @@
+<section class="page">
+  <header class="hero">
+    <div class="hero-text">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> Espace pressoir</span>
+      <h1>Réception au pressoir</h1>
+      <p>Confirmez la réception des bennes, enregistrez le poids et la qualité, et communiquez la capacité de traitement disponible.</p>
+    </div>
+    <div class="hero-stamp" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none">
+        <path d="M18 48c13-2 24-13 30-32" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        <ellipse cx="25" cy="40" rx="8" ry="3.5" transform="rotate(-35 25 40)" fill="currentColor" opacity=".75"/>
+        <ellipse cx="34" cy="30" rx="8" ry="3.5" transform="rotate(-48 34 30)" fill="currentColor" opacity=".55"/>
+        <ellipse cx="43" cy="20" rx="7" ry="3" transform="rotate(-60 43 20)" fill="currentColor" opacity=".38"/>
+      </svg>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="alert" role="alert">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>
+      {{ error() }}
+    </div>
+  }
+
+  <div class="toolbar card">
+    <div class="field inline">
+      <label for="mill">Pressoir</label>
+      <select id="mill" (change)="selectMill($event)" [disabled]="mills().length === 0">
+        @for (m of mills(); track m.id) {
+          <option [value]="m.id" [selected]="m.id === selectedMillId()">{{ m.name }}{{ m.active ? '' : ' (inactif)' }}</option>
+        }
+      </select>
+    </div>
+    <div class="field inline">
+      <label for="day">Journée</label>
+      <input id="day" type="date" [value]="day()" (change)="onDayChange($event)" />
+    </div>
+    @if (canManageMill()) {
+      <div class="toolbar-actions">
+        @if (selectedMill()) {
+          <button type="button" class="btn btn-ghost" (click)="openMillForm(true)">Modifier la fiche</button>
+        }
+        <button type="button" class="btn btn-ghost" (click)="openMillForm(false)">Nouveau pressoir</button>
+      </div>
+    }
+  </div>
+
+  @if (selectedMill(); as mill) {
+    <div class="stats">
+    <article class="stat">
+      <span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16l4-5"/><path d="M4 20h16"/></svg></span>
+      <div><span class="stat-label">Capacité disponible</span><strong>{{ mill.availableCapacityKg | number: '1.0-0' }} kg</strong></div>
+      <span class="stat-caption">sur {{ mill.dailyCapacityKg | number: '1.0-0' }} kg / jour</span>
+    </article>
+    <article class="stat">
+      <span class="stat-icon leaf" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l2 12H4L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span>
+      <div><span class="stat-label">Poids reçu</span><strong>{{ (summary()?.totalWeightKg ?? 0) | number: '1.0-1' }} kg</strong></div>
+      <span class="stat-caption">journée du {{ day() }}</span>
+    </article>
+    <article class="stat">
+      <span class="stat-icon sand" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4h10v16l-2.5-1.5L12 20l-2.5-1.5L7 20V4Z"/><path d="M10 9h4M10 12h4"/></svg></span>
+      <div><span class="stat-label">Réceptions</span><strong>{{ summary()?.receiptsCount ?? 0 }}</strong></div>
+      <span class="stat-caption">bennes enregistrées</span>
+    </article>
+    </div>
+  }
+
+  <div class="grid">
+    <div class="side">
+      @if (millFormOpen()) {
+        <form [formGroup]="millForm" (ngSubmit)="submitMill()" class="card form-card" novalidate>
+          <span class="section-kicker">Fiche du pressoir</span>
+          <h2>{{ editingMill() ? 'Modifier le pressoir' : 'Nouveau pressoir' }}</h2>
+
+          <div class="field">
+            <label for="millName">Nom</label>
+            <input id="millName" type="text" formControlName="name" placeholder="Pressoir de Sfax" />
+            @if (millForm.controls.name.touched && millForm.controls.name.invalid) {
+              <small class="err">Nom obligatoire</small>
+            }
+          </div>
+          <div class="field">
+            <label for="millLocation">Lieu</label>
+            <input id="millLocation" type="text" formControlName="location" placeholder="Sfax" />
+            @if (millForm.controls.location.touched && millForm.controls.location.invalid) {
+              <small class="err">Lieu obligatoire</small>
+            }
+          </div>
+          <div class="field">
+            <label for="millDaily">Capacité journalière (kg)</label>
+            <input id="millDaily" type="number" min="0" step="1" formControlName="dailyCapacityKg" />
+            @if (millForm.controls.dailyCapacityKg.touched && millForm.controls.dailyCapacityKg.invalid) {
+              <small class="err">Nombre positif ou nul</small>
+            }
+          </div>
+          <label class="check">
+            <input type="checkbox" formControlName="active" />
+            <span>Pressoir actif (accepte les réceptions)</span>
+          </label>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">Enregistrer</button>
+            <button type="button" class="btn btn-ghost" (click)="cancelMillForm()">Annuler</button>
+          </div>
+        </form>
+      }
+
+      @if (selectedMill(); as mill) {
+        <div class="card form-card">
+          <span class="section-kicker">Capacité de traitement</span>
+          <h2>Capacité disponible</h2>
+          <p class="card-sub">
+            {{ mill.availableCapacityKg | number: '1.0-0' }} kg disponibles sur {{ mill.dailyCapacityKg | number: '1.0-0' }} kg
+            @if (mill.capacityUpdatedAt) { · mise à jour {{ mill.capacityUpdatedAt | date: 'dd/MM HH:mm' }} }
+          </p>
+          <div class="meter" role="img" [attr.aria-label]="'Capacité disponible : ' + (capacityRate() | number: '1.0-0') + ' %'">
+            <span class="meter-fill" [style.width.%]="capacityRate()"></span>
+          </div>
+
+          @if (isOperator()) {
+            <form [formGroup]="capacityForm" (ngSubmit)="submitCapacity()" novalidate>
+              <div class="field">
+                <label for="capacity">Capacité disponible (kg)</label>
+                <input id="capacity" type="number" min="0" step="1" formControlName="availableCapacityKg" />
+                @if (capacityForm.controls.availableCapacityKg.touched && capacityForm.controls.availableCapacityKg.invalid) {
+                  <small class="err">Nombre positif ou nul</small>
+                }
+              </div>
+              <div class="actions">
+                <button type="submit" class="btn btn-primary" [disabled]="saving()">Communiquer la capacité</button>
+              </div>
+            </form>
+          } @else {
+            <p class="note">Seul le responsable du pressoir peut modifier la capacité disponible.</p>
+          }
+        </div>
+
+        @if (isOperator()) {
+          <form [formGroup]="receptionForm" (ngSubmit)="submitReception()" class="card form-card" novalidate>
+            <span class="section-kicker">Réception</span>
+            <h2>Réceptionner une benne</h2>
+            <p class="card-sub">Choisissez la tournée pour retrouver ses bennes, ou saisissez la référence.</p>
+
+            <div class="field">
+              <label for="tour">Tournée (facultatif)</label>
+              <select id="tour" formControlName="tourId" (change)="onTourChange($event)">
+                <option value="">Aucune (réception libre)</option>
+                @for (t of tours(); track t.tourId) {
+                  <option [value]="t.tourId">
+                    {{ t.scheduledDate | date: 'dd/MM/yyyy' }} · {{ t.teamLeaderName || 'chef non défini' }} · {{ statusLabel(t.status) }}{{ t.harvestedQuantityKg != null ? ' · récolté ' + t.harvestedQuantityKg + ' kg' : '' }} · reçu {{ t.receivedWeightKg | number: '1.0-0' }} kg
+                  </option>
+                }
+              </select>
+            </div>
+
+            @if (selectedTour(); as tour) {
+              @if (tour.bennes.length > 0) {
+                <div class="chips" aria-label="Bennes de la tournée">
+                  @for (b of tour.bennes; track b.id) {
+                    <button type="button" class="chip" [class.done]="b.received" (click)="pickBenne(b)">
+                      {{ b.reference }}{{ b.received ? ' · déjà reçue' : '' }}
+                    </button>
+                  }
+                </div>
+              } @else {
+                <p class="note">Aucune benne enregistrée pour cette tournée : saisissez la référence.</p>
+              }
+            }
+
+            <div class="field">
+              <label for="benne">Référence de la benne</label>
+              <input id="benne" type="text" formControlName="benneReference" placeholder="BEN-001" />
+              @if (receptionForm.controls.benneReference.touched && receptionForm.controls.benneReference.invalid) {
+                <small class="err">Référence obligatoire (60 caractères maximum)</small>
+              }
+            </div>
+
+            <div class="field">
+              <label for="weight">Poids reçu (kg)</label>
+              <input id="weight" type="number" min="0" step="0.1" formControlName="weightKg" />
+              @if (receptionForm.controls.weightKg.touched && receptionForm.controls.weightKg.invalid) {
+                <small class="err">Poids supérieur à 0</small>
+              }
+            </div>
+
+            <div class="field">
+              <label for="quality">Qualité</label>
+              <select id="quality" formControlName="quality">
+                @for (q of qualities; track q.value) {
+                  <option [value]="q.value">{{ q.label }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="acidity">Acidité (%) — facultatif</label>
+              <input id="acidity" type="number" min="0" max="100" step="0.1" formControlName="acidityPercent" />
+              @if (receptionForm.controls.acidityPercent.touched && receptionForm.controls.acidityPercent.invalid) {
+                <small class="err">Valeur entre 0 et 100</small>
+              }
+            </div>
+
+            <div class="field">
+              <label for="notes">Notes — facultatif</label>
+              <textarea id="notes" rows="2" formControlName="notes"></textarea>
+            </div>
+
+            <div class="actions">
+              <button type="submit" class="btn btn-primary" [disabled]="saving()">Confirmer la réception</button>
+            </div>
+          </form>
+        }
+      }
+    </div>
+
+    <div class="main">
+      <div class="card table-card">
+        <div class="table-head">
+          <div>
+            <span class="section-kicker">Qualité</span>
+            <h2>Bilan par qualité</h2>
+          </div>
+          <span class="count">{{ (summary()?.totalWeightKg ?? 0) | number: '1.0-1' }} kg au total</span>
+        </div>
+        <div class="quality-list">
+          @for (q of qualities; track q.value) {
+            <div class="quality-row">
+              <span class="badge q" [attr.data-quality]="q.value">{{ q.label }}</span>
+              <span class="bar"><span class="bar-fill" [attr.data-quality]="q.value" [style.width.%]="qualityShare(q.value)"></span></span>
+              <strong>{{ qualityWeight(q.value) | number: '1.0-1' }} kg</strong>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-head">
+          <div>
+            <span class="section-kicker">Journée du {{ day() }}</span>
+            <h2>Réceptions</h2>
+          </div>
+          <span class="count">{{ receipts().length }} réception(s)</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Heure</th><th>Benne</th><th>Poids</th><th>Qualité</th><th>Acidité</th></tr>
+            </thead>
+            <tbody>
+              @for (r of receipts(); track r.id; let i = $index) {
+                <tr [style.animation-delay.ms]="i * 40">
+                  <td>{{ r.receivedAt | date: 'HH:mm' }}</td>
+                  <td>
+                    <strong>{{ r.benneReference }}</strong>
+                    @if (r.tourId) { <small class="threshold">liée à une tournée</small> }
+                  </td>
+                  <td><strong class="qty">{{ r.weightKg | number: '1.0-1' }} kg</strong></td>
+                  <td><span class="badge q" [attr.data-quality]="r.quality">{{ qualityLabel(r.quality) }}</span></td>
+                  <td>{{ r.acidityPercent != null ? (r.acidityPercent | number: '1.0-1') + ' %' : '—' }}</td>
+                </tr>
+              } @empty {
+                <tr class="empty-row">
+                  <td colspan="5">
+                    <div class="empty">
+                      <svg viewBox="0 0 24 24"><path d="M12 21V11"/><path d="M12 11c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5Z"/><path d="M12 14c0-3-2.2-5-5.5-5 0 3 2.2 5 5.5 5Z"/></svg>
+                      <p>{{ loading() ? 'Chargement…' : selectedMill() ? 'Aucune réception ce jour' : 'Aucun pressoir enregistré' }}</p>
+                      @if (!loading() && !selectedMill()) {
+                        <small>Créez la fiche du pressoir pour commencer.</small>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

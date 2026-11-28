@@ -1,0 +1,36 @@
+.toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin-bottom: 18px; padding: 14px 18px; }
+.toolbar .field { margin-bottom: 0; }
+.toolbar .field select, .toolbar .field input { min-width: 200px; }
+.toolbar-actions { display: flex; gap: 8px; margin-left: auto; }
+
+.side, .main { display: flex; min-width: 0; flex-direction: column; gap: 18px; }
+.side .form-card { position: static; }
+
+.meter { height: 10px; margin: 14px 0 18px; overflow: hidden; border-radius: 999px; background: #e9efe5; }
+.meter-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4e7c58, #7da36f); }
+.note { margin: 6px 0 0; color: #77847a; font-size: 10px; line-height: 1.5; }
+textarea { width: 100%; padding: 10px 12px; border: 1px solid #dfe7dc; border-radius: 9px; outline: none; background: #fbfcfa; color: #2a4030; font: inherit; font-size: 11px; resize: vertical; }
+textarea:focus { border-color: #83a180; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 14px; }
+.chip { min-height: 28px; padding: 0 11px; border: 1px solid #d7e5d5; border-radius: 999px; background: #eef5eb; color: #426c48; cursor: pointer; font-size: 10px; font-weight: 600; }
+.chip.done { border-color: #e2e7e1; background: #f2f4f1; color: #8a958c; }
+
+.qty { color: #26382c; font-size: 12px; font-weight: 700; }
+.threshold { display: block; margin-top: 2px; color: #78847a; font-size: 9px; }
+
+.badge.q { cursor: default; }
+.badge.q[data-quality='EXCELLENT'] { border-color: #cfe3cc; background: #e8f3e5; color: #2f6a3a; }
+.badge.q[data-quality='GOOD'] { border-color: #d7e5d5; background: #eef5eb; color: #426c48; }
+.badge.q[data-quality='AVERAGE'] { border-color: #f0d5b5; background: #fff4e6; color: #9a5a14; }
+.badge.q[data-quality='POOR'] { border-color: #efcfca; background: #fdeeea; color: #a4443a; }
+
+.quality-list { display: flex; flex-direction: column; gap: 12px; padding: 4px 22px 22px; }
+.quality-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 90px; align-items: center; gap: 12px; font-size: 11px; color: #445b49; }
+.quality-row strong { text-align: right; }
+.bar { display: block; height: 8px; overflow: hidden; border-radius: 999px; background: #edf1eb; }
+.bar-fill { display: block; height: 100%; border-radius: 999px; background: #7da36f; }
+.bar-fill[data-quality='AVERAGE'] { background: #e0a85c; }
+.bar-fill[data-quality='POOR'] { background: #d0766b; }
+
+@media (max-width: 860px) { .toolbar-actions { margin-left: 0; } }
