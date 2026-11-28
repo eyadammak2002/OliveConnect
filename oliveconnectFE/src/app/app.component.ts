@@ -67,11 +67,13 @@ export class AppComponent {
     if (role === 'FARMER') return '/dashboard/farmer';
     if (role === 'ADMIN') return '/users';
     if (role === 'LOGISTICS_MANAGER') return '/resources/workers';
+    if (role === 'TEAM_LEADER') return '/team-leader/overview';
     return '/orchard-map';
   }
 
   private isPublicRoute(url: string): boolean {
     const path = url.split(/[?#]/, 1)[0];
-    return ['/', '/login', '/registration-request', '/accept-invitation'].includes(path);
+    // L'espace Chef d'équipe possède sa propre coque (sidebar + header).
+    return ['/', '/login', '/registration-request', '/accept-invitation'].includes(path) || path.startsWith('/team-leader');
   }
 }

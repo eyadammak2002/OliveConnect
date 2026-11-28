@@ -9,7 +9,7 @@ const landingPageByRole: Record<Role, string> = {
   ADMIN: '/users',
   FARMER: '/dashboard/farmer',
   COLLECTION_MANAGER: '/orchard-map',
-  TEAM_LEADER: '/orchard-map',
+  TEAM_LEADER: '/team-leader/overview',
   LOGISTICS_MANAGER: '/resources/workers',
   MILL_MANAGER: '/orchard-map',
 };
