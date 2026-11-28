@@ -1,6 +1,8 @@
 package oliveconnectBE.dto;
 
 import oliveconnectBE.entities.enums.TourStatus;
+import oliveconnectBE.entities.udt.ResourceSnapshot;
+import oliveconnectBE.entities.udt.TourStop;
 
 import java.time.Instant;
 import java.util.List;
@@ -15,9 +17,16 @@ public record TourResponse(
         UUID createdByManagerId,
         List<UUID> harvestRequestIds,
         List<HarvestRequestResponse> harvestRequests,
+        /** Premier tracteur (compatibilité) ; voir {@code tractorIds}. */
         UUID tractorId,
+        List<UUID> tractorIds,
         List<UUID> benneIds,
         List<UUID> workerIds,
+        List<UUID> equipmentIds,
+        UUID pressoirId,
+        String pressoirName,
+        List<TourStop> stops,
+        List<ResourceSnapshot> assignedResources,
         String resourcesSummary,
         Integer harvestedQuantityKg,
         String notes,

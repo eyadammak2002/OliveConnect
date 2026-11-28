@@ -22,6 +22,7 @@ export class OrchardMapPage implements OnInit, AfterViewInit, OnDestroy {
   private readonly mapService = inject(OrchardMapService);
   private map?: L.Map;
   private markers?: L.LayerGroup;
+  private readonly markerById = new Map<string, L.CircleMarker>();
 
   readonly allOrchards = signal<OrchardMapItem[]>([]);
   readonly orchards = signal<OrchardMapItem[]>([]);
@@ -131,6 +132,10 @@ export class OrchardMapPage implements OnInit, AfterViewInit, OnDestroy {
 
   selectOrchard(orchard: OrchardMapItem): void {
     this.selectedOrchard.set(orchard);
+    const marker = this.markerById.get(orchard.id);
+    if (!this.map || !marker) return;
+    this.map.flyTo(marker.getLatLng(), Math.max(this.map.getZoom(), 15), { duration: 0.6 });
+    marker.openPopup();
   }
 
   maturityLabel(status: MaturityStatus): string {
@@ -172,6 +177,7 @@ export class OrchardMapPage implements OnInit, AfterViewInit, OnDestroy {
   private renderMarkers(): void {
     if (!this.map || !this.markers) return;
     this.markers.clearLayers();
+    this.markerById.clear();
     const located = this.locatedOrchards();
     for (const orchard of located) {
       const color = this.markerColor(orchard);
@@ -191,6 +197,7 @@ export class OrchardMapPage implements OnInit, AfterViewInit, OnDestroy {
       marker.bindPopup(popup);
       marker.on('click', () => this.selectOrchard(orchard));
       marker.addTo(this.markers);
+      this.markerById.set(orchard.id, marker);
     }
     if (located.length === 1) {
       this.map.setView([located[0].latitude!, located[0].longitude!], 13);

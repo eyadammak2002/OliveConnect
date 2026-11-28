@@ -45,6 +45,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { roles: ['FARMER'] },
   },
+  {
+    path: 'team-leader',
+    canActivate: [authGuard],
+    data: { roles: ['TEAM_LEADER'] },
+    loadChildren: () => import('./pages/team-leader/team-leader.routes').then((m) => m.TEAM_LEADER_ROUTES),
+  },
   { path: 'users', component: UsersPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
   {
     path: 'notifications',

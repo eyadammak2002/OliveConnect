@@ -26,7 +26,10 @@ export const authGuard: CanActivateFn = (route) => {
       if (user.role === 'ADMIN') {
         return router.createUrlTree(['/users']);
       }
-      if (['COLLECTION_MANAGER', 'TEAM_LEADER', 'MILL_MANAGER'].includes(user.role)) {
+      if (user.role === 'TEAM_LEADER') {
+        return router.createUrlTree(['/team-leader/overview']);
+      }
+      if (['COLLECTION_MANAGER', 'MILL_MANAGER'].includes(user.role)) {
         return router.createUrlTree(['/orchard-map']);
       }
       return router.createUrlTree(['/login']);

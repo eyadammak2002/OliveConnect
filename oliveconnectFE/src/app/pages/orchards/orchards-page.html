@@ -155,6 +155,13 @@
                      formControlName="longitude" placeholder="Ex. 10.760300" />
             </div>
           </div>
+          @if (hasPosition()) {
+            <app-location-picker
+              [latitude]="form.controls.latitude.value"
+              [longitude]="form.controls.longitude.value"
+              (positionChange)="onPositionChange($event)" />
+            <small class="field-hint">Vous pouvez déplacer le marqueur ou cliquer sur la carte pour ajuster la position.</small>
+          }
           @if (gpsAccuracy() !== null) {
             <small class="field-hint">Position relevée. Précision annoncée par l’appareil : ±{{ gpsAccuracy() | number:'1.0-0' }} m.</small>
           }

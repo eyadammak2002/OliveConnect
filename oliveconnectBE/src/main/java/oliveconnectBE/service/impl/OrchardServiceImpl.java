@@ -1,6 +1,8 @@
 package oliveconnectBE.service.impl;
 
 import oliveconnectBE.dao.OrchardRepository;
+import oliveconnectBE.dao.UserRepository;
+import oliveconnectBE.entities.User;
 import oliveconnectBE.dto.OrchardRequest;
 import oliveconnectBE.dto.OrchardResponse;
 import oliveconnectBE.dto.PublicOrchardResponse;
@@ -23,10 +25,13 @@ public class OrchardServiceImpl implements OrchardService {
 
     private final OrchardRepository orchardRepository;
     private final OliveVarietyService oliveVarietyService;
+    private final UserRepository userRepository;
 
-    public OrchardServiceImpl(OrchardRepository orchardRepository, OliveVarietyService oliveVarietyService) {
+    public OrchardServiceImpl(OrchardRepository orchardRepository, OliveVarietyService oliveVarietyService,
+                              UserRepository userRepository) {
         this.orchardRepository = orchardRepository;
         this.oliveVarietyService = oliveVarietyService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -71,6 +76,7 @@ public class OrchardServiceImpl implements OrchardService {
         Orchard orchard = new Orchard();
         orchard.setKey(new OrchardKey(farmerId, UUID.randomUUID()));
         apply(orchard, request, null);
+        orchard.setFarmerName(userRepository.findById(farmerId).map(User::getFullName).orElse(null));
         orchard.setCreatedAt(now);
         orchard.setUpdatedAt(now);
         return toResponse(orchardRepository.save(orchard));
@@ -80,6 +86,9 @@ public class OrchardServiceImpl implements OrchardService {
     public OrchardResponse update(UUID farmerId, UUID orchardId, OrchardRequest request) {
         Orchard orchard = getOwned(farmerId, orchardId);
         apply(orchard, request, orchard.getOliveVarieties());
+        if (orchard.getFarmerName() == null) {
+            orchard.setFarmerName(userRepository.findById(farmerId).map(User::getFullName).orElse(null));
+        }
         orchard.setUpdatedAt(Instant.now());
         return toResponse(orchardRepository.save(orchard));
     }
@@ -109,6 +118,8 @@ public class OrchardServiceImpl implements OrchardService {
                 .filter(value -> !value.isEmpty()
                         && (!oliveVarietyService.isKnownLabel(value) || !oliveVarietyService.isActiveLabel(value)))
                 .collect(Collectors.joining(", "));
+        // Référence étendue : libellés des variétés du catalogue, copiés pour éviter une lecture de olive_varieties.
+        orchard.setOliveVarietyName(selectedVarieties);
         orchard.setOliveVarieties(legacyVarieties.isEmpty()
                 ? selectedVarieties
                 : selectedVarieties + ", " + legacyVarieties);

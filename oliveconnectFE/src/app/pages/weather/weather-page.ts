@@ -25,6 +25,7 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private map?: L.Map;
   private markers?: L.LayerGroup;
+  private readonly markerById = new Map<string, L.CircleMarker>();
 
   readonly orchards = signal<Orchard[]>([]);
   readonly locatedOrchards = computed(() => this.orchards().filter((orchard) =>
@@ -100,6 +101,11 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
   selectOrchard(event: Event): void {
     const orchardId = (event.target as HTMLSelectElement).value;
     this.selectedOrchardId.set(orchardId);
+    const marker = this.markerById.get(orchardId);
+    if (this.map && marker) {
+      this.map.flyTo(marker.getLatLng(), Math.max(this.map.getZoom(), 15), { duration: 0.6 });
+      marker.openPopup();
+    }
     this.weather.set(null);
     this.loadWeather(orchardId);
   }
@@ -200,6 +206,7 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
   private renderMarkers(): void {
     if (!this.map || !this.markers) return;
     this.markers.clearLayers();
+    this.markerById.clear();
     const located = this.mapOrchards();
     for (const orchard of located) {
       const color = orchard.alerts.some((alert) => alert.severity === 'high' || alert.severity === 'critical')
@@ -218,6 +225,7 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
       weather.textContent = `${Math.round(orchard.current.temperature)}° · ${orchard.current.condition}`;
       popup.append(title, weather);
       marker.bindPopup(popup).addTo(this.markers);
+      this.markerById.set(orchard.orchardId, marker);
     }
     if (located.length === 1) {
       this.map.setView([located[0].latitude, located[0].longitude], 13);

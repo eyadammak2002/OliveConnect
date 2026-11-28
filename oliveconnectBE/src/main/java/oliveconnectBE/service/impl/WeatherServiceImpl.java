@@ -58,6 +58,9 @@ public class WeatherServiceImpl {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final String apiUrl;
     private final ConcurrentHashMap<UUID, Bundle> cache = new ConcurrentHashMap<>();
+    private static final Duration PLANNING_CACHE_DURATION = Duration.ofMinutes(30);
+    private static final int PLANNING_FORECAST_DAYS = 16;
+    private final ConcurrentHashMap<String, PlanningForecast> planningCache = new ConcurrentHashMap<>();
 
     public WeatherServiceImpl(
             OrchardRepository orchardRepository,
@@ -125,6 +128,42 @@ public class WeatherServiceImpl {
                 })
                 .toList();
     }
+
+    /**
+     * Prévisions journalières (jusqu'à 16 jours) pour une position GPS, utilisées par le calendrier
+     * de planification des tournées. Mise en cache 30 min par coordonnées arrondies (~1 km).
+     * Retourne une liste vide si le service météo est indisponible (le calendrier reste utilisable).
+     */
+    public List<Daily> planningForecast(double latitude, double longitude) {
+        String cacheKey = String.format(java.util.Locale.ROOT, "%.2f,%.2f", latitude, longitude);
+        PlanningForecast cached = planningCache.get(cacheKey);
+        if (cached != null && Duration.between(cached.fetchedAt(), Instant.now()).compareTo(PLANNING_CACHE_DURATION) < 0) {
+            return cached.days();
+        }
+        try {
+            String uri = UriComponentsBuilder.fromUriString(apiUrl)
+                    .queryParam("latitude", latitude)
+                    .queryParam("longitude", longitude)
+                    .queryParam("daily", "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max")
+                    .queryParam("forecast_days", PLANNING_FORECAST_DAYS)
+                    .queryParam("timezone", "auto")
+                    .queryParam("wind_speed_unit", "kmh")
+                    .queryParam("precipitation_unit", "mm")
+                    .build()
+                    .encode()
+                    .toUriString();
+            JsonNode response = restClient.get().uri(uri).retrieve().body(JsonNode.class);
+            if (response == null || response.path("daily").isMissingNode()) return List.of();
+            List<Daily> days = readDaily(response);
+            planningCache.put(cacheKey, new PlanningForecast(Instant.now(), days));
+            return days;
+        } catch (RestClientException exception) {
+            log.warn("Open-Meteo planning forecast failed for {}: {}", cacheKey, exception.getMessage());
+            return cached == null ? List.of() : cached.days();
+        }
+    }
+
+    private record PlanningForecast(Instant fetchedAt, List<Daily> days) {}
 
     @Scheduled(fixedDelayString = "${app.weather.refresh-interval:PT30M}")
     public void refreshStaleForecasts() {

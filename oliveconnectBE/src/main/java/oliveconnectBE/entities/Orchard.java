@@ -2,12 +2,16 @@ package oliveconnectBE.entities;
 
 import oliveconnectBE.entities.enums.MaturityStatus;
 import oliveconnectBE.entities.enums.OrchardStatus;
+import oliveconnectBE.entities.udt.AlertSummary;
 import org.springframework.data.cassandra.core.mapping.Column;
+import org.springframework.data.cassandra.core.mapping.Frozen;
 import org.springframework.data.cassandra.core.mapping.PrimaryKey;
 import org.springframework.data.cassandra.core.mapping.Table;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Table("orchards")
 public class Orchard {
@@ -41,6 +45,17 @@ public class Orchard {
     @Column("updated_at")
     private Instant updatedAt;
 
+    // Référence étendue : évite les lectures de users / olive_varieties à l'affichage.
+    @Column("farmer_name")
+    private String farmerName;
+
+    @Column("olive_variety_name")
+    private String oliveVarietyName;
+
+    /** Motif Subset : uniquement les 5 derniers diagnostics (historique complet dans la table diagnoses). */
+    @Column("recent_alerts")
+    private List<@Frozen AlertSummary> recentAlerts = new ArrayList<>();
+
     public OrchardKey getKey() { return key; }
     public void setKey(OrchardKey key) { this.key = key; }
     public String getName() { return name; }
@@ -69,4 +84,13 @@ public class Orchard {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+
+    public String getFarmerName() { return farmerName; }
+    public void setFarmerName(String farmerName) { this.farmerName = farmerName; }
+
+    public String getOliveVarietyName() { return oliveVarietyName; }
+    public void setOliveVarietyName(String oliveVarietyName) { this.oliveVarietyName = oliveVarietyName; }
+
+    public List<AlertSummary> getRecentAlerts() { return recentAlerts; }
+    public void setRecentAlerts(List<AlertSummary> recentAlerts) { this.recentAlerts = recentAlerts; }
 }
