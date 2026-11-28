@@ -1,0 +1,228 @@
+<main class="weather-page">
+  <header class="page-header">
+    <div class="page-intro">
+      <a routerLink="/dashboard/farmer" class="back-link">← Retour au tableau de bord</a>
+      <span class="eyebrow">OLIVECONNECT <i></i> MÉTÉO AGRICOLE</span>
+      <h1>Le temps sur vos terres</h1>
+      <p>Les conditions locales pour mieux choisir quand intervenir au verger.</p>
+    </div>
+    <label class="orchard-picker">
+      <span>Verger sélectionné</span>
+      <select [value]="selectedOrchardId()" (change)="selectOrchard($event)" [disabled]="!locatedOrchards().length">
+        @for (orchard of locatedOrchards(); track orchard.id) {
+          <option [value]="orchard.id">{{ orchard.name }} · {{ orchard.governorate }}</option>
+        }
+      </select>
+    </label>
+  </header>
+
+  @if (loading()) {
+    <div class="state-card" role="status"><span class="spinner"></span> Chargement des conditions locales…</div>
+  } @else if (error()) {
+    <div class="state-card error-state" role="alert">
+      <span>{{ error() }}</span>
+      @if (selectedOrchardId()) { <button type="button" (click)="loadWeather(selectedOrchardId())">Réessayer</button> }
+    </div>
+  } @else if (!weather() && !locatedOrchards().length) {
+    <div class="state-card empty-state">
+      <span class="empty-icon">⌖</span>
+      <div><strong>Aucun verger géolocalisé</strong><p>Ajoutez les coordonnées GPS à la fiche d’un verger pour afficher ses prévisions météo.</p></div>
+      <a routerLink="/orchards">Gérer mes vergers <span>↗</span></a>
+    </div>
+  }
+
+  @if (weather(); as data) {
+    <div class="dashboard-grid">
+      <div class="main-column">
+        <section class="current-card">
+          <div class="current-topline">
+            <div class="current-location">
+              <span class="live-indicator"><i></i> CONDITIONS ACTUELLES</span>
+              <h2>{{ data.orchardName }}</h2>
+              <p><span>⌖</span> {{ data.location }}</p>
+            </div>
+            <button class="refresh-button" type="button" [disabled]="refreshing()" (click)="refresh()">
+              <span [class.spinning]="refreshing()">↻</span>
+              {{ refreshing() ? 'Actualisation…' : 'Actualiser' }}
+            </button>
+          </div>
+
+          <div class="current-weather">
+            <div class="temperature-block">
+              <span class="weather-symbol" aria-hidden="true">{{ weatherIcon(data.current.weatherCode) }}</span>
+              <strong>{{ data.current.temperature | number:'1.0-0' }}<sup>°</sup></strong>
+              <div class="condition-copy">
+                <b>{{ data.current.condition }}</b>
+                <span>Ressenti {{ data.current.feelsLike | number:'1.0-0' }}°C</span>
+              </div>
+            </div>
+            <div class="high-low">
+              <span>MAX. <b>{{ data.current.maxTemperature | number:'1.0-0' }}°</b></span>
+              <i></i>
+              <span>MIN. <b>{{ data.current.minTemperature | number:'1.0-0' }}°</b></span>
+            </div>
+            <div class="sun-times">
+              <span><i>↑</i> Lever <b>{{ data.current.sunrise | date:'HH:mm' }}</b></span>
+              <span><i>↓</i> Coucher <b>{{ data.current.sunset | date:'HH:mm' }}</b></span>
+            </div>
+          </div>
+
+          <div class="metric-grid">
+            <article class="metric-card">
+              <span class="metric-icon humidity-icon">◌</span>
+              <div><small>Humidité</small><strong>{{ data.current.humidity }}<small>%</small></strong></div>
+              <div class="meter"><i [style.width.%]="data.current.humidity"></i></div>
+            </article>
+            <article class="metric-card">
+              <span class="metric-icon wind-icon">↗</span>
+              <div><small>Vent</small><strong>{{ data.current.windSpeed | number:'1.0-0' }}<small> km/h</small></strong></div>
+              <span class="metric-caption">Direction {{ data.current.windDirection }}°</span>
+            </article>
+            <article class="metric-card">
+              <span class="metric-icon rain-icon">⌁</span>
+              <div><small>Risque de pluie</small><strong>{{ data.current.precipitationProbability }}<small>%</small></strong></div>
+              <div class="meter rain-meter"><i [style.width.%]="data.current.precipitationProbability"></i></div>
+            </article>
+            <article class="metric-card">
+              <span class="metric-icon pressure-icon">◉</span>
+              <div><small>Pression</small><strong>{{ data.current.pressure | number:'1.0-0' }}<small> hPa</small></strong></div>
+              <span class="metric-caption">UV {{ data.current.uvIndex | number:'1.0-1' }} · Pluie {{ data.current.precipitation | number:'1.0-1' }} mm</span>
+            </article>
+          </div>
+
+          <footer class="current-footer">
+            <span>{{ data.current.time | date:'EEEE d MMMM, HH:mm':'':'fr-TN' }}</span>
+            <span class="updated-status"><i></i> Actualisé {{ data.updatedAt | date:'d MMM, HH:mm':'':'fr-TN' }}</span>
+            <span>Source : Open‑Meteo</span>
+          </footer>
+        </section>
+
+        @if (data.alerts.length) {
+          <section class="content-card alert-section">
+            <div class="section-heading">
+              <div><span class="eyebrow">VEILLE MÉTÉO</span><h2>À surveiller</h2></div>
+              <span class="count-pill">{{ data.alerts.length }}</span>
+            </div>
+            <div class="alert-list">
+              @for (alert of data.alerts; track alert.id) {
+                <article class="alert-card" [class]="alert.severity">
+                  <span class="alert-icon">!</span>
+                  <div class="alert-copy">
+                    <div class="alert-title"><h3>{{ alertLabel(alert.type) }}</h3><span>{{ priorityLabel(alert.severity) }}</span></div>
+                    <p>{{ alert.description }}</p><small>{{ alert.prevention }}</small>
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
+
+        <section class="content-card hourly-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">PROCHAINES 24 HEURES</span><h2>Prévisions heure par heure</h2></div>
+            <span class="section-note">Température · pluie · vent</span>
+          </div>
+          <div class="hourly-strip">
+            @for (hour of data.hourly; track hour.time) {
+              <article class="hour-card">
+                <span>{{ hourLabel(hour.time) }}</span>
+                <i>{{ weatherIcon(hour.weatherCode) }}</i>
+                <strong>{{ hour.temperature | number:'1.0-0' }}°</strong>
+                <small class="hour-rain">⌁ {{ hour.precipitationProbability }}%</small>
+                <small>{{ hour.windSpeed | number:'1.0-0' }} km/h</small>
+              </article>
+            } @empty { <p class="empty-note">Prévisions horaires momentanément indisponibles.</p> }
+          </div>
+        </section>
+
+        <section class="content-card trends-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">LECTURE DES TENDANCES</span><h2>Les prochains jours en un regard</h2></div>
+            <span class="section-note">Prévisions météo, pas un diagnostic agronomique</span>
+          </div>
+          <div class="trends-grid">
+            <article class="trend-card temperature-trend">
+              <div class="trend-heading"><span>Températures</span><div class="chart-legend"><i></i> Max. <i></i> Min.</div></div>
+              <svg class="trend-chart" viewBox="0 0 680 170" role="img" aria-label="Évolution des températures minimales et maximales">
+                <path class="grid-line" d="M0 25H680M0 65H680M0 105H680M0 145H680"/>
+                <path class="high-line" [attr.d]="highTemperaturePath()"/>
+                <path class="low-line" [attr.d]="lowTemperaturePath()"/>
+              </svg>
+              <div class="chart-labels">@for (day of data.daily; track day.date) { <span>{{ dateLabel(day.date) }}</span> }</div>
+            </article>
+            <article class="trend-card rain-trend">
+              <div class="trend-heading"><span>Pluie & humidité</span><span class="trend-unit">mm · %</span></div>
+              <div class="rain-chart">
+                @for (day of rainfallBars(); track day.date) {
+                  <div class="rain-day">
+                    <div class="rain-bar-track"><i [style.height.%]="day.barHeight"></i></div>
+                    <b>{{ day.precipitation | number:'1.0-1' }}</b>
+                    <span>{{ day.humidity }}%</span>
+                    <small>{{ dateLabel(day.date) }}</small>
+                  </div>
+                }
+              </div>
+              <div class="rain-legend"><span><i></i> Pluie (mm)</span><span>Humidité moyenne</span></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="content-card advisor-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">OLIVE WEATHER ADVISOR</span><h2>Conseils pour votre récolte</h2></div>
+            <span class="advisor-mark">✳</span>
+          </div>
+          @for (recommendation of data.recommendations; track recommendation.id) {
+            <article class="recommendation">
+              <div class="recommendation-heading">
+                <span class="recommendation-icon">↗</span>
+                <div><h3>{{ recommendation.title }}</h3><small>Généré {{ recommendation.generatedAt | date:'d MMM, HH:mm':'':'fr-TN' }}</small></div>
+                <span class="priority-pill" [class]="recommendation.priority">{{ priorityLabel(recommendation.priority) }}</span>
+              </div>
+              <p>{{ recommendation.description }}</p>
+              <div class="action-note"><strong>Action suggérée</strong><span>{{ recommendation.action }}</span></div>
+            </article>
+          } @empty {
+            <p class="empty-note">Aucun conseil disponible pour ces prévisions.</p>
+          }
+          <p class="disclaimer">Les conseils s’appuient sur les prévisions météo et ne constituent pas un diagnostic agronomique.</p>
+        </section>
+      </div>
+
+      <aside class="side-column">
+        <section class="content-card forecast-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">TENDANCE À 7 JOURS</span><h2>Prévisions</h2></div>
+            <span class="forecast-mark">7j</span>
+          </div>
+          <div class="daily-list">
+            @for (day of data.daily; track day.date; let first = $first) {
+              <article class="daily-row" [class.today]="first">
+                <div class="daily-date"><strong>{{ first ? 'Aujourd’hui' : dateLabel(day.date) }}</strong><small>{{ first ? dateLabel(day.date) : day.condition }}</small></div>
+                <i>{{ weatherIcon(day.weatherCode) }}</i>
+                <div class="daily-temp"><strong>{{ day.maxTemperature | number:'1.0-0' }}°</strong><span>{{ day.minTemperature | number:'1.0-0' }}°</span></div>
+                <div class="daily-rain"><span>⌁ {{ day.precipitationProbability }}%</span><small>{{ day.precipitation | number:'1.0-1' }} mm</small></div>
+                <div class="daily-humidity"><span>{{ day.humidity }}%</span><small>humidité</small></div>
+                <div class="daily-extra"><span>Vent</span><b>{{ day.windSpeed | number:'1.0-0' }} km/h</b><span>Humidité</span><b>{{ day.humidity }}%</b></div>
+              </article>
+            }
+          </div>
+          <div class="forecast-foot"><span>↑ {{ data.current.sunrise | date:'HH:mm' }} lever</span><span>↓ {{ data.current.sunset | date:'HH:mm' }} coucher</span></div>
+        </section>
+
+        <section class="content-card location-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">VOS PARCELLES</span><h2>Carte météo</h2></div>
+            <span class="section-note">OpenStreetMap</span>
+          </div>
+          @if (mapError()) { <p class="map-error">{{ mapError() }}</p> }
+          @else if (!mapOrchards().length) { <p class="map-error">Aucun verger GPS disponible.</p> }
+          <div #mapElement class="weather-map" aria-label="Carte interactive des prévisions météo de vos vergers"></div>
+          <div class="map-key"><span><i class="olive-dot"></i> Verger</span><span><i class="risk-dot"></i> Alerte élevée</span></div>
+        </section>
+
+        <div class="source-note"><span>ⓘ</span><p>Prévisions fournies par Open‑Meteo. Les conditions réelles au verger peuvent varier.</p></div>
+      </aside>
+    </div>
+  }
+</main>
