@@ -1,21 +1,27 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FarmerDashboardService } from '../../services/farmer-dashboard.service';
 import { AuthService } from '../../services/auth.service';
 import { FarmerDashboard, MaturityStatus, OrchardStatus } from '../../models/orchard.model';
+import { OrchardService } from '../../services/orchard.service';
+import { WeatherService } from '../../services/weather.service';
+import { WeatherBundle } from '../../models/weather.model';
 
 @Component({
   selector: 'app-farmer-dashboard-page',
-  imports: [DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, RouterLink],
   templateUrl: './farmer-dashboard-page.html',
   styleUrl: './farmer-dashboard-page.css',
 })
 export class FarmerDashboardPage implements OnInit {
   private readonly dashboardService = inject(FarmerDashboardService);
   private readonly authService = inject(AuthService);
+  private readonly orchardService = inject(OrchardService);
+  private readonly weatherService = inject(WeatherService);
 
   readonly dashboard = signal<FarmerDashboard | null>(null);
+  readonly weatherSummary = signal<WeatherBundle | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly farmerName = this.authService.currentUser;
@@ -69,6 +75,7 @@ export class FarmerDashboardPage implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.loadWeatherSummary();
   }
 
   selectOrchard(orchard: FarmerDashboard['orchards'][number] | null): void {
@@ -90,6 +97,27 @@ export class FarmerDashboardPage implements OnInit {
           : response.error?.error ?? 'Impossible de charger le tableau de bord.');
       },
     });
+  }
+
+  private loadWeatherSummary(): void {
+    this.orchardService.findMine().subscribe({
+      next: (orchards) => {
+        const locatedOrchard = orchards.find((orchard) =>
+          orchard.latitude !== null && orchard.longitude !== null);
+        if (!locatedOrchard) return;
+        this.weatherService.current(locatedOrchard.id).subscribe({
+          next: (weather) => this.weatherSummary.set(weather),
+        });
+      },
+    });
+  }
+
+  weatherIcon(code: number): string {
+    if (code === 0 || code === 1) return '☀';
+    if (code === 2 || code === 3) return '☁';
+    if (code >= 51 && code <= 67 || code >= 80 && code <= 82) return '☂';
+    if (code >= 95) return 'ϟ';
+    return '◌';
   }
 
   maturityLabel(status: MaturityStatus): string {

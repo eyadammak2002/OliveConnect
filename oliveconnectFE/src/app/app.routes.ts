@@ -19,6 +19,13 @@ export const routes: Routes = [
   { path: 'accept-invitation', component: AcceptInvitationPage },
   { path: 'registration-request', component: RegistrationRequestPage },
   { path: 'dashboard/farmer', component: FarmerDashboardPage, canActivate: [authGuard], data: { roles: ['FARMER'] } },
+  {
+    path: 'weather',
+    loadComponent: () => import('./pages/weather/weather-page')
+      .then((module) => module.WeatherPage),
+    canActivate: [authGuard],
+    data: { roles: ['FARMER'] },
+  },
   { path: 'orchards', component: OrchardsPage, canActivate: [authGuard], data: { roles: ['FARMER'] } },
   { path: 'farmer/profile', component: FarmersPage, canActivate: [authGuard], data: { roles: ['FARMER'] } },
   { path: 'farmers', component: FarmersPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },

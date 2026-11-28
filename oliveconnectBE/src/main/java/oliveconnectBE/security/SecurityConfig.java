@@ -39,6 +39,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/accept-invitation",
                             "/api/auth/registration-requests").permitAll()
                     .requestMatchers("/api/notifications/**").authenticated()
+                    .requestMatchers("/api/weather/**").hasRole("FARMER")
                     .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/farmers/me").hasRole("FARMER")

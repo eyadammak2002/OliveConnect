@@ -268,6 +268,7 @@
 .forecast span { color: #9db396; font-size: 7px; }
 .forecast i { color: #d2df9e; font-size: 12px; font-style: normal; line-height: 1.2; }
 .forecast b { color: #dce8d7; font-size: 8px; font-weight: 500; }
+.weather-unavailable { margin: 11px 13px 15px; color: #a8bda8; font-size: 9px; line-height: 1.5; }
 
 .soil-panel { padding-bottom: 9px; background: rgba(22, 64, 41, .72); }
 .soil-leaf { color: #b5d77f; font-size: 14px; }
