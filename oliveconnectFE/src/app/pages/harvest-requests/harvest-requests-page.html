@@ -2,8 +2,8 @@
   <header class="harvest-hero">
     <div>
       <span class="eyebrow"><span class="eyebrow-dot"></span> Demandes de récolte</span>
-      <h1>Planifier une récolte</h1>
-      <p>Déclarez une récolte planifiée ou urgente pour l’un de vos vergers.</p>
+      <h1>{{ isManager() ? 'Demandes à traiter' : 'Planifier une récolte' }}</h1>
+      <p>{{ isManager() ? 'Examinez les demandes et préparez les prochaines tournées.' : 'Déclarez une récolte planifiée ou urgente pour l’un de vos vergers.' }}</p>
     </div>
   </header>
 
@@ -14,7 +14,8 @@
     <div class="notice success" role="status">{{ success() }}</div>
   }
 
-  <div class="harvest-layout">
+  <div class="harvest-layout" [class.manager-view]="isManager()">
+    @if (!isManager()) {
     <form class="card harvest-form" [formGroup]="form" (ngSubmit)="submit()">
       <span class="section-kicker">{{ editingId() ? 'Modifier la demande' : 'Nouvelle déclaration' }}</span>
       <h2>{{ editingId() ? 'Modifier ma demande' : 'Déclarer une récolte' }}</h2>
@@ -48,6 +49,14 @@
         </div>
       }
 
+      @if (form.controls.requestType.value === 'URGENT') {
+        <div class="field">
+          <label for="urgencyReason">Motif de l'urgence</label>
+          <textarea id="urgencyReason" rows="3" formControlName="urgencyReason" required
+                    placeholder="Expliquez pourquoi la récolte doit être traitée en urgence…"></textarea>
+        </div>
+      }
+
       <div class="field">
         <label for="estimatedQuantityKg">Quantité estimée (kg)</label>
         <input id="estimatedQuantityKg" type="number" min="1" max="1000000" formControlName="estimatedQuantityKg" />
@@ -60,7 +69,7 @@
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="primary-button" [disabled]="form.invalid || saving()">
+        <button type="submit" class="primary-button" [disabled]="form.invalid || saving() || (form.controls.requestType.value === 'URGENT' && !form.controls.urgencyReason.value.trim())">
           {{ saving() ? 'Envoi…' : (editingId() ? 'Enregistrer les modifications' : 'Envoyer la demande') }}
         </button>
         @if (editingId()) {
@@ -68,46 +77,85 @@
         }
       </div>
     </form>
+    }
 
     <section class="card requests-list" aria-labelledby="requests-heading">
       <div class="list-heading">
         <div>
           <span class="section-kicker">Suivi des demandes</span>
-          <h2 id="requests-heading">Mes récoltes</h2>
+          <h2 id="requests-heading">{{ isManager() ? 'File des demandes' : 'Mes récoltes' }}</h2>
         </div>
         <span class="count">{{ requests().length }}</span>
       </div>
 
+      @if (isManager()) {
+        <div class="queue-filters">
+          <select aria-label="Filtrer par statut" [value]="statusFilter()" (change)="setStatusFilter($any($event.target).value)">
+            <option value="">Tous les statuts</option>
+            <option value="PENDING">En attente</option>
+            <option value="APPROVED">Approuvées</option>
+            <option value="SCHEDULED">Planifiées</option>
+            <option value="CANCELLED">Annulées</option>
+            <option value="COMPLETED">Terminées</option>
+          </select>
+          <label><input type="checkbox" [checked]="urgentOnly()" (change)="setUrgentOnly($any($event.target).checked)" /> Urgences uniquement</label>
+          <input type="search" placeholder="Agriculteur ou verger" aria-label="Rechercher agriculteur ou verger"
+                 [value]="searchTerm()" (input)="setSearch($any($event.target).value)" />
+        </div>
+      }
+
       @if (loading()) {
         <p class="list-message">Chargement des demandes…</p>
-      } @else if (requests().length) {
-        @for (request of requests(); track request.id) {
+      } @else if (filteredRequests().length) {
+        @for (request of filteredRequests(); track request.id) {
           <article class="request-row">
             <div class="request-main">
               <span class="request-icon" [class.urgent]="request.requestType === 'URGENT'" aria-hidden="true">♧</span>
               <div>
                 <strong>{{ request.orchardName }}</strong>
+                @if (isManager()) { <small>{{ request.farmerName }}</small> }
                 <small>{{ typeLabel(request.requestType) }}</small>
+                @if (request.requestType === 'URGENT' && request.urgencyReason) {
+                  <small class="urgency-reason">Motif de l'urgence : {{ request.urgencyReason }}</small>
+                }
                 @if (request.preferredDate) {
                   <small>Souhaitée le {{ request.preferredDate | date:'dd/MM/yyyy' }}</small>
                 }
+                @if (!isManager()) {
+                  @if (request.status === 'SCHEDULED' && request.scheduledDate) {
+                    <small>Passage prévu le {{ request.scheduledDate | date:'dd/MM/yyyy HH:mm' }}</small>
+                  } @else {
+                    <small>En attente de planification</small>
+                  }
+                }
+                @if (request.rejectionReason) { <small class="rejection-reason">Motif : {{ request.rejectionReason }}</small> }
               </div>
             </div>
             <div class="request-quantity">
               <strong>{{ request.estimatedQuantityKg | number }}</strong>
               <small>kg estimés</small>
             </div>
-            <span class="status" [attr.data-status]="request.status">{{ statusLabel(request.status) }}</span>
+            <div class="status-group">
+              @if (request.requestType === 'URGENT') { <span class="urgent-badge">URGENT</span> }
+              <span class="status" [attr.data-status]="request.status">{{ statusLabel(request.status) }}</span>
+            </div>
             <div class="request-actions">
-              @if (canEdit(request)) {
-                <button type="button" class="text-button" (click)="edit(request)">Modifier</button>
-                <button type="button" class="text-button danger" (click)="cancelRequest(request)">Annuler</button>
+              @if (isManager() && request.status === 'PENDING') {
+                <button type="button" class="text-button" (click)="approveRequest(request)">Valider</button>
+                <button type="button" class="text-button danger" (click)="rejectRequest(request)">Refuser</button>
+              } @else if (!isManager() && !['CANCELLED', 'COMPLETED'].includes(request.status)) {
+                <button type="button" class="text-button" [disabled]="!canEdit(request)"
+                        [title]="canEdit(request) ? 'Modifier la demande' : 'Modification impossible : la tournée a démarré ou est clôturée.'"
+                        (click)="edit(request)">Modifier</button>
+                <button type="button" class="text-button danger" [disabled]="!canEdit(request)"
+                        [title]="canEdit(request) ? 'Annuler la demande' : 'Annulation impossible : la tournée a démarré ou est clôturée.'"
+                        (click)="cancelRequest(request)">Annuler</button>
               }
             </div>
           </article>
         }
       } @else {
-        <p class="list-message">Aucune demande de récolte enregistrée.</p>
+        <p class="list-message">{{ isManager() ? 'Aucune demande ne correspond aux filtres.' : 'Aucune demande de récolte enregistrée.' }}</p>
       }
     </section>
   </div>

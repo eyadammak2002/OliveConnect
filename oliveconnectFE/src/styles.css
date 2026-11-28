@@ -2,21 +2,21 @@
 
 :root {
   /* Palette */
-  --olive-900: #1d3326;
-  --olive-700: #2d4d38;
-  --olive-500: #4a7050;
-  --sage-400: #90a889;
-  --sage-200: #dce6d6;
-  --sand-200: #e8ecdf;
-  --sand-100: #f1f4ec;
-  --ivory: #f8faf6;
-  --gold: #c5a45d;
-  --gold-soft: #e8ddb9;
-  --ink: #1e2b22;
-  --ink-soft: #657367;
+  --olive-900: #071f16;
+  --olive-700: #17432b;
+  --olive-500: #7dbb4a;
+  --sage-400: #a6c798;
+  --sage-200: #294b36;
+  --sand-200: #183825;
+  --sand-100: #102f20;
+  --ivory: #0b2419;
+  --gold: #c3e879;
+  --gold-soft: #304b2a;
+  --ink: #f2f7ee;
+  --ink-soft: #a8bda8;
   --danger: #A4443A;
   --danger-soft: #F6E3E0;
-  --white: #FFFFFF;
+  --white: #f2f7ee;
 
   /* Typographie */
   --font-display: 'Playfair Display', Georgia, serif;
@@ -26,10 +26,10 @@
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 24px;
-  --border: 1px solid rgba(39, 67, 47, 0.11);
-  --shadow-sm: 0 2px 6px rgba(29, 51, 38, 0.04);
-  --shadow-md: 0 12px 32px -14px rgba(29, 51, 38, 0.2);
-  --shadow-lg: 0 24px 64px -20px rgba(18, 38, 25, 0.3);
+  --border: 1px solid rgba(154, 202, 132, 0.16);
+  --shadow-sm: 0 8px 22px rgba(2, 19, 11, 0.16);
+  --shadow-md: 0 12px 32px -14px rgba(2, 19, 11, 0.4);
+  --shadow-lg: 0 24px 64px -20px rgba(2, 19, 11, 0.65);
 
   /* Mouvement */
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -47,7 +47,7 @@ body {
   font-size: 15px;
   line-height: 1.55;
   color: var(--ink);
-  background: #f4f6f1;
+  background: #071f16;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -57,20 +57,20 @@ button { -webkit-tap-highlight-color: transparent; }
 h1, h2, h3 {
   font-family: var(--font-display);
   font-weight: 600;
-  color: var(--olive-700);
+  color: #f2f7ee;
   letter-spacing: -0.01em;
   margin: 0;
 }
 
-::selection { background: var(--gold-soft); color: var(--olive-900); }
+::selection { background: #7dbb4a; color: #071f16; }
 
 :focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid #a6d66a;
   outline-offset: 2px;
 }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--sage-200); border-radius: 10px; border: 2px solid var(--ivory); }
+::-webkit-scrollbar-thumb { background: #42644a; border-radius: 10px; border: 2px solid #0b2419; }
 
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(10px); }
@@ -79,4 +79,439 @@ h1, h2, h3 {
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
+}
+
+.agriculture-shell .main {
+  color: #f2f7ee;
+}
+
+.agriculture-shell .main .page :is(
+  .card,
+  .planner,
+  .tour-list,
+  .farmer-list,
+  .profile-form,
+  .stat,
+  .overview-card,
+  .stat-card,
+  .map-filter-card,
+  .map-card,
+  .map-details,
+  .unlocated-card,
+  .role-grid article,
+  .notification-row,
+  .empty-state
+) {
+  border-color: rgba(154, 202, 132, .16);
+  background: rgba(16, 52, 34, .82);
+  color: #e5eee0;
+  box-shadow: inset 0 1px 0 rgba(220, 244, 208, .035), 0 10px 24px rgba(2, 19, 11, .13);
+  backdrop-filter: blur(15px);
+}
+
+.agriculture-shell .main .page :is(.hero, .farmers-hero, .cooperative-hero, .harvest-hero, .orchard-hero, .varieties-hero, .diagnosis-hero) {
+  border: 1px solid rgba(154, 202, 132, .17);
+  background:
+    linear-gradient(110deg, rgba(7, 31, 22, .84), rgba(15, 54, 34, .76)),
+    url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1400&q=85') center 53% / cover;
+  color: #f2f7ee;
+  box-shadow: inset 0 1px 0 rgba(220, 244, 208, .035), 0 14px 32px rgba(2, 19, 11, .2);
+}
+
+.agriculture-shell .main .page :is(h1, h2, h3, h4, strong, label, legend, summary, td, th, dt, dd) {
+  color: #eaf2e5;
+}
+
+.agriculture-shell .main .page :is(p, small, .eyebrow, .section-kicker, .card-sub, .stat-label, .stat-caption, .member small, .field-hint, .list-message, .empty, .map-heading p, .tours-header p) {
+  color: #a8bda8;
+}
+
+.agriculture-shell .main .page :is(.field, .field-grid label, .check, .queue-filters label, .map-filter-card label, .map-heading > span) {
+  color: #bfd0ba;
+}
+
+.agriculture-shell .main .page :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  border-color: rgba(154, 202, 132, .22);
+  background: rgba(7, 31, 22, .66);
+  color: #f2f7ee;
+  color-scheme: dark;
+}
+
+.agriculture-shell .main .page :is(input, select, textarea)::placeholder {
+  color: #91aa91;
+  opacity: 1;
+}
+
+.agriculture-shell .main .page :is(input, select, textarea):focus {
+  border-color: rgba(166, 214, 106, .64);
+  box-shadow: 0 0 0 3px rgba(166, 214, 106, .11);
+}
+
+.agriculture-shell .main .page :is(.primary-button, .submit-button, .btn-primary, .navigation-button.primary, .hero-action, .map-button.primary, .gps-button) {
+  border-color: rgba(166, 214, 106, .28);
+  background: linear-gradient(135deg, #568a3e, #386b37);
+  color: #f3f8ee;
+}
+
+.agriculture-shell .main .page :is(.secondary-button, .cancel-button, .btn-ghost, .navigation-button.secondary, .text-button, .text-link, .section-link, .list-heading a) {
+  border-color: rgba(154, 202, 132, .22);
+  background-color: rgba(237, 247, 231, .06);
+  color: #c3e879;
+}
+
+.agriculture-shell .main .page :is(.initial, .stat-icon, .overview-icon, .request-icon, .orchard-mark, .olive-mark, .guide-icon, .empty-mark) {
+  border-color: rgba(166, 214, 106, .14);
+  background: rgba(125, 187, 74, .15);
+  color: #b6d984;
+}
+
+.agriculture-shell .main .page :is(.field-routine li:before, .guide-chevron) {
+  background: rgba(125, 187, 74, .14);
+  color: #c3e879;
+}
+
+.agriculture-shell .main .page :is(.icon-btn, .icon-btn svg, .map-heading, .request-main, .request-quantity) {
+  color: #c0d2bb;
+}
+
+.agriculture-shell .main .page .icon-btn:hover {
+  border-color: rgba(154, 202, 132, .2);
+  background: rgba(125, 187, 74, .1);
+}
+
+.agriculture-shell .main .page .icon-btn.danger {
+  color: #e6a18a;
+}
+
+.agriculture-shell .main .page .filters button.active {
+  border-color: rgba(166, 214, 106, .2);
+  background: rgba(125, 187, 74, .25);
+  color: #eff7e8;
+}
+
+.agriculture-shell .main .page :is(.action-plan, .field-routine, .location-capture, .restock-card) {
+  border-color: rgba(154, 202, 132, .15);
+  background: rgba(7, 31, 22, .38);
+}
+
+.agriculture-shell .main .page :is(.missing-coordinates, .guide-alert, .treatment-warning) {
+  border-color: rgba(217, 191, 111, .24);
+  background: rgba(112, 91, 39, .2);
+  color: #e2d59e;
+}
+
+.agriculture-shell .main .page .warning-symbol {
+  background: rgba(217, 191, 111, .2);
+  color: #e2d59e;
+}
+
+.agriculture-shell .main .page .danger-button {
+  border-color: rgba(220, 148, 106, .3);
+  background: rgba(169, 82, 49, .2);
+  color: #f0b391;
+}
+
+.agriculture-shell .main .page :is(.badge, .status, .tour-status, .maturity, .count, .result-count, .variety-count, .tour-count, .profile-count, .filters, .filters button) {
+  border-color: rgba(154, 202, 132, .2);
+  background-color: rgba(125, 187, 74, .11);
+  color: #c5dfa9;
+}
+
+.agriculture-shell .main .page :is(.badge[data-status='HARVESTING'], .badge[data-maturity='URGENT'], .status[data-status='CANCELLED'], .status[data-status='DETECTED'], .tour-status[data-status='CANCELLED'], .urgent-badge, .status.inactive) {
+  border-color: rgba(220, 148, 106, .3);
+  background-color: rgba(169, 82, 49, .18);
+  color: #f0b391;
+}
+
+.agriculture-shell .main .page :is(.badge[data-maturity='OPTIMAL'], .status[data-status='SCHEDULED'], .status[data-status='APPROVED'], .status[data-status='COMPLETED'], .tour-status[data-status='COMPLETED']) {
+  border-color: rgba(166, 214, 106, .25);
+  background-color: rgba(125, 187, 74, .14);
+  color: #c8e5a5;
+}
+
+.agriculture-shell .main .page :is(.request-row, .orchard-item, .history-row, .tour-row, .variety-row, .notification-row, .notification-list, .table-card, .list-heading, .table-head, .guide-content) {
+  border-color: rgba(190, 218, 174, .11);
+}
+
+.agriculture-shell .main .page :is(thead th, .filters, .filters button.active, .tour-date, .location-capture, .completion-form, .request-options, .field-routine, .field-routine li, .guide-chevron, .guide-card summary) {
+  border-color: rgba(154, 202, 132, .14);
+  background: rgba(7, 31, 22, .48);
+  color: #c6d6c1;
+}
+
+.agriculture-shell .main .page :is(tbody tr:hover, .farmer-option.selected, .icon-btn:hover, .guide-card[open]) {
+  background: rgba(125, 187, 74, .09);
+}
+
+.agriculture-shell .main .page :is(a:not(.primary-button):not(.secondary-button):not(.btn):not(.navigation-button), .text-button, .text-link) {
+  color: #c3e879;
+}
+
+.agriculture-shell .main .page :is(.filters button, .badge, .text-button, .icon-btn, .navigation-button, .primary-button, .secondary-button, .btn, .map-button, .hero-action) {
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.agriculture-shell .main .page :is(.primary-button, .submit-button, .btn-primary, .map-button.primary, .hero-action):hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(2, 19, 11, .23);
+}
+
+.agriculture-shell .main .page :is(.primary-button, .submit-button, .btn-primary, .map-button.primary, .hero-action):disabled,
+.agriculture-shell .main .page :is(.secondary-button, .cancel-button, .btn-ghost):disabled {
+  cursor: not-allowed;
+  opacity: .56;
+}
+
+.agriculture-shell .main .page :is(.notice.error, .alert, .map-notice.error, .profile-notice.error) {
+  border-color: rgba(220, 148, 106, .28);
+  background: rgba(106, 44, 35, .38);
+  color: #f0b6a0;
+}
+
+.agriculture-shell .main .page :is(.notice.success, .profile-notice.success) {
+  border-color: rgba(166, 214, 106, .24);
+  background: rgba(40, 90, 47, .32);
+  color: #c9e6af;
+}
+
+.agriculture-shell .main .page :is(.map-overlay, .detail-panel, .notification-popover) {
+  border-color: rgba(154, 202, 132, .2);
+  background: rgba(9, 39, 25, .96);
+  color: #e5eee0;
+  box-shadow: 0 18px 42px -24px rgba(2, 19, 11, .62);
+}
+
+.agriculture-shell .main .page .map-canvas {
+  border: 1px solid rgba(154, 202, 132, .2);
+}
+
+@media (max-width: 700px) {
+  .agriculture-shell .main .page :is(.card, .planner, .tour-list, .map-card, .map-details, .profile-form, .farmer-list) {
+    border-radius: 13px;
+  }
+}
+
+.agriculture-shell .main .page:not(.dashboard-page) {
+  width: min(100%, 1500px);
+  min-width: 0;
+  margin: 0 auto;
+  padding: 14px clamp(14px, 2vw, 24px) 26px;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  color: #eaf2e5;
+}
+
+.agriculture-shell .main .page:not(.dashboard-page) > * {
+  min-width: 0;
+  margin-block: 0;
+}
+
+.agriculture-shell .main .page :is(
+  .hero,
+  .farmers-hero,
+  .cooperative-hero,
+  .harvest-hero,
+  .orchard-hero,
+  .varieties-hero,
+  .diagnosis-hero,
+  .notifications-heading,
+  .tours-header,
+  .map-toolbar
+) {
+  min-height: 132px;
+  margin: 0;
+  padding: 20px clamp(20px, 3vw, 30px);
+  border: 1px solid rgba(154, 202, 132, .2);
+  border-radius: 15px;
+  background:
+    linear-gradient(110deg, rgba(7, 31, 22, .88), rgba(15, 54, 34, .78)),
+    url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1400&q=85') center 53% / cover;
+  color: #f2f7ee;
+  box-shadow: inset 0 1px 0 rgba(220, 244, 208, .035), 0 14px 32px rgba(2, 19, 11, .2);
+}
+
+.agriculture-shell .main .page :is(
+  .hero,
+  .farmers-hero,
+  .cooperative-hero,
+  .harvest-hero,
+  .orchard-hero,
+  .varieties-hero,
+  .diagnosis-hero,
+  .notifications-heading,
+  .tours-header,
+  .map-toolbar
+) :is(h1, h2) {
+  color: #f2f7ee;
+  font-family: var(--font-body);
+  font-size: clamp(21px, 2.2vw, 28px);
+  font-weight: 650;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+}
+
+.agriculture-shell .main .page :is(.hero, .farmers-hero, .cooperative-hero, .harvest-hero, .orchard-hero, .varieties-hero, .diagnosis-hero, .map-toolbar) p {
+  color: #c1d0bb;
+}
+
+.agriculture-shell .main .page :is(.notifications-heading, .tours-header) {
+  border-bottom: 1px solid rgba(154, 202, 132, .2);
+}
+
+.agriculture-shell .main .page :is(.notifications-heading, .tours-header) p {
+  color: #c1d0bb;
+}
+
+.agriculture-shell .main .page :is(.card, .planner, .tour-list, .stat, .overview-card, .stat-card, .map-filter-card, .map-card, .map-details, .unlocated-card, .profile-form, .farmer-list, .role-grid article, .notification-row, .empty-state, .guide-card, .guidance) {
+  border: 1px solid rgba(154, 202, 132, .16);
+  border-radius: 14px;
+  background: rgba(16, 52, 34, .84);
+  color: #eaf2e5;
+  box-shadow: inset 0 1px 0 rgba(220, 244, 208, .035), 0 10px 24px rgba(2, 19, 11, .16);
+  backdrop-filter: blur(15px);
+}
+
+.agriculture-shell .main .page :is(.location-capture, .action-plan, .field-routine, .completion-form, .request-option, .field-routine li, .guide-content, .unlocated-card li, .farmer-option.selected) {
+  border-color: rgba(154, 202, 132, .15);
+  background: rgba(7, 31, 22, .42);
+  color: #d3e1ce;
+}
+
+.agriculture-shell .main .page :is(h1, h2, h3, h4, strong, label, legend, summary, td, th, dt, dd) {
+  color: #eaf2e5;
+}
+
+.agriculture-shell .main .page :is(.card, .stat, .overview-card, .stat-card, .map-details, .role-grid article) :is(h2, h3, strong) {
+  color: #eff5e9;
+}
+
+.agriculture-shell .main .page :is(p, small, .card-sub, .stat-label, .stat-caption, .member small, .field-hint, .list-message, .empty, .request-empty, .request-details, .request-role, .date, .resource-line, .tour-notes, .notification-meta, .profile-email, .farmer-option, .farmer-option small, .farmer-option span, .map-heading p, .map-legend, .tours-header p, .field-grid small, .request-main small, .request-quantity small, .orchard-facts span, .location-copy small, .empty-detail, .unlocated-card p, .unlocated-card li span, .stop small, .tour-date span, .tour-date small) {
+  color: #b6c8b1;
+}
+
+.agriculture-shell .main .page :is(.eyebrow, .section-kicker, .field, .field label, .field-grid label, .check, .queue-filters label, .map-filter-card label, .map-heading > span, .active-control) {
+  color: #c3d2bd;
+}
+
+.agriculture-shell .main .page :is(.field-error, .err, .urgency-reason, .rejection-reason, .urgent-reason) {
+  color: #f0b391 !important;
+}
+
+.agriculture-shell .main .page .guide-alert {
+  color: #e2d59e !important;
+}
+
+.agriculture-shell .main .page :is(.initial, .stat-icon, .overview-icon, .request-icon, .orchard-mark, .olive-mark, .guide-icon, .empty-mark, .warning-symbol, .guide-chevron) {
+  border-color: rgba(166, 214, 106, .18);
+  background: rgba(125, 187, 74, .16);
+  color: #c3e879;
+}
+
+.agriculture-shell .main .page :is(.count, .result-count, .variety-count, .tour-count, .profile-count, .badge, .status, .tour-status, .maturity, .urgent-badge) {
+  border-color: rgba(154, 202, 132, .24);
+  background: rgba(125, 187, 74, .14);
+  color: #d4e8bd;
+}
+
+.agriculture-shell .main .page :is(.status[data-status='CANCELLED'], .status[data-status='DETECTED'], .badge[data-status='HARVESTING'], .badge[data-maturity='URGENT'], .tour-status[data-status='CANCELLED'], .urgent-badge) {
+  border-color: rgba(220, 148, 106, .34);
+  background: rgba(169, 82, 49, .24);
+  color: #f0b391;
+}
+
+.agriculture-shell .main .page :is(.notice.error, .alert, .map-notice.error, .profile-notice.error, .empty-state.error) {
+  border-color: rgba(220, 148, 106, .34);
+  background: rgba(106, 44, 35, .58);
+  color: #ffd2c1;
+}
+
+.agriculture-shell .main .page :is(.notice.success, .alert.success, .profile-notice.success) {
+  border-color: rgba(166, 214, 106, .3);
+  background: rgba(40, 90, 47, .48);
+  color: #d8efc0;
+}
+
+.agriculture-shell .main .page :is(.table-wrap, .table-card, .requests-card, .history-card, .variety-list) {
+  min-width: 0;
+}
+
+.agriculture-shell .main .page :is(thead th, .table-head, .list-head, .table-card .table-head, .history-head, .list-heading) {
+  border-color: rgba(154, 202, 132, .14);
+  background: rgba(7, 31, 22, .5);
+  color: #c6d6c1;
+}
+
+.agriculture-shell .main .page :is(.field input, .field select, .field textarea, .field-grid input, .field-grid select, .queue-filters input, .queue-filters select, .filters input, .filters select, .map-filter-card select, .search-input, .request-options) {
+  border-color: rgba(154, 202, 132, .24);
+  background-color: rgba(7, 31, 22, .66);
+  color: #f2f7ee;
+  color-scheme: dark;
+}
+
+.agriculture-shell .main .page :is(input, select, textarea)::placeholder {
+  color: #a4b9a0;
+  opacity: 1;
+}
+
+.agriculture-shell .main .page :is(.icon-btn, .icon-btn svg, .search-icon, .map-heading, .request-main, .request-quantity, .text-button, .text-link, .section-link) {
+  color: #c3e879;
+}
+
+.agriculture-shell .main .page :is(.icon-btn:hover, .filters button:hover, .farmer-option:hover, .guide-card[open]) {
+  border-color: rgba(166, 214, 106, .22);
+  background: rgba(125, 187, 74, .12);
+}
+
+.agriculture-shell .main .page .icon-btn.danger,
+.agriculture-shell .main .page .icon-btn.danger svg,
+.agriculture-shell .main .page .text-button.danger {
+  color: #f0b391;
+}
+
+.agriculture-shell .main .page :is(.primary-button, .submit-button, .btn-primary, .map-button.primary, .navigation-button.primary) {
+  border-color: rgba(166, 214, 106, .3);
+  background: linear-gradient(135deg, #568a3e, #386b37);
+  color: #f3f8ee;
+}
+
+.agriculture-shell .main .page :is(.secondary-button, .cancel-button, .btn-ghost, .map-button.secondary, .navigation-button.secondary) {
+  border-color: rgba(154, 202, 132, .24);
+  background: rgba(237, 247, 231, .07);
+  color: #d7e5d2;
+}
+
+.agriculture-shell .main .page :is(.map-overlay, .detail-panel, .notification-popover) {
+  border-color: rgba(154, 202, 132, .24);
+  background: rgba(9, 39, 25, .97);
+  color: #eaf2e5;
+  box-shadow: 0 18px 42px -24px rgba(2, 19, 11, .62);
+}
+
+@media (max-width: 900px) {
+  .agriculture-shell .main .page :is(.grid, .profile-layout.admin-layout, .orchard-layout, .harvest-layout, .varieties-layout, .diagnosis-layout, .map-content, .planner-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 650px) {
+  .agriculture-shell .main .page:not(.dashboard-page) {
+    padding: 12px 14px 22px;
+    gap: 10px;
+  }
+
+  .agriculture-shell .main .page :is(.hero, .farmers-hero, .cooperative-hero, .harvest-hero, .orchard-hero, .varieties-hero, .diagnosis-hero, .notifications-heading, .tours-header, .map-toolbar) {
+    min-height: 0;
+    padding: 18px;
+    border-radius: 13px;
+  }
+
+  .agriculture-shell .main .page :is(.stats, .overview, .map-statistics) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .agriculture-shell .main .page :is(.field-grid, .planner-fields, .guide-grid, .field-routine ol) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

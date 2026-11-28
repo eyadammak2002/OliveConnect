@@ -11,6 +11,7 @@ import { authGuard } from './services/auth.guard';
 import { PublicHomePage } from './pages/public/public-home-page';
 import { HarvestRequestsPage } from './pages/harvest-requests/harvest-requests-page';
 import { FarmersPage } from './pages/farmers/farmers-page';
+import { ToursPage } from './pages/harvest-requests/tours-page';
 
 export const routes: Routes = [
   { path: '', component: PublicHomePage },
@@ -28,7 +29,8 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { roles: ['FARMER', 'ADMIN', 'COLLECTION_MANAGER', 'TEAM_LEADER', 'LOGISTICS_MANAGER', 'MILL_MANAGER'] },
   },
-  { path: 'harvest-requests', component: HarvestRequestsPage, canActivate: [authGuard], data: { roles: ['FARMER'] } },
+  { path: 'harvest-requests', component: HarvestRequestsPage, canActivate: [authGuard], data: { roles: ['FARMER', 'COLLECTION_MANAGER'] } },
+  { path: 'tours', component: ToursPage, canActivate: [authGuard], data: { roles: ['COLLECTION_MANAGER', 'TEAM_LEADER', 'LOGISTICS_MANAGER'] } },
   {
     path: 'diagnosis',
     loadComponent: () => import('./pages/diagnosis/diagnosis-page')
@@ -44,12 +46,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   { path: 'olive-varieties', component: OliveVarietiesPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
-  {
+  /*{
     path: 'dashboard/cooperative',
     component: CooperativeWorkspacePage,
     canActivate: [authGuard],
     data: { roles: ['ADMIN', 'FARMER'] },
-  },
+  },*/
  { path: 'resources', canActivate: [authGuard], data: { roles: ['ADMIN', 'LOGISTICS_MANAGER'] }, loadChildren: () => import('./pages/resources/resources.routes').then((m) => m.RESOURCES_ROUTES) },
   { path: '**', redirectTo: 'login' },
 ];

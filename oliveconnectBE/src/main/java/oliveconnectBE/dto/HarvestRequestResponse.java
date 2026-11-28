@@ -2,6 +2,7 @@ package oliveconnectBE.dto;
 
 import oliveconnectBE.entities.enums.HarvestRequestStatus;
 import oliveconnectBE.entities.enums.HarvestRequestType;
+import oliveconnectBE.entities.enums.TourStatus;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -16,6 +17,13 @@ public record HarvestRequestResponse(
         LocalDate preferredDate,
         Integer estimatedQuantityKg,
         String notes,
+        String urgencyReason,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        UUID tourId,
+        Instant scheduledDate,
+        TourStatus tourStatus,
+        String rejectionReason,
+        UUID farmerId,
+        String farmerName) {
 }

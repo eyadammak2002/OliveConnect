@@ -1,0 +1,105 @@
+<main class="page tours-page">
+  <header class="tours-header">
+    <div>
+      <span class="eyebrow">Opérations de récolte</span>
+      <h1>{{ isManager() ? 'Planification des tournées' : isLeader() ? 'Mes tournées terrain' : 'Calendrier des tournées' }}</h1>
+      <p>{{ isManager() ? 'Affectez les demandes approuvées à une équipe et à une date.' : isLeader() ? 'Consultez vos missions et suivez leur avancement.' : 'Suivi des tournées planifiées et des ressources mobilisées.' }}</p>
+    </div>
+  </header>
+
+  @if (error()) { <div class="notice error" role="alert">{{ error() }}</div> }
+  @if (success()) { <div class="notice success" role="status">{{ success() }}</div> }
+
+  @if (isManager()) {
+    <section class="planner" aria-labelledby="planner-title">
+      <div class="section-heading">
+        <div><span class="eyebrow">{{ editingId() ? 'Réorganisation' : 'Nouvelle affectation' }}</span><h2 id="planner-title">{{ editingId() ? 'Modifier la tournée' : 'Créer une tournée' }}</h2></div>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <div class="planner-grid">
+          <label class="field request-picker">
+            <span>Demandes approuvées</span>
+            <div class="request-options">
+              @for (request of approvedRequests(); track request.id) {
+                <label class="request-option">
+                  <input type="checkbox" [checked]="selected(request)" (change)="toggleRequestSelection(request.id, $any($event.target).checked)" />
+                  <span><strong>{{ request.orchardName }}</strong><small>{{ request.farmerName }} · {{ request.estimatedQuantityKg | number }} kg</small>
+                    @if (request.requestType === 'URGENT') { <span class="urgent-badge">URGENT</span> }
+                    @if (request.urgencyReason) { <small class="urgent-reason">Motif : {{ request.urgencyReason }}</small> }
+                  </span>
+                </label>
+              }
+            </div>
+            <small>{{ selectedRequestIds().length }} demande(s) sélectionnée(s)</small>
+          </label>
+          <div class="planner-fields">
+            <label class="field"><span>Date et heure prévues</span><input type="datetime-local" formControlName="scheduledDate" /></label>
+            <label class="field"><span>Chef d’équipe</span>
+              <select formControlName="teamLeaderId">
+                <option value="">Sélectionner un chef d’équipe</option>
+                @for (leader of teamLeaders(); track leader.id) { <option [value]="leader.id">{{ leader.fullName }}</option> }
+              </select>
+            </label>
+            <label class="field"><span>Tracteur</span>
+              <select formControlName="tractorId"><option value="">Aucun tracteur</option>@for (tractor of tractors(); track tractor.id) { <option [value]="tractor.id">{{ tractor.reference }} · {{ tractor.brand }} {{ tractor.model }}</option> }</select>
+            </label>
+            <label class="field"><span>Bennes disponibles</span>
+              <select multiple size="3" (change)="setSelectedBennes($event)">@for (benne of bennes(); track benne.id) { <option [value]="benne.id" [selected]="selectedBenne(benne.id)">{{ benne.reference }} · {{ benne.type }} · {{ benne.capacity | number }}</option> }</select>
+            </label>
+            <label class="field"><span>Ouvriers disponibles</span>
+              <select multiple size="3" (change)="setSelectedWorkers($event)">@for (worker of workers(); track worker.id) { <option [value]="worker.id" [selected]="selectedWorker(worker.id)">{{ worker.fullName }} · {{ worker.skill }}</option> }</select>
+            </label>
+            <label class="field"><span>Ressources complémentaires</span><input formControlName="resourcesSummary" placeholder="Autre matériel ou consigne logistique" /></label>
+            <label class="field"><span>Consignes</span><textarea rows="3" formControlName="notes" placeholder="Accès, ordre des vergers, consignes terrain"></textarea></label>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="primary-button" type="submit" [disabled]="form.invalid || !selectedRequestIds().length || saving()">{{ saving() ? 'Enregistrement…' : editingId() ? 'Enregistrer la tournée' : 'Planifier la tournée' }}</button>
+          @if (editingId()) { <button class="secondary-button" type="button" (click)="resetForm()">Abandonner</button> }
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="tour-list" aria-labelledby="tours-title">
+    <div class="section-heading"><div><span class="eyebrow">{{ isLeader() ? 'Affectations terrain' : 'Calendrier opérationnel' }}</span><h2 id="tours-title">{{ isLeader() ? 'Tournées assignées' : 'Tournées planifiées' }}</h2></div><span class="tour-count">{{ tours().length }}</span></div>
+    @if (loading()) { <p class="empty">Chargement des tournées…</p> }
+    @else if (tours().length) {
+      @for (tour of tours(); track tour.id) {
+        <article class="tour-row">
+          <div class="tour-date"><strong>{{ tour.scheduledDate | date:'dd' }}</strong><span>{{ tour.scheduledDate | date:'MMM yyyy' }}</span><small>{{ tour.scheduledDate | date:'HH:mm' }}</small></div>
+          <div class="tour-content">
+            <div class="tour-title"><div><h3>{{ tour.teamLeaderName }}</h3><span class="tour-status" [attr.data-status]="tour.status">{{ statusLabel(tour.status) }}</span></div>
+              @if (tour.status === 'COMPLETED') { <strong class="harvested">{{ tour.harvestedQuantityKg | number }} kg récoltés</strong> }
+            </div>
+            @if (resourceNames(tour).length) { <p class="resource-line">{{ resourceNames(tour).join(' · ') }}</p> }
+            @if (tour.resourcesSummary) { <p class="resource-line">{{ tour.resourcesSummary }}</p> }
+            @if (tour.notes) { <p class="tour-notes">{{ tour.notes }}</p> }
+            <div class="orchard-stops">
+              @for (request of tour.harvestRequests; track request.id) {
+                <div class="stop"><span class="stop-dot"></span><div><strong>{{ request.orchardName }} @if (request.requestType === 'URGENT') { <span class="urgent-badge">URGENT</span> }</strong><small>{{ request.farmerName }} · {{ request.estimatedQuantityKg | number }} kg · {{ request.requestType === 'URGENT' ? 'Urgente' : 'Planifiée' }}</small>@if (request.urgencyReason) { <small class="urgent-reason">Motif : {{ request.urgencyReason }}</small> }</div></div>
+              }
+            </div>
+            @if (isManager() && tour.status === 'PLANNED') {
+              <div class="tour-actions"><button type="button" class="text-button" (click)="edit(tour)">Modifier</button><button type="button" class="text-button danger" (click)="cancel(tour)">Annuler la tournée</button></div>
+            }
+            @if (isLeader() && tour.status === 'PLANNED') {
+              <div class="tour-actions"><button type="button" class="primary-button compact" (click)="start(tour)">Démarrer la tournée</button></div>
+            }
+            @if (isLeader() && tour.status === 'IN_PROGRESS') {
+              @if (completingId() === tour.id) {
+                <form class="completion-form" [formGroup]="completionForm" (ngSubmit)="complete(tour)">
+                  <label class="field"><span>Quantité récoltée (kg)</span><input type="number" min="0" formControlName="harvestedQuantityKg" /></label>
+                  <label class="field"><span>Remarques terrain</span><textarea rows="2" formControlName="notes"></textarea></label>
+                  <button type="submit" class="primary-button compact" [disabled]="completionForm.invalid">Clôturer la tournée</button>
+                </form>
+              } @else {
+                <div class="tour-actions"><button type="button" class="primary-button compact" (click)="beginCompletion(tour)">Terminer la tournée</button></div>
+              }
+            }
+          </div>
+        </article>
+      }
+    } @else { <p class="empty">Aucune tournée à afficher.</p> }
+  </section>
+</main>
