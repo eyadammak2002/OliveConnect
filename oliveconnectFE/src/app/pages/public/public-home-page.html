@@ -14,6 +14,10 @@
       </span>
     </a>
     <nav aria-label="Navigation visiteur">
+      <a href="#culture">La culture</a>
+      <a href="#varietes">Variétés</a>
+      <a href="#plateforme">La plateforme</a>
+      <a href="#orchards">Vergers</a>
       <a routerLink="/login" class="nav-login">Se connecter</a>
       <a routerLink="/registration-request" class="nav-register">Demander une adhésion</a>
     </nav>
@@ -21,14 +25,58 @@
 
   <section class="public-hero">
     <div>
-      <span class="eyebrow"><span></span> Coopérative oléicole connectée</span>
+      <span class="eyebrow"><span></span> Une filière oléicole connectée</span>
       <h1>Du verger à la récolte,<br><em>chaque olive compte.</em></h1>
-      <p>Découvrez la filière agricole soutenue par OliveConnect et soumettez une demande pour rejoindre la coopérative.</p>
+      <p>Une coopérative au service des femmes et des hommes qui cultivent les oliveraies. Retrouvez les vergers partagés, les savoir-faire locaux et les outils qui accompagnent chaque étape de la récolte.</p>
       <div class="hero-actions">
         <a routerLink="/registration-request" class="primary-link">Devenir agriculteur adhérent</a>
         <a href="#orchards" class="secondary-link">Consulter les vergers</a>
       </div>
+      <a class="hero-scroll" href="#culture">Explorer l’univers oléicole <span aria-hidden="true">↓</span></a>
     </div>
+  </section>
+
+  <section class="knowledge-section" id="culture" aria-labelledby="culture-title">
+    <header class="knowledge-heading">
+      <span class="section-kicker">UN SAVOIR-FAIRE VIVANT</span>
+      <h2 id="culture-title">La culture de l’olivier, au rythme des saisons</h2>
+      <p>La qualité d’une récolte se construit tout au long de l’année. Observer son verger, préserver ses sols et choisir le bon moment de cueillette sont au cœur d’une oléiculture durable.</p>
+    </header>
+    <div class="season-grid">
+      <article class="season-item"><span class="season-number">01</span><div><h3>Observer le verger</h3><p>Suivre la floraison, la nouaison et la croissance des fruits aide à anticiper les besoins de l’exploitation et à repérer tôt les évolutions inhabituelles.</p><span class="season-tag">Printemps · Été</span></div></article>
+      <article class="season-item"><span class="season-number">02</span><div><h3>Préserver les ressources</h3><p>Adapter l’entretien aux conditions locales, protéger la vie des sols et raisonner l’usage de l’eau contribuent à la résilience des oliveraies.</p><span class="season-tag">Toute l’année</span></div></article>
+      <article class="season-item"><span class="season-number">03</span><div><h3>Préparer la récolte</h3><p>La maturité varie selon les parcelles et les variétés. Une organisation coordonnée permet de planifier les équipes, la collecte et l’acheminement au pressoir.</p><span class="season-tag">Automne · Hiver</span></div></article>
+    </div>
+  </section>
+
+  <section class="variety-section" id="varietes" aria-labelledby="variety-title">
+    <div class="variety-image" role="img" aria-label="Paysage de collines et d’oliveraies méditerranéennes"></div>
+    <div class="variety-copy">
+      <span class="section-kicker">RICHESSE DES TERROIRS</span>
+      <h2 id="variety-title">Des variétés, des caractères</h2>
+      <p>Les paysages oléicoles tunisiens abritent une grande diversité de cultivars. Leurs profils et leurs usages sont liés aux terroirs, aux pratiques et aux conditions de culture.</p>
+      <div class="variety-list">
+        <article><strong>Chemlali</strong><span>Très répandue dans le centre et le sud du pays, elle est appréciée pour son adaptation aux conditions arides.</span></article>
+        <article><strong>Chetoui</strong><span>Principalement cultivée au nord, elle est souvent associée à des huiles au caractère plus marqué.</span></article>
+        <article><strong>Oueslati</strong><span>Variété régionale liée notamment aux terroirs du centre, avec des usages et expressions propres à son bassin de culture.</span></article>
+      </div>
+      <small class="knowledge-note">Repères généraux : les caractéristiques varient selon le terroir, la maturité et les méthodes de transformation.</small>
+    </div>
+  </section>
+
+  <section class="benefits-section" aria-labelledby="benefits-title">
+    <div><span class="section-kicker">UN PATRIMOINE À CULTIVER</span><h2 id="benefits-title">L’oliveraie, bien plus qu’une récolte</h2><p>La filière oléicole contribue aux économies rurales, façonne les paysages et transmet des connaissances agricoles de génération en génération. Une gestion attentive soutient la vitalité des exploitations et la préservation des terroirs.</p></div>
+    <div class="benefit-points"><article><span>01</span><div><strong>Valeur locale</strong><p>Des activités agricoles et de transformation ancrées dans les territoires.</p></div></article><article><span>02</span><div><strong>Paysages méditerranéens</strong><p>Des vergers qui participent à l’identité et à la diversité des campagnes.</p></div></article><article><span>03</span><div><strong>Transmission du savoir</strong><p>Des pratiques et des expériences qui se partagent entre producteurs.</p></div></article></div>
+  </section>
+
+  <section class="platform-section" id="plateforme" aria-labelledby="platform-title">
+    <header><span class="section-kicker">OLIVECONNECT AU QUOTIDIEN</span><h2 id="platform-title">Une filière mieux coordonnée</h2><p>Des espaces de travail conçus pour les besoins de la coopérative et de ses membres.</p></header>
+    <div class="platform-grid">
+      <article><span class="platform-index">01 / EXPLOITATION</span><h3>Suivi des vergers</h3><p>Consultez les informations de vos parcelles et maintenez à jour les données de l’exploitation.</p></article>
+      <article><span class="platform-index">02 / ORGANISATION</span><h3>Demandes et tournées</h3><p>Coordonnez les demandes de récolte, les équipes et les ressources au fil de la saison.</p></article>
+      <article><span class="platform-index">03 / COOPÉRATIVE</span><h3>Ressources partagées</h3><p>Retrouvez les informations utiles aux opérations selon votre rôle au sein de la plateforme.</p></article>
+    </div>
+    <a class="platform-join" routerLink="/registration-request">Rejoindre la coopérative <span aria-hidden="true">→</span></a>
   </section>
 
   <section class="public-stats" aria-label="Informations générales">

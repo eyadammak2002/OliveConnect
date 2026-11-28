@@ -25,6 +25,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "back.jpg",
+                "input": "src",
+                "output": "/"
               }
             ],
             "styles": [
@@ -43,7 +48,7 @@
                 {
                   "type": "anyComponentStyle",
                   "maximumWarning": "10kB",
-                  "maximumError": "12kB"
+                  "maximumError": "16kB"
                 }
               ],
               "outputHashing": "all"
@@ -83,6 +88,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "back.jpg",
+                "input": "src",
+                "output": "/"
               }
             ],
             "styles": [

@@ -80,3 +80,123 @@ h1, h2, h3 {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* Shared OliveConnect application theme */
+:root {
+  --olive-900: #1e3b2f;
+  --olive-700: #1d4533;
+  --olive-600: #186049;
+  --olive-glass: rgba(248, 248, 239, .88);
+  --olive-glass-strong: rgba(250, 250, 244, .95);
+  --olive-line: rgba(255,255,255,.62);
+  --olive-shadow: 0 12px 34px rgba(17, 39, 25, .16);
+}
+
+html body .main {
+  background: linear-gradient(rgba(20, 45, 30, .28), rgba(20, 45, 30, .34)), url('/back.jpg') center / cover fixed;
+}
+
+html body .main > router-outlet + *,
+html body .main > app-users-page,
+html body .main > app-farmers-page,
+html body .main > app-farmer-dashboard-page,
+html body .main > app-orchards-page,
+html body .main > app-harvest-requests-page,
+html body .main > app-tours-page,
+html body .main > app-cooperative-workspace-page,
+html body .main > app-olive-varieties-page,
+html body .main > app-orchard-map-page,
+html body .main > app-diagnosis-page,
+html body .main > app-notifications-page,
+html body .main > app-workers-page,
+html body .main > app-tractors-page,
+html body .main > app-bennes-page,
+html body .main > app-equipment-page {
+  min-width: 0;
+}
+
+html body .shell .main .page,
+html body .shell .main .tours-page,
+html body .shell .main .notifications-page,
+html body .shell .main .users-page {
+  background-color: transparent;
+  color: #23392b;
+}
+
+html body .shell .main .page .card,
+html body .shell .main .page .overview-card,
+html body .shell .main .page .stat,
+html body .shell .main .page .stat-card,
+html body .shell .main .page .panel,
+html body .shell .main .tours-page .card,
+html body .shell .main .notifications-page .notification-card {
+  border: 1px solid var(--olive-line);
+  background: var(--olive-glass);
+  box-shadow: var(--olive-shadow);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+}
+
+html body .shell .main .page h1,
+html body .shell .main .page h2,
+html body .shell .main .page h3,
+html body .shell .main .tours-page h1,
+html body .shell .main .tours-page h2,
+html body .shell .main .notifications-page h1,
+html body .shell .main .notifications-page h2 {
+  color: #203d2c;
+}
+
+html body .shell .main .page input:not([type='checkbox']):not([type='radio']),
+html body .shell .main .page select,
+html body .shell .main .page textarea,
+html body .shell .main .tours-page input:not([type='checkbox']),
+html body .shell .main .tours-page select,
+html body .shell .main .tours-page textarea,
+html body .shell .main .notifications-page input,
+html body .shell .main .users-page input:not([type='checkbox']),
+html body .shell .main .users-page select {
+  border-color: rgba(50, 79, 53, .2);
+  background-color: rgba(255,255,255,.78);
+  color: #23392b;
+}
+
+html body .shell .main .page table thead,
+html body .shell .main .tours-page table thead {
+  background: rgba(222, 233, 213, .78);
+}
+html body .shell .main .page table td,
+html body .shell .main .tours-page table td { border-color: rgba(48, 77, 51, .12); }
+html body .shell .main .page table tbody tr:hover,
+html body .shell .main .tours-page table tbody tr:hover { background: rgba(247,249,241,.72); }
+
+html body .shell .main .page button:not(.icon-btn):not(.icon-button),
+html body .shell .main .tours-page button:not(.icon-btn):not(.icon-button),
+html body .shell .main .notifications-page button {
+  transition: filter 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+html body .shell .main .page button:hover:not(:disabled),
+html body .shell .main .tours-page button:hover:not(:disabled) { filter: brightness(1.04); }
+
+html body .sidebar.sidebar {
+  background: linear-gradient(165deg, #1d4533 0%, #1e3b2f 68%, #183126 100%);
+}
+html body .sidebar.sidebar .nav.nav a.active.active {
+  border-color: rgba(222, 237, 199, .16);
+  background: linear-gradient(90deg, rgba(125, 160, 83, .3), rgba(218, 231, 193, .1));
+}
+html body .topbar.topbar { background: rgba(249,250,242,.85); backdrop-filter: blur(18px); }
+
+html body .auth-page.auth-page {
+  background: linear-gradient(rgba(26,52,35,.28),rgba(26,52,35,.34)),url('/back.jpg') center/cover fixed;
+}
+html body .auth-page .auth-story {
+  background: linear-gradient(145deg,rgba(23,61,40,.87),rgba(23,48,34,.78)),url('/back.jpg') 35% center/cover;
+}
+html body .auth-page .auth-main { background: rgba(246,248,241,.58); backdrop-filter: blur(12px); }
+html body .auth-page .auth-card { border-color: rgba(255,255,255,.72); background: rgba(250,250,244,.9); backdrop-filter: blur(18px); }
+html body .public-page .public-header nav a.nav-register { color: #fff !important; }
+
+@media (max-width: 860px) {
+  html body .main, html body .auth-page { background-attachment: scroll; }
+}

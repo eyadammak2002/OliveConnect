@@ -30,6 +30,11 @@ export class UsersPage implements OnInit {
   submitInProgress = signal(false);
   error = signal<string | null>(null);
   editingId = signal<string | null>(null);
+  searchTerm = signal('');
+  roleFilter = signal('ALL');
+  currentPage = signal(1);
+  selectedUser = signal<User | null>(null);
+  readonly pageSize = 8;
 
   form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -144,8 +149,56 @@ export class UsersPage implements OnInit {
     this.form.reset({ email: '', fullName: '', role: 'FARMER' });
   }
 
+  startNewUser(): void {
+    this.cancelEdit();
+    document.getElementById('fullName')?.focus();
+  }
+
   countByRole(role: Role): number {
     return this.users().filter((user) => user.role === role).length;
+  }
+
+  countTeamMembers(): number {
+    return this.users().filter((user) => user.role !== 'FARMER' && user.role !== 'ADMIN').length;
+  }
+
+  filteredUsers(): User[] {
+    const query = this.searchTerm().trim().toLocaleLowerCase();
+    return this.users().filter((user) => {
+      const matchesQuery = !query || `${user.fullName} ${user.email}`.toLocaleLowerCase().includes(query);
+      const matchesRole = this.roleFilter() === 'ALL' || user.role === this.roleFilter();
+      return matchesQuery && matchesRole;
+    });
+  }
+
+  visibleUsers(): User[] {
+    const start = (this.currentPage() - 1) * this.pageSize;
+    return this.filteredUsers().slice(start, start + this.pageSize);
+  }
+
+  pageCount(): number {
+    return Math.max(1, Math.ceil(this.filteredUsers().length / this.pageSize));
+  }
+
+  displayedEnd(): number {
+    return Math.min(this.currentPage() * this.pageSize, this.filteredUsers().length);
+  }
+
+  setSearch(value: string): void {
+    this.searchTerm.set(value);
+    this.currentPage.set(1);
+  }
+
+  setRoleFilter(value: string): void {
+    this.roleFilter.set(value);
+    this.currentPage.set(1);
+  }
+
+  view(u: User): void {
+    this.userService.findById(u.id).subscribe({
+      next: (user) => this.selectedUser.set(user),
+      error: (e) => this.showError(e),
+    });
   }
 
   roleLabel(role: string): string {

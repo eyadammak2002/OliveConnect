@@ -1,211 +1,87 @@
-<section class="page">
-  <header class="hero">
-    <div class="hero-text">
-      <span class="eyebrow"><span class="eyebrow-dot"></span> Espace administrateur</span>
-      <h1>Gestion des utilisateurs</h1>
-      <p>Gérez les accès de votre équipe et accompagnez chaque nouvelle demande, du verger au pressoir.</p>
-    </div>
-    <div class="hero-stamp" aria-hidden="true">
-      <svg viewBox="0 0 64 64" fill="none">
-        <path d="M18 48c13-2 24-13 30-32" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-        <ellipse cx="25" cy="40" rx="8" ry="3.5" transform="rotate(-35 25 40)" fill="currentColor" opacity=".75"/>
-        <ellipse cx="34" cy="30" rx="8" ry="3.5" transform="rotate(-48 34 30)" fill="currentColor" opacity=".55"/>
-        <ellipse cx="43" cy="20" rx="7" ry="3" transform="rotate(-60 43 20)" fill="currentColor" opacity=".38"/>
-      </svg>
-    </div>
-  </header>
-
-  @if (error()) {
-    <div class="alert" role="alert">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>
-      {{ error() }}
-    </div>
-  }
-
-  <section class="card requests-card" aria-labelledby="requests-title">
-    <div class="table-head">
+<main class="users-page">
+  <div class="page-inner">
+    <header class="page-heading">
       <div>
-        <h2 id="requests-title">Demandes d’inscription</h2>
-        <p class="card-sub">Vérifiez les informations agricoles. À l’approbation, le demandeur devient agriculteur et reçoit son lien d’activation par e-mail.</p>
+        <nav class="breadcrumb" aria-label="Fil d’Ariane"><span>Administration</span><span aria-hidden="true">/</span><strong>Utilisateurs</strong></nav>
+        <p class="heading-kicker">OLIVECONNECT · ESPACE ADMINISTRATEUR</p>
+        <h1>Gestion des utilisateurs</h1>
+        <p class="heading-description">Gérez les membres de votre équipe et leurs accès à la plateforme.</p>
       </div>
-      <span class="count">{{ registrationRequests().length }} en attente</span>
-    </div>
+      <button type="button" class="button button-primary heading-action" (click)="startNewUser()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouvel utilisateur</button>
+    </header>
+
+    @if (error()) {
+      <div class="alert" role="alert"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>{{ error() }}</div>
+    }
+
+    <section class="stats" aria-label="Statistiques des utilisateurs">
+      <article class="stat-card"><span class="stat-icon stat-green"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 0 1 0 5.5M18 14c2 .8 3 2.7 3 5"/></svg></span><div><span class="stat-label">Utilisateurs totaux</span><strong>{{ users().length }}</strong><small>Comptes enregistrés</small></div></article>
+      <article class="stat-card"><span class="stat-icon stat-leaf"><svg viewBox="0 0 24 24"><path d="M3 20c0-4.4 3.6-8 8-8 0 4.4-3.6 8-8 8ZM13 19c0-5 3.2-9 8-10 0 5-3 9-8 10ZM4 21c2-5 5-8 9-10"/></svg></span><div><span class="stat-label">Agriculteurs</span><strong>{{ countByRole('FARMER') }}</strong><small>Acteurs des vergers</small></div></article>
+      <article class="stat-card"><span class="stat-icon stat-terracotta"><svg viewBox="0 0 24 24"><path d="M12 3 20 7v5c0 5-3.4 8-8 9-4.6-1-8-4-8-9V7l8-4Z"/><path d="m9 12 2 2 4-4"/></svg></span><div><span class="stat-label">Administrateurs</span><strong>{{ countByRole('ADMIN') }}</strong><small>Gestion de la plateforme</small></div></article>
+      <article class="stat-card"><span class="stat-icon stat-gold"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6 2 0 3.8 1 4.9 2.6M16 11a3 3 0 1 0 0-6M16 15c2.4 0 4.5 1.8 5 4"/></svg></span><div><span class="stat-label">Membres de l’équipe</span><strong>{{ countTeamMembers() }}</strong><small>Opérations et logistique</small></div></article>
+    </section>
 
     @if (registrationRequests().length) {
-      <div class="request-list">
-        @for (request of registrationRequests(); track request.email) {
-          <article class="request-row">
-            <div class="member">
-              <span class="initial">{{ request.fullName.charAt(0) }}</span>
-              <div>
-                <strong>{{ request.fullName }}</strong>
-                <small>{{ request.email }}</small>
-                @if (request.phone) {
-                  <small>{{ request.phone }}</small>
-                }
-                <small>Demandée le {{ request.requestedAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+      <section class="panel requests-panel" aria-labelledby="requests-title">
+        <div class="panel-heading"><div><span class="section-label">À TRAITER</span><h2 id="requests-title">Demandes d’inscription</h2></div><span class="pending-count">{{ registrationRequests().length }} en attente</span></div>
+        <p class="panel-description">Vérifiez les informations agricoles. Les demandes approuvées reçoivent leur invitation par e-mail.</p>
+        <div class="request-list">
+          @for (request of registrationRequests(); track request.email) {
+            <article class="request-row">
+              <span class="initial request-avatar">{{ request.fullName.charAt(0) }}</span>
+              <div class="request-person"><strong>{{ request.fullName }}</strong><span>{{ request.email }}</span><small>Demandée le {{ request.requestedAt | date: 'dd/MM/yyyy HH:mm' }}</small></div>
+              <div class="request-farm"><strong>{{ request.farmName || 'Exploitation agricole' }}</strong>@if (request.farmName) {<span>{{ request.governorate }}, {{ request.delegation }} · {{ request.totalAreaHectares }} ha</span><small>{{ request.orchardCount }} verger(s) · {{ request.oliveTreeCount }} olivier(s)</small>} @else {<span>Profil après approbation : Agriculteur</span>}</div>
+              <div class="request-actions">
+                @if (request.hasSupportingDocument) {<button type="button" class="button button-light" (click)="downloadRegistrationDocument(request)">Justificatif</button>}
+                <button type="button" class="button button-primary" (click)="approveRegistration(request)" [disabled]="approvalInProgress().has(request.email)">{{ approvalInProgress().has(request.email) ? 'Envoi…' : 'Approuver' }}</button>
+                <button type="button" class="button button-danger" (click)="rejectRegistration(request)">Refuser</button>
               </div>
-            </div>
-            <div class="request-details">
-              <strong>Exploitation agricole</strong>
-              @if (request.farmName) {
-                <span>{{ request.farmName }} — {{ request.agriculturalStatus === 'OWNER' ? 'Propriétaire' : 'Exploitant' }}</span>
-                <span>{{ request.governorate }}, {{ request.delegation }} — {{ request.farmAddress }}</span>
-                <span>{{ request.totalAreaHectares }} ha · {{ request.orchardCount }} verger(s) · {{ request.oliveTreeCount }} olivier(s)</span>
-                <span>Variétés : {{ request.oliveVarieties }}</span>
-              } @else {
-                <span>Ancienne demande sans formulaire agricole détaillé.</span>
-              }
-            </div>
-            <div class="request-role">
-              <span>Profil après approbation</span>
-              <strong>Agriculteur adhérent</strong>
-            </div>
-            <div class="request-actions">
-              @if (request.hasSupportingDocument) {
-                <button type="button" class="btn btn-ghost"
-                        (click)="downloadRegistrationDocument(request)">
-                  Télécharger le justificatif
-                </button>
-              }
-              <button type="button" class="btn btn-primary" (click)="approveRegistration(request)"
-                      [disabled]="approvalInProgress().has(request.email)">
-                {{ approvalInProgress().has(request.email) ? 'Envoi en cours…' : 'Approuver et envoyer l’invitation' }}
-              </button>
-              <button type="button" class="btn btn-ghost" (click)="rejectRegistration(request)">
-                Refuser
-              </button>
-            </div>
-          </article>
-        }
-      </div>
-    } @else {
-      <div class="request-empty">Aucune demande d’inscription en attente.</div>
-    }
-  </section>
-
-  <div class="stats">
-    <article class="stat">
-      <span class="stat-icon users-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 0 1 0 5.5M18 14c2 .8 3 2.7 3 5"/></svg>
-      </span>
-      <div><span class="stat-label">Membres de l’équipe</span><strong>{{ users().length }}</strong></div>
-      <span class="stat-caption">comptes enregistrés</span>
-    </article>
-    <article class="stat">
-      <span class="stat-icon farmer-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M3 20c0-4.4 3.6-8 8-8 0 4.4-3.6 8-8 8ZM13 19c0-5 3.2-9 8-10 0 5-3 9-8 10ZM4 21c2-5 5-8 9-10"/></svg>
-      </span>
-      <div><span class="stat-label">Agriculteurs</span><strong>{{ countByRole('FARMER') }}</strong></div>
-      <span class="stat-caption">sur le terrain</span>
-    </article>
-    <article class="stat">
-      <span class="stat-icon request-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M12 8v4l2.5 2.5"/><circle cx="12" cy="12" r="9"/><path d="M8 3.5 6.5 2M16 3.5 17.5 2"/></svg>
-      </span>
-      <div><span class="stat-label">À examiner</span><strong>{{ registrationRequests().length }}</strong></div>
-      <span class="stat-caption">demandes en attente</span>
-    </article>
-  </div>
-
-  <div class="grid">
-
-    <form [formGroup]="form" (ngSubmit)="submit()" class="card form-card">
-      <span class="section-kicker">{{ editingId() ? 'Mise à jour du profil' : 'Accès sécurisé' }}</span>
-      <h2>{{ editingId() ? "Modifier l'utilisateur" : 'Inviter un membre' }}</h2>
-      <p class="card-sub">{{ editingId() ? 'Mettez à jour le nom ou le rôle.' : 'Une invitation sécurisée sera envoyée par e-mail.' }}</p>
-
-      <div class="field">
-        <label for="email">Adresse e-mail</label>
-        <input id="email" type="email" formControlName="email" placeholder="prenom@exemple.com" />
-        @if (form.controls.email.touched && form.controls.email.invalid) {
-          <small class="err">Email valide obligatoire</small>
-        }
-      </div>
-
-      <div class="field">
-        <label for="fullName">Nom complet</label>
-        <input id="fullName" type="text" formControlName="fullName" placeholder="Prénom Nom" />
-        @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
-          <small class="err">Nom obligatoire</small>
-        }
-      </div>
-
-      <div class="field">
-        <label for="role">Rôle</label>
-        <select id="role" formControlName="role">
-          @if (editingId() && form.controls.role.value === '') {
-            <option value="" disabled>Choisissez un rôle valide</option>
+            </article>
           }
-          @for (r of roles; track r) {
-            <option [value]="r">{{ roleLabel(r) }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="actions">
-        <button type="submit" class="btn btn-primary" [disabled]="form.invalid || submitInProgress()">
-          {{ submitInProgress() ? 'Envoi en cours…' : (editingId() ? 'Enregistrer' : 'Envoyer une invitation') }}
-        </button>
-        @if (editingId()) {
-          <button type="button" class="btn btn-ghost" (click)="cancelEdit()">Annuler</button>
-        }
-      </div>
-    </form>
-
-    <div class="card table-card">
-      <div class="table-head">
-        <div>
-          <span class="section-kicker">Annuaire</span>
-          <h2>Membres de l’équipe</h2>
         </div>
-        <span class="count">{{ users().length }} membre(s)</span>
-      </div>
+      </section>
+    }
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Membre</th><th>Rôle</th><th>Créé le</th><th></th></tr>
-          </thead>
+    <section class="management-grid" aria-label="Gestion des comptes">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="panel form-panel" id="user-form">
+        <div class="panel-heading form-heading"><div><span class="section-label">ACCÈS ÉQUIPE</span><h2>{{ editingId() ? "Modifier l’utilisateur" : 'Ajouter un utilisateur' }}</h2></div><span class="form-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M18 8v6M15 11h6"/></svg></span></div>
+        <p class="panel-description">{{ editingId() ? 'Modifiez les informations du compte sélectionné.' : 'Une invitation sécurisée sera envoyée par e-mail.' }}</p>
+        <div class="form-section-title"><span>01</span><strong>Informations du compte</strong></div>
+        <div class="field"><label for="fullName">Nom complet</label><input id="fullName" type="text" formControlName="fullName" placeholder="Prénom et nom" autocomplete="name" />@if (form.controls.fullName.touched && form.controls.fullName.invalid) {<small class="field-error">Le nom complet est obligatoire.</small>}</div>
+        <div class="field"><label for="email">Adresse e-mail</label><input id="email" type="email" formControlName="email" placeholder="prenom@exemple.com" autocomplete="email" />@if (form.controls.email.touched && form.controls.email.invalid) {<small class="field-error">Saisissez une adresse e-mail valide.</small>}</div>
+        <div class="form-section-title role-title"><span>02</span><strong>Rôle et autorisations</strong></div>
+        <div class="field"><label for="role">Rôle sur la plateforme</label><select id="role" formControlName="role">@if (editingId() && form.controls.role.value === '') {<option value="" disabled>Choisissez un rôle valide</option>}@for (r of roles; track r) {<option [value]="r">{{ roleLabel(r) }}</option>}</select><small class="field-hint">Le rôle détermine les accès disponibles sur OliveConnect.</small></div>
+        <div class="form-note"><svg viewBox="0 0 24 24"><path d="M12 3 20 7v5c0 5-3.4 8-8 9-4.6-1-8-4-8-9V7l8-4Z"/><path d="M12 8v4M12 16h.01"/></svg><span>Les invitations et les modifications de rôle sont gérées de façon sécurisée.</span></div>
+        <div class="form-actions"><button type="button" class="button button-light reset-button" (click)="cancelEdit()">{{ editingId() ? 'Annuler' : 'Réinitialiser' }}</button><button type="submit" class="button button-primary submit-button" [disabled]="form.invalid || submitInProgress()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>{{ submitInProgress() ? 'Envoi en cours…' : (editingId() ? 'Enregistrer' : 'Ajouter l’utilisateur') }}</button></div>
+      </form>
+
+      <section class="panel users-panel" aria-labelledby="users-title">
+        <div class="panel-heading users-heading"><div><span class="section-label">ANNUAIRE</span><h2 id="users-title">Liste des utilisateurs</h2></div><button type="button" class="button button-primary compact-new" (click)="startNewUser()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Nouvel utilisateur</span></button></div>
+        <p class="panel-description">Consultez et gérez les comptes de votre espace.</p>
+        <div class="table-tools"><label class="search-field"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" [value]="searchTerm()" (input)="setSearch($any($event.target).value)" placeholder="Rechercher un membre…" aria-label="Rechercher un membre" /></label><label class="filter-field"><span>Rôle</span><select [value]="roleFilter()" (change)="setRoleFilter($any($event.target).value)" aria-label="Filtrer par rôle"><option value="ALL">Tous</option>@for (r of roles; track r) {<option [value]="r">{{ roleLabel(r) }}</option>}</select></label></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Membre</th><th>Rôle</th><th>Créé le</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
-            @for (u of users(); track u.id; let i = $index) {
-              <tr [style.animation-delay.ms]="i * 40">
-                <td>
-                  <div class="member">
-                    <span class="initial">{{ u.fullName.charAt(0) }}</span>
-                    <div>
-                      <strong>{{ u.fullName }}</strong>
-                      <small>{{ u.email }}</small>
-                    </div>
-                  </div>
-                </td>
-                <td><span class="badge" [attr.data-role]="u.role">{{ roleLabel(u.role) }}</span></td>
-                <td class="date">{{ u.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-                <td>
-                  <div class="row-actions">
-                    <button class="icon-btn" (click)="edit(u)" aria-label="Modifier" title="Modifier">
-                      <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>
-                    </button>
-                    <button class="icon-btn danger" (click)="remove(u)" aria-label="Supprimer" title="Supprimer">
-                      <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></svg>
-                    </button>
-                  </div>
-                </td>
-              </tr>
+            @for (u of visibleUsers(); track u.id; let i = $index) {
+              <tr [style.animation-delay.ms]="i * 35"><td><div class="member-cell"><span class="initial">{{ u.fullName.charAt(0) }}</span><div><strong>{{ u.fullName }}</strong><small>{{ u.email }}</small></div></div></td><td><span class="role-badge" [attr.data-role]="u.role">{{ roleLabel(u.role) }}</span></td><td class="created-date">{{ u.createdAt | date: 'dd/MM/yyyy' }}</td><td><div class="row-actions">
+                <button type="button" class="icon-button" (click)="view(u)" [attr.aria-label]="'Consulter ' + u.fullName" title="Consulter"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+                <button type="button" class="icon-button" (click)="edit(u)" [attr.aria-label]="'Modifier ' + u.fullName" title="Modifier"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button>
+                <button type="button" class="icon-button icon-danger" (click)="remove(u)" [attr.aria-label]="'Supprimer ' + u.fullName" title="Supprimer"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></svg></button>
+              </div></td></tr>
             } @empty {
-              <tr class="empty-row">
-                <td colspan="4">
-                  <div class="empty">
-                    <svg viewBox="0 0 24 24"><path d="M12 21V11"/><path d="M12 11c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5Z"/><path d="M12 14c0-3-2.2-5-5.5-5 0 3 2.2 5 5.5 5Z"/></svg>
-                    <p>Aucun utilisateur pour le moment</p>
-                    <small>Créez le premier compte depuis le formulaire.</small>
-                  </div>
-                </td>
-              </tr>
+              <tr class="empty-row"><td colspan="4"><div class="empty-state"><span class="empty-icon"><svg viewBox="0 0 24 24"><path d="M12 21V11M12 11c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5ZM12 14c0-3-2.2-5-5.5-5 0 3 2.2 5 5.5 5Z"/></svg></span><strong>Aucun utilisateur trouvé</strong><small>Essayez un autre terme ou ajoutez un membre.</small></div></td></tr>
             }
           </tbody>
-        </table>
-      </div>
-    </div>
+        </table></div>
+        <footer class="table-footer"><span>{{ filteredUsers().length ? (currentPage() - 1) * pageSize + 1 : 0 }}–{{ displayedEnd() }} sur {{ filteredUsers().length }} résultat(s)</span><div class="pagination" aria-label="Pagination"><button type="button" class="page-button" (click)="currentPage.set(currentPage() - 1)" [disabled]="currentPage() <= 1" aria-label="Page précédente">‹</button><span>Page {{ currentPage() }} / {{ pageCount() }}</span><button type="button" class="page-button" (click)="currentPage.set(currentPage() + 1)" [disabled]="currentPage() >= pageCount()" aria-label="Page suivante">›</button></div></footer>
+      </section>
+    </section>
   </div>
-</section>
+
+  @if (selectedUser(); as user) {
+    <div class="modal-backdrop" (click)="selectedUser.set(null)" (keydown.escape)="selectedUser.set(null)"><section class="user-dialog" role="dialog" aria-modal="true" aria-labelledby="user-dialog-title" (click)="$event.stopPropagation()">
+      <button type="button" class="dialog-close" (click)="selectedUser.set(null)" aria-label="Fermer">×</button><span class="initial dialog-avatar">{{ user.fullName.charAt(0) }}</span><span class="section-label">FICHE UTILISATEUR</span><h2 id="user-dialog-title">{{ user.fullName }}</h2>
+      <dl><div><dt>Adresse e-mail</dt><dd>{{ user.email }}</dd></div><div><dt>Rôle</dt><dd>{{ roleLabel(user.role) }}</dd></div><div><dt>Créé le</dt><dd>{{ user.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd></div></dl><button type="button" class="button button-primary dialog-done" (click)="selectedUser.set(null)">Fermer</button>
+    </section></div>
+  }
+</main>

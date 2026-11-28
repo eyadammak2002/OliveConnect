@@ -43,7 +43,8 @@ export class AuthService {
   }
 
   ensureAuthenticated(): Observable<AuthUser | null> {
-    if (!this.token) {
+    const token = this.token;
+    if (!token || this.isTokenExpired(token)) {
       this.clearSession();
       return of(null);
     }
@@ -65,6 +66,23 @@ export class AuthService {
 
   private clearSession(): void {
     sessionStorage.removeItem('oliveconnect.accessToken');
+    localStorage.removeItem('oliveconnect.accessToken');
     this.userState.set(null);
+  }
+
+  private isTokenExpired(token: string): boolean {
+    try {
+      const payload = token.split('.')[1];
+      if (!payload) {
+        return true;
+      }
+
+      const base64Payload = payload.replace(/-/g, '+').replace(/_/g, '/');
+      const paddedPayload = base64Payload.padEnd(Math.ceil(base64Payload.length / 4) * 4, '=');
+      const claims = JSON.parse(atob(paddedPayload)) as { exp?: unknown };
+      return typeof claims.exp !== 'number' || claims.exp * 1000 <= Date.now();
+    } catch {
+      return true;
+    }
   }
 }

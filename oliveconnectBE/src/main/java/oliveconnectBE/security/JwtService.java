@@ -23,7 +23,7 @@ public class JwtService {
     private final Duration expiration;
 
     public JwtService(@Value("${app.jwt.secret}") String secret,
-                      @Value("${app.jwt.expiration:PT15M}") Duration expiration) {
+                      @Value("${app.jwt.expiration:PT24H}") Duration expiration) {
         byte[] keyBytes = Decoders.BASE64.decode(secret);
         if (keyBytes.length < 32) {
             throw new IllegalArgumentException("JWT_SECRET doit contenir au moins 32 octets encodés en Base64");
