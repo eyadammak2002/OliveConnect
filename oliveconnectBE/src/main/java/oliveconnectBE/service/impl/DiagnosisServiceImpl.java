@@ -14,6 +14,7 @@ import oliveconnectBE.dto.DiagnosisResponse;
 import oliveconnectBE.entities.Diagnosis;
 import oliveconnectBE.entities.DiagnosisKey;
 import oliveconnectBE.entities.Orchard;
+import oliveconnectBE.entities.udt.AlertSummary;
 import oliveconnectBE.entities.OrchardKey;
 import oliveconnectBE.entities.enums.DiagnosisStatus;
 import oliveconnectBE.exception.DiagnosisAiUnavailableException;
@@ -34,6 +35,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -48,6 +50,8 @@ public class DiagnosisServiceImpl implements DiagnosisService {
     private static final String DISCLAIMER =
             "Ce résultat est une prédiction automatisée et ne constitue pas un diagnostic agronomique certain. "
                     + "Faites confirmer toute suspicion par un spécialiste.";
+
+    private static final int RECENT_ALERTS_LIMIT = 5;
 
     private final DiagnosisRepository diagnosisRepository;
     private final OrchardRepository orchardRepository;
@@ -118,7 +122,38 @@ public class DiagnosisServiceImpl implements DiagnosisService {
             }
             throw ex;
         }
-        return toResponse(diagnosis);
+        DiagnosisResponse response = toResponse(diagnosis);
+        recordRecentAlert(orchard, diagnosis, status, response.message());
+        return response;
+    }
+
+    /**
+     * Motif Subset : le verger conserve uniquement les {@value #RECENT_ALERTS_LIMIT} derniers diagnostics,
+     * l'historique complet restant dans la table diagnoses.
+     */
+    private void recordRecentAlert(Orchard orchard, Diagnosis diagnosis, DiagnosisStatus status, String description) {
+        AlertSummary alert = AlertSummary.builder()
+                .diagnosisId(diagnosis.getKey().getId())
+                .alertType(diagnosis.getDiseaseName() != null ? diagnosis.getDiseaseName() : status.name())
+                .description(description)
+                .createdAt(diagnosis.getCreatedAt())
+                .status(status)
+                .build();
+        List<AlertSummary> alerts = new ArrayList<>();
+        alerts.add(alert);
+        if (orchard.getRecentAlerts() != null) {
+            orchard.getRecentAlerts().stream()
+                    .filter(existing -> !alert.getDiagnosisId().equals(existing.getDiagnosisId()))
+                    .limit(RECENT_ALERTS_LIMIT - 1L)
+                    .forEach(alerts::add);
+        }
+        orchard.setRecentAlerts(alerts);
+        try {
+            orchardRepository.save(orchard);
+        } catch (RuntimeException ex) {
+            // Le diagnostic est déjà enregistré : l'échec du résumé ne doit pas faire échouer l'analyse.
+            logger.warn("Impossible de mettre à jour les alertes récentes du verger {}.", orchard.getKey().getId(), ex);
+        }
     }
 
     @Override
@@ -152,6 +187,15 @@ public class DiagnosisServiceImpl implements DiagnosisService {
         Diagnosis diagnosis = getOwnedDiagnosis(farmerId, diagnosisId);
         imageStorage.delete(diagnosis.getImageKey());
         diagnosisRepository.delete(diagnosis);
+        orchardRepository.findById(new OrchardKey(farmerId, diagnosis.getOrchardId()))
+                .filter(orchard -> orchard.getRecentAlerts() != null)
+                .ifPresent(orchard -> {
+                    List<AlertSummary> alerts = new ArrayList<>(orchard.getRecentAlerts());
+                    if (alerts.removeIf(alert -> diagnosisId.equals(alert.getDiagnosisId()))) {
+                        orchard.setRecentAlerts(alerts);
+                        orchardRepository.save(orchard);
+                    }
+                });
     }
 
     private DiagnosisPageResponse findPage(

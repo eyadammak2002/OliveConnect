@@ -1,7 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { TeamLeader, Tour, TourSubmission } from '../models/tour.model';
+import {
+  CalendarDaySummary, OptimizedRoute, PlanningContext, TeamLeader, Tour, TourSubmission,
+} from '../models/tour.model';
 
 @Injectable({ providedIn: 'root' })
 export class TourService {
@@ -10,6 +12,21 @@ export class TourService {
 
   findAll(): Observable<Tour[]> { return this.http.get<Tour[]>(this.apiUrl); }
   findMine(): Observable<Tour[]> { return this.http.get<Tour[]>(`${this.apiUrl}/my`); }
+  /** month au format YYYY-MM. */
+  calendarSummary(month: string, excludeTourId: string | null = null): Observable<CalendarDaySummary[]> {
+    let params = new HttpParams().set('month', month);
+    if (excludeTourId) params = params.set('excludeTourId', excludeTourId);
+    return this.http.get<CalendarDaySummary[]>(`${this.apiUrl}/calendar-summary`, { params });
+  }
+  /** date au format YYYY-MM-DD. */
+  planningContext(date: string, excludeTourId: string | null = null): Observable<PlanningContext> {
+    let params = new HttpParams().set('date', date);
+    if (excludeTourId) params = params.set('excludeTourId', excludeTourId);
+    return this.http.get<PlanningContext>(`${this.apiUrl}/planning-context`, { params });
+  }
+  optimizeRoute(requestIds: string[], pressoirId: string): Observable<OptimizedRoute> {
+    return this.http.post<OptimizedRoute>(`${this.apiUrl}/optimize-route`, { requestIds, pressoirId });
+  }
   findTeamLeaders(): Observable<TeamLeader[]> { return this.http.get<TeamLeader[]>(`${this.apiUrl}/team-leaders`); }
   create(request: TourSubmission): Observable<Tour> { return this.http.post<Tour>(this.apiUrl, request); }
   update(id: string, request: TourSubmission): Observable<Tour> {

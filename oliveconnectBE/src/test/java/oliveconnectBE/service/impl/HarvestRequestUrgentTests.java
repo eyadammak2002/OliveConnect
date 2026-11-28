@@ -3,10 +3,7 @@ package oliveconnectBE.service.impl;
 import oliveconnectBE.dao.HarvestRequestLookupRepository;
 import oliveconnectBE.dao.HarvestRequestQueueRepository;
 import oliveconnectBE.dao.HarvestRequestRepository;
-import oliveconnectBE.dao.HarvestRequestTourLinkRepository;
 import oliveconnectBE.dao.OrchardRepository;
-import oliveconnectBE.dao.TourAllRepository;
-import oliveconnectBE.dao.TourByTeamLeaderRepository;
 import oliveconnectBE.dao.TourRepository;
 import oliveconnectBE.dao.UserRepository;
 import oliveconnectBE.dto.HarvestRequestResponse;
@@ -47,12 +44,10 @@ class HarvestRequestUrgentTests {
     @Mock private HarvestRequestRepository harvestRequestRepository;
     @Mock private HarvestRequestLookupRepository lookupRepository;
     @Mock private HarvestRequestQueueRepository queueRepository;
-    @Mock private HarvestRequestTourLinkRepository tourLinkRepository;
     @Mock private OrchardRepository orchardRepository;
     @Mock private UserRepository userRepository;
     @Mock private TourRepository tourRepository;
-    @Mock private TourAllRepository tourAllRepository;
-    @Mock private TourByTeamLeaderRepository tourByTeamLeaderRepository;
+    @Mock private TourProjectionWriter tourProjectionWriter;
     @Mock private NotificationService notificationService;
 
     private HarvestRequestServiceImpl service;
@@ -60,8 +55,7 @@ class HarvestRequestUrgentTests {
     @BeforeEach
     void setUp() {
         service = new HarvestRequestServiceImpl(harvestRequestRepository, lookupRepository, queueRepository,
-                tourLinkRepository, orchardRepository, userRepository, tourRepository, tourAllRepository,
-                tourByTeamLeaderRepository, notificationService);
+                orchardRepository, userRepository, tourRepository, tourProjectionWriter, notificationService);
     }
 
     @Test

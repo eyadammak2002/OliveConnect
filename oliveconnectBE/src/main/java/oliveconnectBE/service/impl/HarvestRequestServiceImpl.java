@@ -3,10 +3,7 @@ package oliveconnectBE.service.impl;
 import oliveconnectBE.dao.HarvestRequestRepository;
 import oliveconnectBE.dao.HarvestRequestLookupRepository;
 import oliveconnectBE.dao.HarvestRequestQueueRepository;
-import oliveconnectBE.dao.HarvestRequestTourLinkRepository;
 import oliveconnectBE.dao.OrchardRepository;
-import oliveconnectBE.dao.TourAllRepository;
-import oliveconnectBE.dao.TourByTeamLeaderRepository;
 import oliveconnectBE.dao.TourRepository;
 import oliveconnectBE.dao.UserRepository;
 import oliveconnectBE.dto.HarvestRequestResponse;
@@ -16,17 +13,15 @@ import oliveconnectBE.entities.HarvestRequestKey;
 import oliveconnectBE.entities.HarvestRequestLookup;
 import oliveconnectBE.entities.HarvestRequestQueue;
 import oliveconnectBE.entities.HarvestRequestQueueKey;
-import oliveconnectBE.entities.HarvestRequestTourLink;
 import oliveconnectBE.entities.Orchard;
 import oliveconnectBE.entities.OrchardKey;
 import oliveconnectBE.entities.Tour;
-import oliveconnectBE.entities.TourAll;
-import oliveconnectBE.entities.TourAllKey;
-import oliveconnectBE.entities.TourByTeamLeader;
-import oliveconnectBE.entities.TourByTeamLeaderKey;
+import oliveconnectBE.entities.User;
 import oliveconnectBE.entities.enums.HarvestRequestStatus;
 import oliveconnectBE.entities.enums.HarvestRequestType;
 import oliveconnectBE.entities.enums.Role;
+import oliveconnectBE.entities.enums.TourStatus;
+import oliveconnectBE.entities.udt.TourStop;
 import oliveconnectBE.exception.HarvestRequestNotEditableException;
 import oliveconnectBE.exception.ResourceNotFoundException;
 import oliveconnectBE.service.interfaces.HarvestRequestService;
@@ -34,43 +29,42 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
 public class HarvestRequestServiceImpl implements HarvestRequestService {
 
+    private static final String DEFAULT_FARMER_NAME = "Agriculteur";
+    private static final String DELETED_ORCHARD_NAME = "Verger supprimé";
+
     private final HarvestRequestRepository harvestRequestRepository;
     private final HarvestRequestLookupRepository lookupRepository;
     private final HarvestRequestQueueRepository queueRepository;
-    private final HarvestRequestTourLinkRepository tourLinkRepository;
     private final OrchardRepository orchardRepository;
     private final UserRepository userRepository;
     private final TourRepository tourRepository;
-    private final TourAllRepository tourAllRepository;
-    private final TourByTeamLeaderRepository tourByTeamLeaderRepository;
+    private final TourProjectionWriter tourProjectionWriter;
     private final NotificationService notificationService;
 
     public HarvestRequestServiceImpl(HarvestRequestRepository harvestRequestRepository,
                                      HarvestRequestLookupRepository lookupRepository,
                                      HarvestRequestQueueRepository queueRepository,
-                                     HarvestRequestTourLinkRepository tourLinkRepository,
                                      OrchardRepository orchardRepository,
                                      UserRepository userRepository,
                                      TourRepository tourRepository,
-                                     TourAllRepository tourAllRepository,
-                                     TourByTeamLeaderRepository tourByTeamLeaderRepository,
+                                     TourProjectionWriter tourProjectionWriter,
                                      NotificationService notificationService) {
         this.harvestRequestRepository = harvestRequestRepository;
         this.lookupRepository = lookupRepository;
         this.queueRepository = queueRepository;
-        this.tourLinkRepository = tourLinkRepository;
         this.orchardRepository = orchardRepository;
         this.userRepository = userRepository;
         this.tourRepository = tourRepository;
-        this.tourAllRepository = tourAllRepository;
-        this.tourByTeamLeaderRepository = tourByTeamLeaderRepository;
+        this.tourProjectionWriter = tourProjectionWriter;
         this.notificationService = notificationService;
     }
 
@@ -79,7 +73,7 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         return harvestRequestRepository.findByFarmerId(farmerId).stream()
                 .sorted(Comparator.comparing(HarvestRequest::getCreatedAt,
                         Comparator.nullsLast(Comparator.naturalOrder())).reversed())
-                .map(request -> toResponse(request, orchardName(farmerId, request.getOrchardId())))
+                .map(this::response)
                 .toList();
     }
 
@@ -129,19 +123,20 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
     @Override
     public HarvestRequestResponse create(UUID farmerId, HarvestRequestSubmission request) {
         validateUrgencyReason(request);
-        validateOrchard(farmerId, request.orchardId());
+        Orchard orchard = getOrchard(farmerId, request.orchardId());
         validatePreferredDate(request);
         Instant now = Instant.now();
         HarvestRequest entity = new HarvestRequest();
         entity.setKey(new HarvestRequestKey(farmerId, UUID.randomUUID()));
         apply(entity, request);
+        applyExtendedReference(entity, orchard, farmerName(farmerId, null));
         entity.setStatus(HarvestRequestStatus.PENDING);
         entity.setCreatedAt(now);
         entity.setUpdatedAt(now);
         entity = saveAndIndex(entity);
         lookupRepository.save(new HarvestRequestLookup(entity.getKey().getId(), farmerId));
-        String name = orchardName(farmerId, entity.getOrchardId());
-        String farmerName = userRepository.findById(farmerId).map(user -> user.getFullName()).orElse("Un agriculteur");
+        String name = entity.getOrchardName();
+        String farmerName = entity.getFarmerName() != null ? entity.getFarmerName() : "Un agriculteur";
         boolean urgent = entity.getRequestType() == HarvestRequestType.URGENT;
         String title = urgent ? "Demande de récolte URGENTE" : "Nouvelle demande de récolte";
         String message = urgent
@@ -150,7 +145,7 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
                 : "Une demande de récolte a été créée pour « " + name + " » par " + farmerName + ".";
         notificationService.notifyRole(Role.COLLECTION_MANAGER, title, message,
             "HARVEST_REQUEST_CREATED", entity.getKey().getId());
-        return toResponse(entity, name);
+        return toResponse(entity);
     }
 
     @Override
@@ -158,16 +153,16 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         validateUrgencyReason(request);
         HarvestRequest entity = getOwned(farmerId, requestId);
         ensureEditable(entity);
-        validateOrchard(farmerId, request.orchardId());
+        Orchard orchard = getOrchard(farmerId, request.orchardId());
         validatePreferredDate(request);
         apply(entity, request);
+        applyExtendedReference(entity, orchard, farmerName(farmerId, DEFAULT_FARMER_NAME));
         entity.setUpdatedAt(Instant.now());
         entity = saveAndIndex(entity);
-        String name = orchardName(farmerId, entity.getOrchardId());
         notificationService.notifyRole(Role.COLLECTION_MANAGER, "Demande de récolte modifiée",
-            "Une demande de récolte a été modifiée pour « " + name + " ».",
+            "Une demande de récolte a été modifiée pour « " + entity.getOrchardName() + " ».",
             "HARVEST_REQUEST_UPDATED", entity.getKey().getId());
-        return toResponse(entity, name);
+        return toResponse(entity);
     }
 
     @Override
@@ -181,11 +176,20 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         entity.setStatus(HarvestRequestStatus.CANCELLED);
         entity.setUpdatedAt(Instant.now());
         entity = saveAndIndex(entity);
-        String name = orchardName(farmerId, entity.getOrchardId());
         notificationService.notifyRole(Role.COLLECTION_MANAGER, "Demande de récolte annulée",
-            "Une demande de récolte a été annulée pour « " + name + " ».",
+            "Une demande de récolte a été annulée pour « " + orchardName(entity) + " ».",
             "HARVEST_REQUEST_CANCELLED", entity.getKey().getId());
-        return toResponse(entity, name);
+        return toResponse(entity);
+    }
+
+    @Override
+    public void refreshFarmerName(UUID farmerId, String farmerName) {
+        for (HarvestRequest request : harvestRequestRepository.findByFarmerId(farmerId)) {
+            if (!Objects.equals(farmerName, request.getFarmerName())) {
+                request.setFarmerName(farmerName);
+                saveAndIndex(request);
+            }
+        }
     }
 
     private void apply(HarvestRequest entity, HarvestRequestSubmission request) {
@@ -196,6 +200,16 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         entity.setNotes(request.notes() == null ? null : request.notes().trim());
         entity.setUrgencyReason(request.requestType() == HarvestRequestType.URGENT
                 ? request.urgencyReason().trim() : null);
+    }
+
+    /** Référence étendue : copie des attributs stables du verger et de l'agriculteur. */
+    private void applyExtendedReference(HarvestRequest entity, Orchard orchard, String farmerName) {
+        entity.setFarmerName(farmerName);
+        entity.setOrchardName(orchard.getName());
+        entity.setOliveVarietyName(orchard.getOliveVarietyName() != null
+                ? orchard.getOliveVarietyName() : orchard.getOliveVarieties());
+        entity.setLatitude(orchard.getLatitude());
+        entity.setLongitude(orchard.getLongitude());
     }
 
     private void validateUrgencyReason(HarvestRequestSubmission request) {
@@ -213,8 +227,8 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         }
     }
 
-    private void validateOrchard(UUID farmerId, UUID orchardId) {
-        orchardRepository.findById(new OrchardKey(farmerId, orchardId))
+    private Orchard getOrchard(UUID farmerId, UUID orchardId) {
+        return orchardRepository.findById(new OrchardKey(farmerId, orchardId))
                 .orElseThrow(() -> new ResourceNotFoundException("Verger introuvable."));
     }
 
@@ -237,61 +251,38 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
     }
 
     public HarvestRequestResponse response(HarvestRequest entity) {
-        return toResponse(entity, orchardName(entity.getKey().getFarmerId(), entity.getOrchardId()));
+        return toResponse(entity);
     }
 
     private void ensureEditable(HarvestRequest entity) {
         if ((entity.getStatus() != HarvestRequestStatus.PENDING
                 && entity.getStatus() != HarvestRequestStatus.APPROVED
                 && entity.getStatus() != HarvestRequestStatus.SCHEDULED)
-                || entity.getTourStatus() == oliveconnectBE.entities.enums.TourStatus.IN_PROGRESS
-                || entity.getTourStatus() == oliveconnectBE.entities.enums.TourStatus.COMPLETED
-                || entity.getTourStatus() == oliveconnectBE.entities.enums.TourStatus.CANCELLED) {
+                || entity.getTourStatus() == TourStatus.IN_PROGRESS
+                || entity.getTourStatus() == TourStatus.COMPLETED
+                || entity.getTourStatus() == TourStatus.CANCELLED) {
             throw new HarvestRequestNotEditableException(
                     "Modification/annulation impossible : la tournée a déjà démarré ou la demande est clôturée.");
         }
     }
 
+    /** Retire l'étape correspondante de la tournée planifiée et resynchronise les 3 tables de tournées. */
     private void detachFromTour(HarvestRequest request) {
         if (request.getTourId() == null) return;
         Tour tour = tourRepository.findById(request.getTourId()).orElse(null);
-        if (tour == null || tour.getStatus() != oliveconnectBE.entities.enums.TourStatus.PLANNED) return;
-        tour.setHarvestRequestIds(tour.getHarvestRequestIds().stream()
-                .filter(id -> !id.equals(request.getKey().getId())).toList());
+        if (tour == null || tour.getStatus() != TourStatus.PLANNED) return;
+        UUID requestId = request.getKey().getId();
+        List<TourStop> remaining = new ArrayList<>();
+        int order = 1;
+        for (TourStop stop : tour.getStops() == null ? List.<TourStop>of() : tour.getStops()) {
+            if (!requestId.equals(stop.getRequestId())) {
+                stop.setStopOrder(order++);
+                remaining.add(stop);
+            }
+        }
+        tour.setStops(remaining);
         tour.setUpdatedAt(Instant.now());
-        tourRepository.save(tour);
-
-        TourAll all = new TourAll();
-        all.setKey(new TourAllKey("ALL", tour.getScheduledDate(), tour.getId()));
-        all.setStatus(tour.getStatus());
-        all.setTeamLeaderId(tour.getTeamLeaderId());
-        all.setCreatedByManagerId(tour.getCreatedByManagerId());
-        all.setHarvestRequestIds(tour.getHarvestRequestIds());
-        all.setTractorId(tour.getTractorId());
-        all.setBenneIds(tour.getBenneIds());
-        all.setWorkerIds(tour.getWorkerIds());
-        all.setResourcesSummary(tour.getResourcesSummary());
-        all.setHarvestedQuantityKg(tour.getHarvestedQuantityKg());
-        all.setNotes(tour.getNotes());
-        all.setCreatedAt(tour.getCreatedAt());
-        all.setUpdatedAt(tour.getUpdatedAt());
-        tourAllRepository.save(all);
-
-        TourByTeamLeader byLeader = new TourByTeamLeader();
-        byLeader.setKey(new TourByTeamLeaderKey(tour.getTeamLeaderId(), tour.getScheduledDate(), tour.getId()));
-        byLeader.setStatus(tour.getStatus());
-        byLeader.setCreatedByManagerId(tour.getCreatedByManagerId());
-        byLeader.setHarvestRequestIds(tour.getHarvestRequestIds());
-        byLeader.setTractorId(tour.getTractorId());
-        byLeader.setBenneIds(tour.getBenneIds());
-        byLeader.setWorkerIds(tour.getWorkerIds());
-        byLeader.setResourcesSummary(tour.getResourcesSummary());
-        byLeader.setHarvestedQuantityKg(tour.getHarvestedQuantityKg());
-        byLeader.setNotes(tour.getNotes());
-        byLeader.setCreatedAt(tour.getCreatedAt());
-        byLeader.setUpdatedAt(tour.getUpdatedAt());
-        tourByTeamLeaderRepository.save(byLeader);
-        tourLinkRepository.deleteById(request.getKey().getId());
+        tourProjectionWriter.save(tour, null);
     }
 
     private HarvestRequestQueue queueEntity(HarvestRequest entity) {
@@ -310,29 +301,48 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         row.setScheduledDate(entity.getScheduledDate());
         row.setTourStatus(entity.getTourStatus());
         row.setRejectionReason(entity.getRejectionReason());
+        row.setFarmerName(entity.getFarmerName());
+        row.setOrchardName(entity.getOrchardName());
+        row.setOliveVarietyName(entity.getOliveVarietyName());
+        row.setLatitude(entity.getLatitude());
+        row.setLongitude(entity.getLongitude());
         return row;
     }
 
     private HarvestRequestResponse queueResponse(HarvestRequestQueue row) {
-        String orchard = orchardName(row.getFarmerId(), row.getOrchardId());
+        String orchard = row.getOrchardName() != null ? row.getOrchardName()
+                : orchardName(row.getFarmerId(), row.getOrchardId());
+        String farmer = row.getFarmerName() != null ? row.getFarmerName()
+                : farmerName(row.getFarmerId(), DEFAULT_FARMER_NAME);
         return new HarvestRequestResponse(row.getKey().getRequestId(), row.getOrchardId(), orchard,
                 row.getRequestType(), row.getStatus(), row.getPreferredDate(), row.getEstimatedQuantityKg(),
                 row.getNotes(), row.getUrgencyReason(), row.getKey().getCreatedAt(), row.getUpdatedAt(), row.getTourId(),
-                row.getScheduledDate(), row.getTourStatus(), row.getRejectionReason(), row.getFarmerId(),
-                userRepository.findById(row.getFarmerId()).map(user -> user.getFullName()).orElse("Agriculteur"));
+                row.getScheduledDate(), row.getTourStatus(), row.getRejectionReason(), row.getFarmerId(), farmer);
+    }
+
+    /** Lignes antérieures à la dénormalisation : repli sur une lecture du verger. */
+    private String orchardName(HarvestRequest entity) {
+        return entity.getOrchardName() != null ? entity.getOrchardName()
+                : orchardName(entity.getKey().getFarmerId(), entity.getOrchardId());
     }
 
     private String orchardName(UUID farmerId, UUID orchardId) {
         return orchardRepository.findById(new OrchardKey(farmerId, orchardId))
                 .map(Orchard::getName)
-                .orElse("Verger supprimé");
+                .orElse(DELETED_ORCHARD_NAME);
     }
 
-    private HarvestRequestResponse toResponse(HarvestRequest entity, String orchardName) {
+    private String farmerName(UUID farmerId, String fallback) {
+        return userRepository.findById(farmerId).map(User::getFullName).orElse(fallback);
+    }
+
+    private HarvestRequestResponse toResponse(HarvestRequest entity) {
+        String farmer = entity.getFarmerName() != null ? entity.getFarmerName()
+                : farmerName(entity.getKey().getFarmerId(), DEFAULT_FARMER_NAME);
         return new HarvestRequestResponse(
                 entity.getKey().getId(),
                 entity.getOrchardId(),
-                orchardName,
+                orchardName(entity),
                 entity.getRequestType(),
                 entity.getStatus(),
                 entity.getPreferredDate(),
@@ -346,6 +356,6 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
                 entity.getTourStatus(),
                 entity.getRejectionReason(),
                 entity.getKey().getFarmerId(),
-                userRepository.findById(entity.getKey().getFarmerId()).map(user -> user.getFullName()).orElse("Agriculteur"));
+                farmer);
     }
 }

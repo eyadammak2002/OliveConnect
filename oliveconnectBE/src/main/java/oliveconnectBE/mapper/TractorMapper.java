@@ -1,45 +1,45 @@
-
 package oliveconnectBE.mapper;
 
 import oliveconnectBE.dto.TractorRequest;
 import oliveconnectBE.dto.TractorResponse;
-import oliveconnectBE.entities.Tractor;
+import oliveconnectBE.entities.Resource;
+import oliveconnectBE.entities.enums.ResourceCategory;
 import org.springframework.stereotype.Component;
+
+import java.util.UUID;
+
+import static oliveconnectBE.entities.ResourceAttributes.BRAND;
+import static oliveconnectBE.entities.ResourceAttributes.MODEL;
+import static oliveconnectBE.entities.ResourceAttributes.REGISTRATION_NUMBER;
 
 @Component
 public class TractorMapper {
 
-    public Tractor toEntity(TractorRequest request) {
-        Tractor tractor = new Tractor();
+    public Resource toEntity(TractorRequest request) {
+        Resource tractor = new Resource(ResourceCategory.TRACTOR, UUID.randomUUID());
+        tractor.setStatus(ResourceStatusMapper.toStatus(request.available(), true));
         apply(request, tractor);
         return tractor;
     }
 
-    public void apply(TractorRequest request, Tractor tractor) {
-        tractor.setReference(request.reference().trim());
-        tractor.setBrand(request.brand().trim());
-        tractor.setModel(request.model().trim());
-
-        tractor.setRegistrationNumber(
-                request.registrationNumber() == null
-                        ? null
-                        : request.registrationNumber().trim()
-        );
-
+    public void apply(TractorRequest request, Resource tractor) {
+        tractor.setNameOrMatricule(request.reference().trim());
+        tractor.putAttribute(BRAND, request.brand().trim());
+        tractor.putAttribute(MODEL, request.model().trim());
+        tractor.putAttribute(REGISTRATION_NUMBER, ResourceStatusMapper.trim(request.registrationNumber()));
         if (request.available() != null) {
-            tractor.setAvailable(request.available());
+            tractor.setStatus(ResourceStatusMapper.toStatus(request.available(), true));
         }
     }
 
-    public TractorResponse toResponse(Tractor tractor) {
+    public TractorResponse toResponse(Resource tractor) {
         return new TractorResponse(
-                tractor.getId(),
-                tractor.getReference(),
-                tractor.getBrand(),
-                tractor.getModel(),
-                tractor.getRegistrationNumber(),
-                tractor.isAvailable(),
-                tractor.getCreatedAt()
-        );
+                tractor.resourceId(),
+                tractor.getNameOrMatricule(),
+                tractor.attribute(BRAND),
+                tractor.attribute(MODEL),
+                tractor.attribute(REGISTRATION_NUMBER),
+                tractor.available(),
+                tractor.getCreatedAt());
     }
 }
