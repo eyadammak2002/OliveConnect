@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { LocationPicker } from '../../components/location-picker/location-picker';
 import { OrchardService } from '../../services/orchard.service';
 import {
   MaturityStatus,
@@ -12,7 +13,7 @@ import {
 
 @Component({
   selector: 'app-orchards-page',
-  imports: [ReactiveFormsModule, DecimalPipe],
+  imports: [ReactiveFormsModule, DecimalPipe, LocationPicker],
   templateUrl: './orchards-page.html',
   styleUrl: './orchards-page.css',
 })
@@ -109,6 +110,17 @@ export class OrchardsPage implements OnInit {
       orchardStatus: orchard.orchardStatus,
       maturityStatus: orchard.maturityStatus,
     });
+    this.gpsAccuracy.set(null);
+  }
+
+  hasPosition(): boolean {
+    const { latitude, longitude } = this.form.controls;
+    return latitude.value !== null && longitude.value !== null
+      && latitude.valid && longitude.valid;
+  }
+
+  onPositionChange(position: { latitude: number; longitude: number }): void {
+    this.form.patchValue(position);
     this.gpsAccuracy.set(null);
   }
 
