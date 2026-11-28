@@ -104,7 +104,14 @@
             <a routerLink="/tours" routerLinkActive="active" (click)="menuOpen.set(false)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M6 4v4m12-4v4M5 10h14v10H5z"/><path d="m8 15 2 2 5-5"/></svg>
               <span>Tournées de récolte</span><span class="nav-arrow" aria-hidden="true">›</span>
-            </a>
+            </a>}
+            @if (['ADMIN', 'MILL_MANAGER', 'COLLECTION_MANAGER'].includes(currentUser()?.role ?? '')) {
+  <a routerLink="/mill" routerLinkActive="active" (click)="menuOpen.set(false)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 5v7l4 2"/></svg>
+    <span>Pressoir</span>
+    <span class="nav-arrow" aria-hidden="true">›</span>
+  </a>
+
           }
         }
 

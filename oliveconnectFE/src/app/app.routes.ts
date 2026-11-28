@@ -59,6 +59,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { roles: ['ADMIN', 'FARMER'] },
   },*/
- { path: 'resources', canActivate: [authGuard], data: { roles: ['ADMIN', 'LOGISTICS_MANAGER'] }, loadChildren: () => import('./pages/resources/resources.routes').then((m) => m.RESOURCES_ROUTES) },
+  { path: 'resources', canActivate: [authGuard], data: { roles: ['ADMIN', 'LOGISTICS_MANAGER'] }, loadChildren: () => import('./pages/resources/resources.routes').then((m) => m.RESOURCES_ROUTES) },
+  { path: 'mill', canActivate: [authGuard], data: { roles: ['ADMIN', 'MILL_MANAGER', 'COLLECTION_MANAGER'] }, loadComponent: () => import('./pages/mill/mill-page').then((m) => m.MillPage) },
   { path: '**', redirectTo: 'login' },
 ];
