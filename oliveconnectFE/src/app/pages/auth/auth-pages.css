@@ -156,3 +156,83 @@
 @media (prefers-reduced-motion: reduce) {
   .field input, .submit-button { transition: none; }
 }
+
+.auth-page {
+  background:
+    linear-gradient(rgba(7, 31, 22, .88), rgba(7, 31, 22, .88)),
+    url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1800&q=85') center / cover fixed;
+}
+
+.auth-story {
+  background:
+    linear-gradient(155deg, rgba(7, 31, 22, .77), rgba(8, 39, 24, .91)),
+    url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=85') center / cover;
+}
+
+.auth-main {
+  background: linear-gradient(140deg, rgba(7, 31, 22, .46), rgba(7, 31, 22, .78));
+}
+
+.auth-card {
+  border-color: rgba(154, 202, 132, .2);
+  background: rgba(11, 39, 25, .79);
+  box-shadow: inset 0 1px 0 rgba(220, 244, 208, .04), 0 24px 58px rgba(2, 19, 11, .38);
+  backdrop-filter: blur(20px);
+}
+
+.form-section-title,
+.auth-card h1,
+.field label { color: #eaf2e5; }
+.eyebrow,
+.intro,
+.registration-link,
+.auth-footer { color: #a8bda8; }
+.registration-link a,
+.text-button { color: #c3e879; }
+
+.field input,
+.registration-card .field select {
+  border-color: rgba(154, 202, 132, .23);
+  background: rgba(7, 31, 22, .66);
+  color: #f2f7ee;
+  color-scheme: dark;
+}
+
+.field input::placeholder { color: #91aa91; }
+.field input:hover { border-color: rgba(166, 214, 106, .42); }
+.field input:focus,
+.registration-card .field select:focus {
+  border-color: rgba(166, 214, 106, .64);
+  background: rgba(7, 31, 22, .82);
+  box-shadow: 0 0 0 4px rgba(166, 214, 106, .11);
+}
+
+.alert {
+  border-color: rgba(220, 148, 106, .28);
+  background: rgba(106, 44, 35, .38);
+  color: #f0b6a0;
+}
+
+.success {
+  border-color: rgba(166, 214, 106, .24);
+  background: rgba(40, 90, 47, .32);
+  color: #c9e6af;
+}
+
+.submit-button {
+  border-color: rgba(166, 214, 106, .28);
+  background: linear-gradient(135deg, #568a3e, #386b37);
+  box-shadow: 0 8px 18px rgba(2, 19, 11, .25);
+}
+
+.submit-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #659d49, #447a40);
+}
+
+@media (max-width: 700px) {
+  .auth-story {
+    background:
+      linear-gradient(155deg, rgba(7, 31, 22, .77), rgba(8, 39, 24, .91)),
+      url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=85') center / cover;
+  }
+}

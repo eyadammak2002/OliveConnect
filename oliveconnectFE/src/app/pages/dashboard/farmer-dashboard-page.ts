@@ -34,8 +34,45 @@ export class FarmerDashboardPage implements OnInit {
     (this.dashboard()?.orchards ?? []).filter((orchard) =>
       orchard.maturityStatus === 'OPTIMAL'));
 
+  readonly healthBreakdown = computed(() => {
+    const orchards = this.dashboard()?.orchards ?? [];
+    return {
+      optimal: orchards.filter((orchard) => orchard.maturityStatus === 'OPTIMAL').length,
+      good: orchards.filter((orchard) => orchard.maturityStatus === 'NOT_READY').length,
+      average: orchards.filter((orchard) => orchard.maturityStatus === 'UNKNOWN').length,
+      poor: orchards.filter((orchard) => orchard.maturityStatus === 'URGENT').length,
+    };
+  });
+  readonly healthGradient = computed(() => {
+    const { optimal, good, average, poor } = this.healthBreakdown();
+    const total = optimal + good + average + poor;
+    if (!total) return 'conic-gradient(#93cd70 0 35%, #c4de6a 35% 75%, #e8c858 75% 90%, #d17e4f 90% 100%)';
+    const first = optimal / total * 100;
+    const second = first + good / total * 100;
+    const third = second + average / total * 100;
+    return `conic-gradient(#93cd70 0 ${first}%, #c4de6a ${first}% ${second}%, #e8c858 ${second}% ${third}%, #d17e4f ${third}% 100%)`;
+  });
+  readonly readinessScore = computed(() => {
+    const data = this.dashboard();
+    if (!data?.orchardCount) return 0;
+    return Math.round((data.optimalOrchardCount / data.orchardCount) * 100);
+  });
+  readonly mapOrchards = computed(() => (this.dashboard()?.orchards ?? []).slice(0, 6));
+  readonly priorityOrchards = computed(() => (this.dashboard()?.orchards ?? [])
+    .filter((orchard) => orchard.maturityStatus === 'URGENT' || orchard.maturityStatus === 'OPTIMAL')
+    .slice(0, 3));
+  readonly selectedOrchard = signal<FarmerDashboard['orchards'][number] | null>(null);
+  readonly markerPositions = [
+    { x: 21, y: 58 }, { x: 37, y: 39 }, { x: 53, y: 61 },
+    { x: 66, y: 34 }, { x: 79, y: 55 }, { x: 44, y: 25 },
+  ];
+
   ngOnInit(): void {
     this.load();
+  }
+
+  selectOrchard(orchard: FarmerDashboard['orchards'][number] | null): void {
+    this.selectedOrchard.set(orchard);
   }
 
   load(): void {
@@ -57,10 +94,10 @@ export class FarmerDashboardPage implements OnInit {
 
   maturityLabel(status: MaturityStatus): string {
     return {
-      UNKNOWN: 'À déterminer',
-      NOT_READY: 'Pas mûr',
-      OPTIMAL: 'Maturité optimale',
-      URGENT: 'Récolte urgente',
+      UNKNOWN: 'Unknown',
+      NOT_READY: 'Not ready',
+      OPTIMAL: 'Optimal',
+      URGENT: 'Urgent',
     }[status];
   }
 

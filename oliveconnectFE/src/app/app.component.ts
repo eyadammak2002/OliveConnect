@@ -21,6 +21,7 @@ export class AppComponent {
   readonly menuOpen = signal(false);
   readonly notificationsOpen = signal(false);
   readonly isAuthPage = signal(this.isPublicRoute(this.router.url));
+  readonly isFarmerDashboard = signal(this.router.url.split(/[?#]/, 1)[0] === '/dashboard/farmer');
   readonly currentUser = this.authService.currentUser;
   readonly notificationState = this.notifications;
 
@@ -33,6 +34,7 @@ export class AppComponent {
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
     ).subscribe(({ urlAfterRedirects }) => {
       this.isAuthPage.set(this.isPublicRoute(urlAfterRedirects));
+      this.isFarmerDashboard.set(urlAfterRedirects.split(/[?#]/, 1)[0] === '/dashboard/farmer');
       this.menuOpen.set(false);
       this.notificationsOpen.set(false);
     });

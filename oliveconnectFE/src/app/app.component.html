@@ -1,7 +1,7 @@
 @if (isAuthPage()) {
   <router-outlet />
 } @else {
-  <div class="shell">
+  <div class="shell" [class.agriculture-shell]="!isAuthPage()">
     <div class="backdrop" [class.show]="menuOpen()" (click)="menuOpen.set(false)"></div>
 
     <aside class="sidebar" [class.open]="menuOpen()">
@@ -28,32 +28,32 @@
           <span class="nav-label">Agriculture</span>
           <a routerLink="/dashboard/farmer" routerLinkActive="active" (click)="menuOpen.set(false)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <span>Tableau de bord</span>
+            <span>Dashboard</span>
             <span class="nav-arrow" aria-hidden="true">›</span>
           </a>
           <a routerLink="/orchards" routerLinkActive="active" (click)="menuOpen.set(false)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V10"/><path d="M12 10c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5Z"/><path d="M12 14c0-3-2.2-5-5.5-5 0 3 2.2 5 5.5 5Z"/></svg>
-            <span>Mes vergers</span>
+            <span>Orchard management</span>
             <span class="nav-arrow" aria-hidden="true">›</span>
           </a>
           <a routerLink="/farmer/profile" routerLinkActive="active" (click)="menuOpen.set(false)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg>
-            <span>Mon profil agricole</span>
+            <span>Farm profile</span>
             <span class="nav-arrow" aria-hidden="true">›</span>
           </a>
           <a routerLink="/orchard-map" routerLinkActive="active" (click)="menuOpen.set(false)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.2"/></svg>
-            <span>Carte de mes vergers</span>
+            <span>Field monitoring</span>
             <span class="nav-arrow" aria-hidden="true">›</span>
           </a>
           <a routerLink="/harvest-requests" routerLinkActive="active" (click)="menuOpen.set(false)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12"/><path d="M8 20v-7h8v7M9 9h6"/></svg>
-            <span>Demandes de récolte</span>
+            <span>Harvest requests</span>
             <span class="nav-arrow" aria-hidden="true">›</span>
           </a>
           <a routerLink="/dashboard/cooperative" routerLinkActive="active" (click)="menuOpen.set(false)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <span>Espace coopérative</span>
+            <span>Cooperative</span>
             <span class="nav-arrow" aria-hidden="true">›</span>
           </a>
         }
@@ -155,10 +155,20 @@
       </nav>
 
       <div class="sidebar-bottom">
-        <div class="sidebar-note">
-          <span class="note-mark" aria-hidden="true">✦</span>
-          <p>Du verger au pressoir,<br>chaque olive compte.</p>
-        </div>
+        @if (isFarmerDashboard()) {
+          <section class="assistant-card">
+            <span class="assistant-icon" aria-hidden="true">✦</span>
+            <strong>AI farm assistant</strong>
+            <p>Good morning! Need a hand planning your harvest? I’m here to help.</p>
+            <a routerLink="/diagnosis" (click)="menuOpen.set(false)">Ask your assistant <span>→</span></a>
+            <span class="assistant-leaf" aria-hidden="true">♧</span>
+          </section>
+        } @else {
+          <div class="sidebar-note">
+            <span class="note-mark" aria-hidden="true">✦</span>
+            <p>Du verger au pressoir,<br>chaque olive compte.</p>
+          </div>
+        }
         <span class="sidebar-version">OLIVECONNECT <span>·</span> MODULE 01</span>
       </div>
     </aside>
@@ -174,6 +184,13 @@
             {{ currentUser()?.role === 'FARMER' ? 'Gestion de mon exploitation' : 'Administration de l’équipe' }}
           </span>
         </div>
+        @if (isFarmerDashboard()) {
+          <label class="dashboard-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+            <input type="search" placeholder="Search orchards, harvests..." aria-label="Search orchards and harvests">
+          </label>
+          <a class="dashboard-add" routerLink="/orchards" aria-label="Add orchard" title="Add orchard">+</a>
+        }
         <div class="notification-center">
           <button class="notification-trigger" type="button" (click)="toggleNotifications()"
                   [attr.aria-expanded]="notificationsOpen()"

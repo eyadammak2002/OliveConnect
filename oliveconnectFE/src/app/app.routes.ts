@@ -46,12 +46,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   { path: 'olive-varieties', component: OliveVarietiesPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
-  {
+  /*{
     path: 'dashboard/cooperative',
     component: CooperativeWorkspacePage,
     canActivate: [authGuard],
     data: { roles: ['ADMIN', 'FARMER'] },
-  },
+  },*/
  { path: 'resources', canActivate: [authGuard], data: { roles: ['ADMIN', 'LOGISTICS_MANAGER'] }, loadChildren: () => import('./pages/resources/resources.routes').then((m) => m.RESOURCES_ROUTES) },
   { path: '**', redirectTo: 'login' },
 ];
