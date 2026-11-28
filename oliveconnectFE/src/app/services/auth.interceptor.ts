@@ -1,4 +1,8 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
+import { AuthService } from './auth.service';
 
 const publicAuthEndpoints = [
   '/api/auth/login',
@@ -7,14 +11,25 @@ const publicAuthEndpoints = [
 ];
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
   const isPublicAuthRequest = publicAuthEndpoints.some((endpoint) => request.url.endsWith(endpoint));
-  const token = sessionStorage.getItem('oliveconnect.accessToken');
+  const isLoginRequest = request.url.endsWith('/api/auth/login');
+  const token = authService.token;
 
-  if (!token || isPublicAuthRequest) {
-    return next(request);
-  }
+  const outgoing = !token || isPublicAuthRequest
+    ? request
+    : request.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
 
-  return next(request.clone({
-    setHeaders: { Authorization: `Bearer ${token}` },
-  }));
+  return next(outgoing).pipe(
+    catchError((error: unknown) => {
+      if (error instanceof HttpErrorResponse && error.status === 401 && !isLoginRequest) {
+        authService.logout();
+        if (!router.url.startsWith('/login')) {
+          router.navigate(['/login']);
+        }
+      }
+      return throwError(() => error);
+    }),
+  );
 };

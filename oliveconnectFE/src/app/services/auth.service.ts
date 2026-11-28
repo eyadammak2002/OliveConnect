@@ -42,8 +42,22 @@ export class AuthService {
     return this.http.post<MessageResponse>(`${this.apiUrl}/registration-requests`, body);
   }
 
+  isTokenExpired(token: string | null = this.token): boolean {
+    if (!token) {
+      return true;
+    }
+    try {
+      const payload = token.split('.')[1];
+      const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+      const exp = JSON.parse(json)?.exp;
+      return typeof exp !== 'number' || exp * 1000 <= Date.now();
+    } catch {
+      return true;
+    }
+  }
+
   ensureAuthenticated(): Observable<AuthUser | null> {
-    if (!this.token) {
+    if (!this.token || this.isTokenExpired()) {
       this.clearSession();
       return of(null);
     }
