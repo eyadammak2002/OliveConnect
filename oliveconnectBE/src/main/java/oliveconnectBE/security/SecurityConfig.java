@@ -66,6 +66,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/tours/*/cancel").hasRole("COLLECTION_MANAGER")
                         .requestMatchers(HttpMethod.GET, "/api/tours/my").hasRole("TEAM_LEADER")
                         .requestMatchers(HttpMethod.GET, "/api/tours/team-leaders").hasRole("COLLECTION_MANAGER")
+                        .requestMatchers(HttpMethod.GET, "/api/tours/calendar", "/api/tours/calendar-summary",
+                            "/api/tours/planning-context").hasRole("COLLECTION_MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/api/tours/optimize-route").hasRole("COLLECTION_MANAGER")
                         .requestMatchers(HttpMethod.GET, "/api/tours").hasAnyRole("COLLECTION_MANAGER", "LOGISTICS_MANAGER")
                         .requestMatchers(HttpMethod.PATCH, "/api/tours/*/start", "/api/tours/*/complete")
                         .hasRole("TEAM_LEADER")

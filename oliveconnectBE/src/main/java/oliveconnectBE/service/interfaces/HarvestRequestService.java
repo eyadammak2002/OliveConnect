@@ -21,4 +21,7 @@ public interface HarvestRequestService {
     HarvestRequestResponse create(UUID farmerId, HarvestRequestSubmission request);
     HarvestRequestResponse update(UUID farmerId, UUID requestId, HarvestRequestSubmission request);
     HarvestRequestResponse cancel(UUID farmerId, UUID requestId);
+
+    /** Propage un changement de nom de l'agriculteur dans la référence étendue de ses demandes. */
+    void refreshFarmerName(UUID farmerId, String farmerName);
 }

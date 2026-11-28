@@ -1,0 +1,216 @@
+<section class="planner" id="tour-planner" aria-labelledby="planner-title">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">{{ editingTour() ? 'Réorganisation' : 'Nouvelle tournée' }}</span>
+      <h2 id="planner-title">{{ editingTour() ? 'Modifier la tournée' : 'Choisissez une date de collecte' }}</h2>
+    </div>
+  </div>
+
+  <!-- 1. Calendrier interactif -->
+  <div class="tour-calendar" [class.is-loading]="calendarLoading()">
+    <div class="calendar-head">
+      <button type="button" class="calendar-nav" (click)="changeMonth(-1)" [disabled]="!canGoBack()" aria-label="Mois précédent">‹</button>
+      <strong class="calendar-month">{{ monthLabel() }}</strong>
+      <button type="button" class="calendar-nav" (click)="changeMonth(1)" aria-label="Mois suivant">›</button>
+    </div>
+    <div class="calendar-grid" role="grid">
+      @for (name of weekDays; track name) { <span class="calendar-weekday">{{ name }}</span> }
+      @for (cell of cells(); track $index) {
+        @if (cell) {
+          <button type="button" class="calendar-day" [attr.data-kind]="cell.kind"
+            [class.selected]="cell.date === selectedDate()"
+            [attr.aria-disabled]="cell.kind === 'blocked' || cell.kind === 'loading'"
+            [attr.aria-pressed]="cell.date === selectedDate()"
+            [attr.aria-label]="cell.day + ' ' + monthLabel() + ' : ' + dayTitle(cell)"
+            [title]="dayTitle(cell)"
+            (click)="selectDay(cell)">
+            <span class="day-number">{{ cell.day }}</span>
+            @switch (cell.kind) {
+              @case ('blocked') {
+                <span class="day-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="10" fill="#EF4444"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+                </span>
+                <small class="day-label">{{ cell.info?.isPast ? 'Indisponible' : 'Complet' }}</small>
+              }
+              @case ('rain') {
+                <span class="day-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18"><path d="M7 15a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 7.5a3.75 3.75 0 0 1 .5 7.5H7z" fill="#64748B"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/></svg>
+                </span>
+                <small class="day-label rain">{{ cell.info?.rainProbability }}%</small>
+              }
+            }
+            @if (cell.kind !== 'blocked' && cell.info?.toursCount) {
+              <small class="tour-pill">{{ cell.info?.toursCount }} tournée{{ cell.info!.toursCount > 1 ? 's' : '' }}</small>
+            }
+          </button>
+        } @else { <span class="calendar-blank"></span> }
+      }
+    </div>
+    <div class="calendar-legend">
+      <span><i class="legend-dot normal"></i>Disponible</span>
+      <span><i class="legend-dot planned"></i>Tournée(s) planifiée(s)</span>
+      <span><i class="legend-dot rain"></i>Pluie &gt; 50 %</span>
+      <span><i class="legend-dot blocked"></i>Complet / Indisponible</span>
+    </div>
+    @if (calendarError()) { <small class="calendar-message error">{{ calendarError() }}</small> }
+  </div>
+
+  <!-- 2. Panneau de configuration de la tournée -->
+  @if (selectedDate()) {
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Tournée du {{ selectedDate() | date:'EEEE d MMMM y':'':'fr-TN' }}</h3>
+        <button type="button" class="secondary-button" (click)="closePanel()">Fermer</button>
+      </div>
+
+      @if (contextLoading()) { <p class="muted">Chargement des demandes, ressources et pressoirs…</p> }
+      @if (error()) { <div class="notice error" role="alert">{{ error() }}</div> }
+      @if (context(); as ctx) {
+        @if (ctx.weather.isRainWarning) {
+          <div class="rain-banner" role="alert">
+            <span aria-hidden="true">🌧️</span>
+            <span>Attention : Risque de pluie élevé ({{ ctx.weather.rainProbability }}%). Privilégiez les vergers urgents et prévoyez des bâches.</span>
+          </div>
+        }
+        <div class="panel-grid">
+          <!-- Colonne gauche : formulaire -->
+          <div class="panel-form">
+            <fieldset>
+              <legend>1. Pressoir de destination</legend>
+              <select [ngModel]="pressoirId()" (ngModelChange)="togglePressoir($event)" aria-label="Pressoir de destination">
+                <option value="">Sélectionner un pressoir</option>
+                @for (p of ctx.pressoirs; track p.pressoirId) {
+                  <option [value]="p.pressoirId" [disabled]="p.remainingCapacityKg <= 0">{{ p.pressoirName }} — {{ p.remainingCapacityKg | number:'1.0-0':'fr-TN' }} kg libres</option>
+                }
+              </select>
+              @if (!ctx.pressoirs.length) { <small class="muted">Aucun pressoir disponible.</small> }
+            </fieldset>
+
+            <fieldset>
+              <legend>2. Vergers à collecter <small>({{ orderedRequestIds().length }} sélectionné(s))</small></legend>
+              <div class="request-list">
+                @for (r of ctx.requests; track r.requestId) {
+                  <label class="request-option" [class.checked]="isRequestSelected(r.requestId)">
+                    <input type="checkbox" [checked]="isRequestSelected(r.requestId)" (change)="toggleRequest(r.requestId, $any($event.target).checked)" />
+                    <span class="request-body">
+                      <strong>{{ r.orchardName ?? 'Verger' }}</strong>
+                      <small>{{ r.farmerName }} · {{ r.estimatedQuantityKg ?? 0 | number }} kg@if (r.latitude === null) { · sans GPS }</small>
+                      @if (r.urgencyReason) { <small class="urgent-reason">Motif : {{ r.urgencyReason }}</small> }
+                    </span>
+                    <span class="badge" [class.urgent]="r.requestType === 'URGENT'">{{ r.requestType === 'URGENT' ? 'URGENTE' : 'PLANIFIÉE' }}</span>
+                  </label>
+                } @empty { <p class="muted">Aucune demande validée en attente.</p> }
+              </div>
+
+              @if (orderedRequests().length) {
+                <div class="stop-order">
+                  <div class="stop-order-head">
+                    <strong>Ordre de passage</strong>
+                    <button type="button" class="secondary-button compact" (click)="optimize()" [disabled]="!pressoirId() || optimizing()"
+                      [title]="pressoirId() ? '' : 'Choisissez d’abord un pressoir'">{{ optimizing() ? 'Optimisation…' : 'Optimiser l’itinéraire' }}</button>
+                  </div>
+                  <ol>
+                    @for (r of orderedRequests(); track r.requestId; let i = $index, last = $last) {
+                      <li>
+                        <span class="stop-index" [class.urgent]="r.requestType === 'URGENT'">{{ i + 1 }}</span>
+                        <span class="stop-name">{{ r.orchardName }} <small>{{ r.estimatedQuantityKg ?? 0 | number }} kg</small></span>
+                        <button type="button" class="icon-button" (click)="move(i, -1)" [disabled]="i === 0" aria-label="Monter">↑</button>
+                        <button type="button" class="icon-button" (click)="move(i, 1)" [disabled]="last" aria-label="Descendre">↓</button>
+                      </li>
+                    }
+                  </ol>
+                  @if (routeDistanceKm() !== null) { <small class="muted">Itinéraire optimisé : {{ routeDistanceKm() | number:'1.0-1':'fr-TN' }} km jusqu’au pressoir (à vol d’oiseau).</small> }
+                </div>
+              }
+            </fieldset>
+
+            <fieldset>
+              <legend>3. Ressources libres ce jour</legend>
+              <label class="field"><span>Chef d’équipe</span>
+                <select [ngModel]="teamLeaderId()" (ngModelChange)="teamLeaderId.set($event)">
+                  <option value="">Sélectionner un chef d’équipe</option>
+                  @for (leader of resources('TEAM_LEADER'); track leader.id) { <option [value]="leader.id">{{ leader.name }}</option> }
+                </select>
+              </label>
+
+              <div class="resource-group">
+                <span class="group-title">Tracteurs</span>
+                @for (t of resources('TRACTOR'); track t.id) {
+                  <label class="chip" [class.on]="isSelected('TRACTOR', t.id)"><input type="checkbox" [checked]="isSelected('TRACTOR', t.id)" (change)="toggleResource('TRACTOR', t.id, $any($event.target).checked)" />{{ t.name }}@if (t.details) { <small>{{ t.details }}</small> }</label>
+                } @empty { <small class="muted">Aucun tracteur libre.</small> }
+              </div>
+
+              <div class="resource-group">
+                <span class="group-title">Bennes</span>
+                @for (b of resources('BENNE'); track b.id) {
+                  <label class="chip" [class.on]="isSelected('BENNE', b.id)"><input type="checkbox" [checked]="isSelected('BENNE', b.id)" (change)="toggleResource('BENNE', b.id, $any($event.target).checked)" />{{ b.name }} <small>{{ b.capacityKg ?? 0 | number:'1.0-0':'fr-TN' }} kg</small></label>
+                } @empty { <small class="muted">Aucune benne libre.</small> }
+              </div>
+
+              <div class="resource-group">
+                <span class="group-title">Ouvriers saisonniers
+                  @if (recommendedWorkers()) { <span class="hint-badge">Recommandé : {{ recommendedWorkers() }} ouvrier{{ recommendedWorkers() > 1 ? 's' : '' }}</span> }
+                  <small class="muted">{{ selected().WORKER.length }} sélectionné(s)</small>
+                </span>
+                @for (w of resources('WORKER'); track w.id) {
+                  <label class="chip" [class.on]="isSelected('WORKER', w.id)"><input type="checkbox" [checked]="isSelected('WORKER', w.id)" (change)="toggleResource('WORKER', w.id, $any($event.target).checked)" />{{ w.name }}@if (w.details) { <small>{{ w.details }}</small> }</label>
+                } @empty { <small class="muted">Aucun ouvrier libre.</small> }
+              </div>
+
+              <div class="resource-group">
+                <span class="group-title">Matériel (filets, vibreurs…)</span>
+                @for (e of resources('EQUIPMENT'); track e.id) {
+                  <label class="chip" [class.on]="isSelected('EQUIPMENT', e.id)"><input type="checkbox" [checked]="isSelected('EQUIPMENT', e.id)" (change)="toggleResource('EQUIPMENT', e.id, $any($event.target).checked)" />{{ e.name }}@if (e.details) { <small>{{ e.details }}@if (e.quantity !== null) { · ×{{ e.quantity }} }</small> }</label>
+                } @empty { <small class="muted">Aucun matériel libre.</small> }
+              </div>
+
+              <div class="inline-fields">
+                <label class="field"><span>Heure de départ</span><input type="time" [(ngModel)]="departureTime" /></label>
+                <label class="field grow"><span>Consignes</span><input [(ngModel)]="notes" maxlength="2000" placeholder="Accès, consignes terrain…" /></label>
+              </div>
+            </fieldset>
+          </div>
+
+          <!-- Colonne droite : carte -->
+          <div class="panel-map">
+            <div #mapElement class="map" role="img" aria-label="Carte de l’itinéraire de la tournée"></div>
+            <small class="muted">Étapes numérotées dans l’ordre de passage, reliées jusqu’au pressoir (P).</small>
+          </div>
+        </div>
+
+        <!-- 4. Barre de contrôle intelligent -->
+        <div class="control-bar">
+          <div class="gauge" [class.over]="benneRatio() > 1">
+            <div class="gauge-label"><span>Capacité bennes</span>
+              <strong>{{ tonnageKg() | number:'1.0-0':'fr-TN' }} / {{ benneCapacityKg() | number:'1.0-0':'fr-TN' }} kg</strong></div>
+            <div class="gauge-track"><div class="gauge-fill" [style.width.%]="gaugeWidth(benneRatio())"></div></div>
+          </div>
+          <div class="gauge" [class.over]="!!pressoir() && pressoirRatio() > 1">
+            <div class="gauge-label"><span>Capacité pressoir</span>
+              <strong>{{ tonnageKg() | number:'1.0-0':'fr-TN' }} / {{ pressoir() ? (pressoir()!.remainingCapacityKg | number:'1.0-0':'fr-TN') : '—' }} kg</strong></div>
+            <div class="gauge-track"><div class="gauge-fill" [style.width.%]="pressoir() ? gaugeWidth(pressoirRatio()) : 0"></div></div>
+          </div>
+
+          @if (rainWarning()) {
+            <label class="rain-ack">
+              <input type="checkbox" [checked]="rainAcknowledged()" (change)="rainAcknowledged.set($any($event.target).checked)" />
+              Je confirme la planification malgré le risque de pluie annoncé
+            </label>
+          }
+
+          @if (blockingReasons().length) {
+            <ul class="blocking">@for (reason of blockingReasons(); track reason) { <li>{{ reason }}</li> }</ul>
+          }
+          <div class="actions">
+            <button type="button" class="primary-button" (click)="submit()" [disabled]="!canSubmit()">
+              {{ saving() ? 'Enregistrement…' : editingTour() ? 'Enregistrer les modifications' : 'Confirmer et Planifier la tournée' }}
+            </button>
+            <button type="button" class="secondary-button" (click)="closePanel()">Annuler</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+@if (toast()) { <div class="toast" role="status">✓ {{ toast() }}</div> }

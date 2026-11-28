@@ -41,6 +41,21 @@ public class HarvestRequestQueue {
     @Column("rejection_reason")
     private String rejectionReason;
 
+    // Référence étendue : attributs stables copiés depuis users / orchards (aucune jointure à la lecture).
+    @Column("farmer_name")
+    private String farmerName;
+
+    @Column("orchard_name")
+    private String orchardName;
+
+    @Column("olive_variety_name")
+    private String oliveVarietyName;
+
+    private Double latitude;
+
+    private Double longitude;
+
+
     public HarvestRequestQueueKey getKey() { return key; }
     public void setKey(HarvestRequestQueueKey key) { this.key = key; }
     public UUID getFarmerId() { return farmerId; }
@@ -69,4 +84,19 @@ public class HarvestRequestQueue {
     public void setTourStatus(TourStatus tourStatus) { this.tourStatus = tourStatus; }
     public String getRejectionReason() { return rejectionReason; }
     public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
+
+    public String getFarmerName() { return farmerName; }
+    public void setFarmerName(String farmerName) { this.farmerName = farmerName; }
+
+    public String getOrchardName() { return orchardName; }
+    public void setOrchardName(String orchardName) { this.orchardName = orchardName; }
+
+    public String getOliveVarietyName() { return oliveVarietyName; }
+    public void setOliveVarietyName(String oliveVarietyName) { this.oliveVarietyName = oliveVarietyName; }
+
+    public Double getLatitude() { return latitude; }
+    public void setLatitude(Double latitude) { this.latitude = latitude; }
+
+    public Double getLongitude() { return longitude; }
+    public void setLongitude(Double longitude) { this.longitude = longitude; }
 }

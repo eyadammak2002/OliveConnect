@@ -11,11 +11,15 @@ import oliveconnectBE.entities.HarvestRequestQueue;
 import oliveconnectBE.entities.HarvestRequestQueueKey;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 
+/** S'exécute après {@link CassandraModelMigration} (colonnes de référence étendue déjà ajoutées). */
 @Component
+@Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class HarvestRequestSchemaInitializer implements ApplicationRunner {
 
     private final CqlSession cqlSession;
@@ -41,11 +45,6 @@ public class HarvestRequestSchemaInitializer implements ApplicationRunner {
         addColumn("harvest_requests", "rejection_reason", "text");
         addColumn("harvest_requests", "urgency_reason", "text");
         addColumn("harvest_requests_queue", "urgency_reason", "text");
-        for (String table : new String[] {"tours", "tours_all", "tours_by_team_leader"}) {
-            addColumn(table, "tractor_id", "uuid");
-            addColumn(table, "benne_ids", "list<uuid>");
-            addColumn(table, "worker_ids", "list<uuid>");
-        }
         for (HarvestRequest request : harvestRequestRepository.findAll()) {
             lookupRepository.save(new HarvestRequestLookup(request.getKey().getId(), request.getKey().getFarmerId()));
             HarvestRequestQueue row = new HarvestRequestQueue();
@@ -64,6 +63,11 @@ public class HarvestRequestSchemaInitializer implements ApplicationRunner {
             row.setScheduledDate(request.getScheduledDate());
             row.setTourStatus(request.getTourStatus());
             row.setRejectionReason(request.getRejectionReason());
+            row.setFarmerName(request.getFarmerName());
+            row.setOrchardName(request.getOrchardName());
+            row.setOliveVarietyName(request.getOliveVarietyName());
+            row.setLatitude(request.getLatitude());
+            row.setLongitude(request.getLongitude());
             queueRepository.save(row);
         }
     }

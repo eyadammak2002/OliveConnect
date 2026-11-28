@@ -1,12 +1,15 @@
 package oliveconnectBE.service.impl;
 
 import oliveconnectBE.dao.FarmerRepository;
-import oliveconnectBE.dao.RegistrationRequestDetailsRepository;
+import oliveconnectBE.dao.OrchardRepository;
+import oliveconnectBE.dao.RegistrationRequestRepository;
 import oliveconnectBE.dao.UserRepository;
 import oliveconnectBE.dto.FarmerProfileRequest;
 import oliveconnectBE.dto.FarmerProfileResponse;
 import oliveconnectBE.entities.Farmer;
-import oliveconnectBE.entities.RegistrationRequestDetails;
+import oliveconnectBE.entities.Orchard;
+import oliveconnectBE.entities.RegistrationRequest;
+import oliveconnectBE.service.interfaces.HarvestRequestService;
 import oliveconnectBE.entities.User;
 import oliveconnectBE.entities.enums.Role;
 import oliveconnectBE.exception.ResourceNotFoundException;
@@ -22,15 +25,21 @@ import java.util.UUID;
 public class FarmerServiceImpl implements FarmerService {
 
     private final FarmerRepository farmerRepository;
-    private final RegistrationRequestDetailsRepository registrationDetailsRepository;
+    private final RegistrationRequestRepository registrationRequestRepository;
     private final UserRepository userRepository;
+    private final OrchardRepository orchardRepository;
+    private final HarvestRequestService harvestRequestService;
 
     public FarmerServiceImpl(FarmerRepository farmerRepository,
-                             RegistrationRequestDetailsRepository registrationDetailsRepository,
-                             UserRepository userRepository) {
+                             RegistrationRequestRepository registrationRequestRepository,
+                             UserRepository userRepository,
+                             OrchardRepository orchardRepository,
+                             HarvestRequestService harvestRequestService) {
         this.farmerRepository = farmerRepository;
-        this.registrationDetailsRepository = registrationDetailsRepository;
+        this.registrationRequestRepository = registrationRequestRepository;
         this.userRepository = userRepository;
+        this.orchardRepository = orchardRepository;
+        this.harvestRequestService = harvestRequestService;
     }
 
     @Override
@@ -79,9 +88,22 @@ public class FarmerServiceImpl implements FarmerService {
         farmer.setUpdatedAt(Instant.now());
         farmerRepository.save(farmer);
 
+        String previousName = user.getFullName();
         user.setFullName(farmer.getFirstName() + " " + farmer.getLastName());
         userRepository.save(user);
+        if (!user.getFullName().equals(previousName)) {
+            refreshExtendedReferences(farmerId, user.getFullName());
+        }
         return toResponse(user, farmer);
+    }
+
+    /** Le nom de l'agriculteur est dénormalisé (référence étendue) dans ses vergers et ses demandes. */
+    private void refreshExtendedReferences(UUID farmerId, String fullName) {
+        for (Orchard orchard : orchardRepository.findByFarmerId(farmerId)) {
+            orchard.setFarmerName(fullName);
+            orchardRepository.save(orchard);
+        }
+        harvestRequestService.refreshFarmerName(farmerId, fullName);
     }
 
     private User getFarmer(UUID id) {
@@ -101,12 +123,12 @@ public class FarmerServiceImpl implements FarmerService {
     private Farmer fromRegistrationDetails(User user) {
         Farmer farmer = new Farmer();
         farmer.setUserId(user.getId());
-        registrationDetailsRepository.findById(user.getEmail())
+        registrationRequestRepository.findById(user.getEmail())
                 .ifPresent(details -> copyDetails(details, farmer));
         return farmer;
     }
 
-    private void copyDetails(RegistrationRequestDetails details, Farmer farmer) {
+    private void copyDetails(RegistrationRequest details, Farmer farmer) {
         farmer.setFirstName(details.getFirstName());
         farmer.setLastName(details.getLastName());
         farmer.setPhone(details.getPhone());

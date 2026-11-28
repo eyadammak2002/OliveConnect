@@ -1,17 +1,15 @@
 package oliveconnectBE.service.impl;
 
-import oliveconnectBE.dao.EquipmentRepository;
 import oliveconnectBE.dto.EquipmentRequest;
 import oliveconnectBE.dto.EquipmentResponse;
 import oliveconnectBE.dto.EquipmentRestockRequest;
-import oliveconnectBE.entities.Equipment;
+import oliveconnectBE.entities.Resource;
 import oliveconnectBE.entities.enums.EquipmentType;
-import oliveconnectBE.exception.ResourceNotFoundException;
+import oliveconnectBE.entities.enums.ResourceCategory;
 import oliveconnectBE.mapper.EquipmentMapper;
 import oliveconnectBE.service.interfaces.EquipmentService;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -19,29 +17,28 @@ import java.util.UUID;
 @Service
 public class EquipmentServiceImpl implements EquipmentService {
 
-    private final EquipmentRepository equipmentRepository;
+    private static final String NOT_FOUND = "Équipement introuvable : ";
+
+    private final ResourceStore resources;
     private final EquipmentMapper mapper;
 
-    public EquipmentServiceImpl(EquipmentRepository equipmentRepository, EquipmentMapper mapper) {
-        this.equipmentRepository = equipmentRepository;
+    public EquipmentServiceImpl(ResourceStore resources, EquipmentMapper mapper) {
+        this.resources = resources;
         this.mapper = mapper;
     }
 
     @Override
     public EquipmentResponse create(EquipmentRequest request) {
-        Equipment equipment = mapper.toEntity(request);
-        equipment.setId(UUID.randomUUID());
-        equipment.setCreatedAt(Instant.now());
-        return mapper.toResponse(equipmentRepository.save(equipment));
+        return mapper.toResponse(resources.create(mapper.toEntity(request)));
     }
 
     @Override
     public List<EquipmentResponse> findAll(EquipmentType type, boolean lowStockOnly) {
-        // Table de référence de taille modeste : filtres en mémoire, sans ALLOW FILTERING.
-        return equipmentRepository.findAll().stream()
-                .filter(e -> type == null || e.getType() == type)
-                .filter(e -> !lowStockOnly || e.getQuantity() <= e.getLowStockThreshold())
-                .sorted(Comparator.comparing(Equipment::getReference, String.CASE_INSENSITIVE_ORDER))
+        // Une seule partition (category = EQUIPMENT) ; filtres secondaires en mémoire.
+        return resources.findAll(ResourceCategory.EQUIPMENT, null).stream()
+                .filter(e -> type == null || mapper.type(e) == type)
+                .filter(e -> !lowStockOnly || mapper.quantity(e) <= mapper.lowStockThreshold(e))
+                .sorted(Comparator.comparing(Resource::getNameOrMatricule, String.CASE_INSENSITIVE_ORDER))
                 .map(mapper::toResponse)
                 .toList();
     }
@@ -53,26 +50,24 @@ public class EquipmentServiceImpl implements EquipmentService {
 
     @Override
     public EquipmentResponse update(UUID id, EquipmentRequest request) {
-        Equipment equipment = getOrThrow(id);
+        Resource equipment = getOrThrow(id);
         mapper.apply(request, equipment);
-        return mapper.toResponse(equipmentRepository.save(equipment));
+        return mapper.toResponse(resources.save(equipment));
     }
 
     @Override
     public void delete(UUID id) {
-        equipmentRepository.delete(getOrThrow(id));
+        resources.delete(getOrThrow(id));
     }
 
     @Override
     public EquipmentResponse restock(UUID id, EquipmentRestockRequest request) {
-        Equipment equipment = getOrThrow(id);
-        equipment.setQuantity(equipment.getQuantity() + request.quantity());
-        equipment.setLastRestockedAt(Instant.now());
-        return mapper.toResponse(equipmentRepository.save(equipment));
+        Resource equipment = getOrThrow(id);
+        mapper.restock(equipment, request.quantity());
+        return mapper.toResponse(resources.save(equipment));
     }
 
-    private Equipment getOrThrow(UUID id) {
-        return equipmentRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Équipement introuvable : " + id));
+    private Resource getOrThrow(UUID id) {
+        return resources.getOrThrow(ResourceCategory.EQUIPMENT, id, NOT_FOUND);
     }
 }
