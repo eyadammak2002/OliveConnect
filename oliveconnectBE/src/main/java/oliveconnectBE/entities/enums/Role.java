@@ -6,5 +6,5 @@ public enum Role {
     COLLECTION_MANAGER,
     TEAM_LEADER,
     LOGISTICS_MANAGER,
-    MILL_MANAGER
+    MILL_MANAGER 
 }
