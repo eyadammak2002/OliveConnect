@@ -9,7 +9,6 @@ import oliveconnectBE.dto.ReceivableTourResponse;
 import oliveconnectBE.dto.ReceiptRequest;
 import oliveconnectBE.dto.ReceiptResponse;
 import oliveconnectBE.dto.TourResponse;
-import oliveconnectBE.entities.Benne;
 import oliveconnectBE.entities.Mill;
 import oliveconnectBE.entities.ReceiptByMillDay;
 import oliveconnectBE.entities.ReceiptByTour;
@@ -129,17 +128,7 @@ public class ReceiptServiceImpl implements ReceiptService {
         }
 
         List<ReceivableBenneResponse> bennes = new ArrayList<>();
-        for (UUID benneId : c.benneIds()) {
-            try {
-                Benne benne = cassandra.selectOneById(benneId, Benne.class);
-                if (benne != null && benne.getReference() != null) {
-                    bennes.add(new ReceivableBenneResponse(benneId, benne.getReference(), benne.getCapacity(),
-                            receivedReferences.contains(benne.getReference().trim().toLowerCase())));
-                }
-            } catch (RuntimeException ex) {
-                log.warn("Benne {} illisible : {}", benneId, ex.getMessage());
-            }
-        }
+        
         return new ReceivableTourResponse(c.tourId(), c.scheduledDate(), c.status(), c.teamLeaderName(),
                 c.harvestedQuantityKg(), c.resourcesSummary(), receivedWeight, bennes);
     }

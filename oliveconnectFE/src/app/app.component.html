@@ -1,8 +1,10 @@
 @if (isAuthPage()) {
   <router-outlet />
 } @else {
-  <div class="shell" [class.agriculture-shell]="!isAuthPage()">
-    <div class="backdrop" [class.show]="menuOpen()" (click)="menuOpen.set(false)"></div>
+  <div class="shell" [class.agriculture-shell]="!isAuthPage()" [class.light-shell]="isAdminPage()">
+    <button class="backdrop" type="button" aria-label="Fermer le menu"
+            [class.show]="menuOpen()" [disabled]="!menuOpen()"
+            (click)="menuOpen.set(false)"></button>
 
     <aside class="sidebar" [class.open]="menuOpen()">
       <!--eyaboussarsar -->
@@ -18,7 +20,7 @@
         </svg>
         <span class="brand-copy">
           <span class="brand-name">OliveConnect</span>
-          <span class="brand-tag">Récolte &amp; pressoirs</span>
+          <span class="brand-tag">{{ isAdminPage() ? 'Coopérative Oléicole' : 'Récolte & pressoirs' }}</span>
         </span>
       </a>
 
@@ -58,32 +60,49 @@
           </a>
         }
         @if (currentUser()?.role === 'ADMIN') {
-        <span class="nav-label">Administration</span>
+        <a routerLink="/dashboard/admin" routerLinkActive="active" (click)="menuOpen.set(false)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg>
+          <span>Tableau de bord</span>
+        </a>
         <a routerLink="/users" routerLinkActive="active" (click)="menuOpen.set(false)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.3a3.2 3.2 0 0 1 0 5.9M18 14.4c2 .8 3.5 2.8 3.5 5.6"/></svg>
-          <span>Utilisateurs</span>
-          <span class="nav-arrow" aria-hidden="true">›</span>
-        </a>
-        <a routerLink="/farmers" routerLinkActive="active" (click)="menuOpen.set(false)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.5-5.5 6-5.5s6 2.5 6 5.5M17 7v6M14 10h6"/></svg>
-          <span>Agriculteurs</span>
-          <span class="nav-arrow" aria-hidden="true">›</span>
+          <span>Gestion des comptes et des accès</span>
         </a>
         <a routerLink="/orchard-map" routerLinkActive="active" (click)="menuOpen.set(false)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.2"/></svg>
-          <span>Carte des oliveraies</span>
-          <span class="nav-arrow" aria-hidden="true">›</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-6"/><path d="M7 15a4 4 0 0 1-1-7.9A5 5 0 0 1 15.6 6 4 4 0 0 1 17 15Z"/></svg>
+          <span>Supervision des vergers</span>
+        </a>
+        <span class="nav-soon" title="Module bientôt disponible pour l’administrateur">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9"/><path d="M12 13c-3 0-5-2-5-5 3 0 5 2 5 5Zm0 0c3 0 5-2 5-5-3 0-5 2-5 5Z"/><path d="M12 9c-1.6-1-2.4-2.6-2-4.6 1.8.6 2.4 2.4 2 4.6Zm0 0c1.6-1 2.4-2.6 2-4.6-1.8.6-2.4 2.4-2 4.6Z"/></svg>
+          <span>Suivi des récoltes</span>
+        </span>
+        <span class="nav-soon" title="Module bientôt disponible pour l’administrateur">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>
+          <span>Supervision des collectes</span>
+        </span>
+        <a routerLink="/mill" routerLinkActive="active" (click)="menuOpen.set(false)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M4 21V10l5 3V10l5 3V5h3v16"/><path d="M8 17h1m4 0h1"/></svg>
+          <span>Suivi des pressoirs</span>
+        </a>
+        <span class="nav-soon" title="Module bientôt disponible">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M10 20V8M15 20v-9M20 20V4"/></svg>
+          <span>Statistiques et analyses</span>
+        </span>
+        <a routerLink="/notifications" routerLinkActive="active" (click)="menuOpen.set(false)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+          <span>Alertes et notifications</span>
+          @if (notificationState.unreadCount() > 0) {
+            <span class="nav-badge">{{ notificationState.unreadCount() > 99 ? '99+' : notificationState.unreadCount() }}</span>
+          }
         </a>
         <a routerLink="/olive-varieties" routerLinkActive="active" (click)="menuOpen.set(false)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V10"/><path d="M12 10c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5Z"/><path d="M12 14c0-3-2.2-5-5.5-5 0 3 2.2 5 5.5 5Z"/></svg>
-          <span>Variétés d’olivier</span>
-          <span class="nav-arrow" aria-hidden="true">›</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9 7 7m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+          <span>Paramètres système</span>
         </a>
-        <a routerLink="/dashboard/cooperative" routerLinkActive="active" (click)="menuOpen.set(false)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <span>Espace coopérative</span>
-          <span class="nav-arrow" aria-hidden="true">›</span>
-        </a>
+        <span class="nav-soon" title="Module bientôt disponible">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          <span>Journal d’activité</span>
+        </span>
         }
         @if (currentUser()?.role === 'COLLECTION_MANAGER'
           || currentUser()?.role === 'TEAM_LEADER'
@@ -162,7 +181,37 @@
       </nav>
 
       <div class="sidebar-bottom">
-        @if (isFarmerDashboard()) {
+        @if (isAdminPage()) {
+          <svg class="sidebar-branch" viewBox="0 0 260 150" aria-hidden="true">
+            <path class="branch-stem" d="M-6 146C60 124 120 94 254 16"/>
+            <g class="branch-leaves">
+              <path d="M30 130c-8-18 2-36 26-44-2 22-10 36-26 44Z"/><path d="M48 128c18-14 40-14 56 0-18 12-38 12-56 0Z"/>
+              <path d="M84 110c-6-22 8-36 32-40 0 22-10 34-32 40Z"/><path d="M104 102c18-10 40-8 54 6-18 8-38 6-54-6Z"/>
+              <path d="M140 86c-2-22 10-34 34-36-2 22-14 32-34 36Z"/><path d="M160 76c18-8 38-4 50 10-18 6-36 2-50-10Z"/>
+              <path d="M192 58c0-20 12-30 34-30-4 20-16 28-34 30Z"/><path d="M208 48c16-6 30-2 40 8-16 4-28 2-40-8Z"/>
+              <path d="M60 140c-14 6-30 4-40-4 14-6 28-4 40 4Z"/><path d="M120 120c-12 10-28 12-40 6 12-10 28-12 40-6Z"/>
+            </g>
+            <g class="branch-olives">
+              <ellipse cx="66" cy="138" rx="8" ry="10.5" transform="rotate(-20 66 138)"/><ellipse cx="84" cy="132" rx="7.5" ry="10" transform="rotate(-15 84 132)"/>
+              <ellipse cx="124" cy="116" rx="8" ry="10.5" transform="rotate(-25 124 116)"/><ellipse cx="140" cy="108" rx="7" ry="9.5" transform="rotate(-10 140 108)"/>
+              <ellipse cx="178" cy="90" rx="7" ry="9.5" transform="rotate(-25 178 90)"/><ellipse cx="102" cy="128" rx="6.5" ry="9" transform="rotate(-30 102 128)"/>
+            </g>
+          </svg>
+          <button class="sidebar-account" type="button" (click)="toggleProfileMenu()">
+            <span class="sidebar-account-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5Z"/></svg>
+            </span>
+            <span class="sidebar-account-copy">
+              <strong>{{ (currentUser()?.role ?? 'ADMIN') === 'ADMIN' ? 'Administrateur' : currentUser()?.fullName }}</strong>
+              <small>{{ currentUser()?.email }}</small>
+            </span>
+            <svg class="sidebar-account-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+          </button>
+          <button class="sidebar-logout" type="button" (click)="logout()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>
+            Se déconnecter
+          </button>
+        } @else if (isFarmerDashboard()) {
           <section class="assistant-card">
             <span class="assistant-icon" aria-hidden="true">✦</span>
             <strong>AI farm assistant</strong>
@@ -176,7 +225,9 @@
             <p>Du verger au pressoir,<br>chaque olive compte.</p>
           </div>
         }
-        <span class="sidebar-version">OLIVECONNECT <span>·</span> MODULE 01</span>
+        @if (!isAdminPage()) {
+          <span class="sidebar-version">OLIVECONNECT <span>·</span> MODULE 01</span>
+        }
       </div>
     </aside>
 
@@ -185,10 +236,16 @@
         <button class="burger" type="button" (click)="menuOpen.set(true)" aria-label="Ouvrir le menu">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
         </button>
+        @if (isAdminDashboard()) {
+          <div class="admin-greeting">
+            <strong>Bonjour, {{ (currentUser()?.role ?? 'ADMIN') === 'ADMIN' ? 'Administrateur' : currentUser()?.fullName }} <span aria-hidden="true">👋</span></strong>
+            <span>Voici un aperçu global de votre coopérative</span>
+          </div>
+        }
         <div class="topbar-context">
           <span class="crumb">Espace de gestion</span>
           <span class="topbar-subtitle">
-            {{ currentUser()?.role === 'FARMER' ? 'Gestion de mon exploitation' : 'Administration de l’équipe' }}
+            {{ currentUser()?.role === 'FARMER' ? 'Gestion de mon exploitation' : (isAdminPage() ? (isAdminDashboard() ? 'Aperçu global de la coopérative' : 'Gestion des comptes et des accès') : 'Administration de la coopérative') }}
           </span>
         </div>
         @if (isFarmerDashboard()) {
@@ -197,6 +254,13 @@
             <input type="search" placeholder="Search orchards, harvests..." aria-label="Search orchards and harvests">
           </label>
           <a class="dashboard-add" routerLink="/orchards" aria-label="Add orchard" title="Add orchard">+</a>
+        }
+        @if (isAdminPage()) {
+          <label class="header-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+            <input type="search" [placeholder]="isAdminDashboard() ? 'Rechercher un utilisateur, un verger...' : 'Rechercher un utilisateur, un verger, une récolte...'" aria-label="Rechercher"
+                   [value]="headerSearch.query()" (input)="headerSearch.query.set($any($event.target).value)">
+          </label>
         }
         <div class="notification-center">
           <button class="notification-trigger" type="button" (click)="toggleNotifications()"
@@ -225,17 +289,45 @@
             </section>
           }
         </div>
-        <div class="topbar-user">
-          <div class="user-copy">
-            <span class="user-name">{{ currentUser()?.fullName ?? 'Compte administrateur' }}</span>
-            <span class="user-role">{{ currentUser()?.role ?? 'ADMIN' }}</span>
+        @if (isAdminPage()) {
+          <div class="profile-menu">
+            <button class="topbar-user profile-trigger" type="button"
+                    (click)="toggleProfileMenu()"
+                    [attr.aria-expanded]="profileMenuOpen()" aria-haspopup="true">
+              <span class="avatar" aria-hidden="true">{{ userInitials() }}</span>
+              @if (!isAdminDashboard()) {
+                <span class="user-copy">
+                  <span class="user-name">{{ (currentUser()?.role ?? 'ADMIN') === 'ADMIN' ? 'Administrateur' : currentUser()?.fullName }}</span>
+                </span>
+              }
+              <svg class="profile-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            @if (profileMenuOpen()) {
+              <div class="profile-popover" role="menu">
+                <div class="profile-summary">
+                  <strong>{{ currentUser()?.fullName ?? 'Compte administrateur' }}</strong>
+                  <span>{{ currentUser()?.email }}</span>
+                </div>
+                <button class="profile-logout" type="button" role="menuitem" (click)="logout()">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+                  Se déconnecter
+                </button>
+              </div>
+            }
           </div>
-          <span class="avatar" aria-hidden="true">{{ userInitials() }}</span>
-          <button class="logout-button" type="button" (click)="logout()" aria-label="Se déconnecter" title="Se déconnecter">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
-            <span>Quitter</span>
-          </button>
-        </div>
+        } @else {
+          <div class="topbar-user">
+            <div class="user-copy">
+              <span class="user-name">{{ currentUser()?.fullName ?? 'Compte administrateur' }}</span>
+              <span class="user-role">{{ (currentUser()?.role ?? 'ADMIN') === 'ADMIN' ? 'Administrateur' : currentUser()?.role }}</span>
+            </div>
+            <span class="avatar" aria-hidden="true">{{ userInitials() }}</span>
+            <button class="logout-button" type="button" (click)="logout()" aria-label="Se déconnecter" title="Se déconnecter">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+              <span>Quitter</span>
+            </button>
+          </div>
+        }
       </header>
 
       <router-outlet />

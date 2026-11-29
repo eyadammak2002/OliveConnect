@@ -57,7 +57,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/harvest-requests/*/cancel").hasRole("FARMER")
                         .requestMatchers(HttpMethod.DELETE, "/api/harvest-requests/*").hasRole("FARMER")
                         .requestMatchers(HttpMethod.GET, "/api/harvest-requests", "/api/harvest-requests/approved")
-                        .hasRole("COLLECTION_MANAGER")
+                        .hasAnyRole("COLLECTION_MANAGER", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/harvest-requests/*/approve",
                             "/api/harvest-requests/*/reject").hasRole("COLLECTION_MANAGER")
                         .requestMatchers("/api/harvest-requests/**").denyAll()
@@ -69,7 +69,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/tours/calendar", "/api/tours/calendar-summary",
                             "/api/tours/planning-context").hasRole("COLLECTION_MANAGER")
                         .requestMatchers(HttpMethod.POST, "/api/tours/optimize-route").hasRole("COLLECTION_MANAGER")
-                        .requestMatchers(HttpMethod.GET, "/api/tours").hasAnyRole("COLLECTION_MANAGER", "LOGISTICS_MANAGER")
+                        .requestMatchers(HttpMethod.GET, "/api/tours").hasAnyRole("COLLECTION_MANAGER", "LOGISTICS_MANAGER", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/tours/*/start", "/api/tours/*/complete")
                         .hasRole("TEAM_LEADER")
                         .requestMatchers("/api/tours/**").denyAll()

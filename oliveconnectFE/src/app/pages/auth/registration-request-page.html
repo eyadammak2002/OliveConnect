@@ -1,149 +1,246 @@
-<main class="auth-page">
-  <section class="auth-story" aria-label="À propos d’OliveConnect">
-    <a class="auth-brand" routerLink="/login" aria-label="OliveConnect, accueil">
+<main class="auth-page registration-page">
+  <header class="registration-header">
+    <a class="auth-brand" routerLink="/" aria-label="OliveConnect, accueil">
       <svg class="auth-brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
         <circle cx="24" cy="24" r="23" stroke="currentColor" stroke-width="1.2"/>
         <path d="M14 33c8-1 15-8 20-19" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-        <ellipse cx="19" cy="27" rx="5" ry="2.4" transform="rotate(-35 19 27)" fill="#A3AD83"/>
-        <ellipse cx="25" cy="21" rx="5" ry="2.4" transform="rotate(-45 25 21)" fill="#A3AD83"/>
-        <ellipse cx="31" cy="16" rx="4.4" ry="2.1" transform="rotate(-55 31 16)" fill="#A3AD83"/>
+        <ellipse cx="19" cy="27" rx="5" ry="2.4" transform="rotate(-35 19 27)" fill="#B7EF54"/>
+        <ellipse cx="25" cy="21" rx="5" ry="2.4" transform="rotate(-45 25 21)" fill="#B7EF54"/>
+        <ellipse cx="31" cy="16" rx="4.4" ry="2.1" transform="rotate(-55 31 16)" fill="#B7EF54"/>
       </svg>
       <span class="auth-brand-copy">
         <span class="auth-brand-name">OliveConnect</span>
         <span class="auth-brand-tag">Récolte &amp; pressoirs</span>
       </span>
     </a>
-    <div class="story-content">
-      <span class="story-kicker">Rejoignez l’équipe</span>
-      <h2>La prochaine<br><em>saison se prépare.</em></h2>
-      <p>Faites une demande d’accès à OliveConnect. Un administrateur examinera votre demande avant toute activation.</p>
-    </div>
-    <div class="story-footer"><span class="story-dot"></span>Votre compte reste protégé jusqu’à son approbation.</div>
-  </section>
+    <a class="registration-login-link" routerLink="/login">Déjà adhérent ? <strong>Se connecter</strong></a>
+  </header>
 
-  <section class="auth-main">
-    <section class="auth-card registration-card" aria-labelledby="registration-title">
-      <p class="eyebrow">Adhésion agricole · Demande à vérifier</p>
-      <h1 id="registration-title">Demander à devenir agriculteur adhérent</h1>
-      <p class="intro">
-        Décrivez votre exploitation. Après vérification, l’administrateur pourra approuver votre demande et vous envoyer un lien d’activation par e-mail.
-      </p>
+  <div class="registration-layout">
+    <section class="auth-story" aria-label="À propos d’OliveConnect">
+      <div class="story-content">
+        <span class="story-kicker">Rejoignez OliveConnect</span>
+        <h1>Ensemble pour une<br><em>agriculture durable.</em></h1>
+        <p>Soumettez votre demande d’adhésion pour rejoindre notre coopérative et faire examiner votre dossier par un administrateur.</p>
 
-      @if (error()) {
-        <div class="alert" role="alert">{{ error() }}</div>
-      }
-      @if (success()) {
-        <div class="success" role="status">{{ success() }}</div>
-      }
-
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <h2 class="form-section-title">Informations personnelles</h2>
-        <div class="registration-fields">
-          <div class="field">
-            <label for="firstName">Prénom</label>
-            <input id="firstName" type="text" formControlName="firstName" autocomplete="given-name" />
-            @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
-              <small class="error">Saisissez votre prénom.</small>
-            }
-          </div>
-          <div class="field">
-            <label for="lastName">Nom</label>
-            <input id="lastName" type="text" formControlName="lastName" autocomplete="family-name" />
-            @if (form.controls.lastName.touched && form.controls.lastName.invalid) {
-              <small class="error">Saisissez votre nom.</small>
-            }
-          </div>
-          <div class="field">
-            <label for="phone">Téléphone</label>
-            <input id="phone" type="tel" formControlName="phone" autocomplete="tel" placeholder="+216 ..." />
-            @if (form.controls.phone.touched && form.controls.phone.invalid) {
-              <small class="error">Saisissez un numéro de téléphone valide.</small>
-            }
-          </div>
-          <div class="field">
-            <label for="email">Adresse e-mail</label>
-            <input id="email" type="email" formControlName="email" autocomplete="email"
-                   placeholder="nom@exemple.com" />
-            @if (form.controls.email.touched && form.controls.email.invalid) {
-              <small class="error">Saisissez une adresse e-mail valide.</small>
-            }
-          </div>
-        </div>
-
-        <h2 class="form-section-title">Exploitation agricole</h2>
-        <div class="field">
-          <label for="agriculturalStatus">Statut agricole</label>
-          <select id="agriculturalStatus" formControlName="agriculturalStatus">
-            <option value="OWNER">Propriétaire agricole</option>
-            <option value="OPERATOR">Exploitant agricole</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="farmName">Nom de l’exploitation</label>
-          <input id="farmName" type="text" formControlName="farmName" />
-          @if (form.controls.farmName.touched && form.controls.farmName.invalid) {
-            <small class="error">Le nom de l’exploitation est obligatoire.</small>
-          }
-        </div>
-        <div class="registration-fields">
-          <div class="field">
-            <label for="governorate">Gouvernorat</label>
-            <input id="governorate" type="text" formControlName="governorate" />
-          </div>
-          <div class="field">
-            <label for="delegation">Délégation</label>
-            <input id="delegation" type="text" formControlName="delegation" />
-          </div>
-        </div>
-        <div class="field">
-          <label for="farmAddress">Adresse de l’exploitation</label>
-          <input id="farmAddress" type="text" formControlName="farmAddress" autocomplete="street-address" />
-        </div>
-        <div class="registration-fields">
-          <div class="field">
-            <label for="totalAreaHectares">Superficie totale (hectares)</label>
-            <input id="totalAreaHectares" type="number" min="0.01" step="0.01" formControlName="totalAreaHectares" />
-            @if (form.controls.totalAreaHectares.touched && form.controls.totalAreaHectares.invalid) {
-              <small class="error">La superficie doit être supérieure à zéro.</small>
-            }
-          </div>
-          <div class="field">
-            <label for="orchardCount">Nombre de vergers</label>
-            <input id="orchardCount" type="number" min="1" step="1" formControlName="orchardCount" />
-            @if (form.controls.orchardCount.touched && form.controls.orchardCount.invalid) {
-              <small class="error">Saisissez au moins un verger.</small>
-            }
-          </div>
-          <div class="field">
-            <label for="oliveTreeCount">Nombre approximatif d’oliviers</label>
-            <input id="oliveTreeCount" type="number" min="1" step="1" formControlName="oliveTreeCount" />
-            @if (form.controls.oliveTreeCount.touched && form.controls.oliveTreeCount.invalid) {
-              <small class="error">Saisissez au moins un olivier.</small>
-            }
-          </div>
-        </div>
-        <div class="field">
-          <label for="oliveVarieties">Variétés d’oliviers cultivées</label>
-          <input id="oliveVarieties" type="text" formControlName="oliveVarieties"
-                 placeholder="Ex. Chemlali, Chetoui" />
-        </div>
-        <div class="field">
-          <label for="supportingDocumentInput">Document justificatif (PDF, JPG ou PNG, 5 Mo max.)</label>
-          <input #supportingDocumentInput id="supportingDocumentInput" type="file"
-                 accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                 (change)="setSupportingDocument($event)" />
-          @if (supportingDocument()) {
-            <small>{{ supportingDocument()?.name }}</small>
-          }
-        </div>
-
-        <button class="submit-button" type="submit" [disabled]="loading()">
-          {{ loading() ? 'Envoi en cours…' : 'Soumettre ma demande d’adhésion' }}
-        </button>
-      </form>
-
-      <p class="registration-link"><a routerLink="/login">← Retour à la connexion</a></p>
+        <ul class="registration-benefits" aria-label="Les atouts d’OliveConnect">
+          <li>
+            <span class="benefit-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 21v-8m0 0C6 13 3 9 3 4c6 0 9 4 9 9zm0-3c0-5 3-8 9-8 0 5-3 8-9 8z"/></svg>
+            </span>
+            <span>Une coopérative<br>engagée</span>
+          </li>
+          <li>
+            <span class="benefit-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="m3 11 4-4 4 2 3-3 7 5-7 7-4-3-3 3-4-4m6-5 4 4m-2-6 4 4"/></svg>
+            </span>
+            <span>Une agriculture<br>durable</span>
+          </li>
+          <li>
+            <span class="benefit-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18m0-18a15 15 0 0 0 0 18"/></svg>
+            </span>
+            <span>Un réseau<br>solidaire</span>
+          </li>
+        </ul>
+      </div>
+      <div class="story-footer"><span class="story-dot"></span>Votre compte reste protégé jusqu’à son approbation.</div>
     </section>
-    <p class="auth-footer">Vos informations sont utilisées uniquement pour traiter votre demande.</p>
-  </section>
+
+    <section class="auth-main">
+      <section class="auth-card registration-card" aria-labelledby="registration-title">
+        <div class="registration-card-heading">
+          <span class="registration-heading-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8m11-2v8m-4-4h8"/></svg>
+          </span>
+          <div>
+            <p class="eyebrow">Adhésion agricole · Demande à vérifier</p>
+            <h2 id="registration-title">Demander à devenir agriculteur adhérent</h2>
+            <p class="intro">Remplissez le formulaire pour soumettre votre demande d’adhésion. Votre dossier sera examiné par un administrateur.</p>
+          </div>
+        </div>
+
+        @if (error()) {
+          <div class="alert" role="alert">{{ error() }}</div>
+        }
+        @if (success()) {
+          <div class="success" role="status" aria-live="polite">{{ success() }}</div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="loading()">
+          <section class="registration-form-section" aria-labelledby="personal-section-title">
+            <h3 class="form-section-title" id="personal-section-title">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>
+              Informations personnelles
+            </h3>
+            <div class="registration-fields">
+              <div class="field">
+                <label for="firstName"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>Prénom <span aria-hidden="true">*</span></label>
+                <input id="firstName" type="text" formControlName="firstName" autocomplete="given-name"
+                       placeholder="Votre prénom" required
+                       [attr.aria-invalid]="form.controls.firstName.touched && form.controls.firstName.invalid" />
+                @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
+                  <small class="error">Saisissez votre prénom (80 caractères maximum).</small>
+                }
+              </div>
+              <div class="field">
+                <label for="lastName"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>Nom <span aria-hidden="true">*</span></label>
+                <input id="lastName" type="text" formControlName="lastName" autocomplete="family-name"
+                       placeholder="Votre nom" required
+                       [attr.aria-invalid]="form.controls.lastName.touched && form.controls.lastName.invalid" />
+                @if (form.controls.lastName.touched && form.controls.lastName.invalid) {
+                  <small class="error">Saisissez votre nom (80 caractères maximum).</small>
+                }
+              </div>
+              <div class="field">
+                <label for="phone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 2.8a2 2 0 0 1-.6 1.7L7.7 9.5a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.7-.6l2.8.5a2 2 0 0 1 1.5 2.8z"/></svg>Téléphone <span aria-hidden="true">*</span></label>
+                <input id="phone" type="tel" formControlName="phone" autocomplete="tel"
+                       placeholder="+216 XX XXX XXX" required
+                       [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid" />
+                @if (form.controls.phone.touched && form.controls.phone.invalid) {
+                  <small class="error">Saisissez un numéro de téléphone valide.</small>
+                }
+              </div>
+              <div class="field">
+                <label for="email"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Adresse e-mail <span aria-hidden="true">*</span></label>
+                <input id="email" type="email" formControlName="email" autocomplete="email"
+                       placeholder="votre@email.com" required
+                       [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" />
+                @if (form.controls.email.touched && form.controls.email.invalid) {
+                  <small class="error">Saisissez une adresse e-mail valide.</small>
+                }
+              </div>
+            </div>
+          </section>
+
+          <section class="registration-form-section" aria-labelledby="farm-section-title">
+            <h3 class="form-section-title" id="farm-section-title">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18l-1.5-6H5zM5 11l2-6h10l2 6M7 17v3m10-3v3M2 20h20"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/></svg>
+              Exploitation agricole
+            </h3>
+            <div class="registration-fields">
+              <div class="field">
+                <label for="agriculturalStatus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18l-1.5-6H5zM5 11l2-6h10l2 6M7 17v3m10-3v3M2 20h20"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/></svg>Statut agricole <span aria-hidden="true">*</span></label>
+                <select id="agriculturalStatus" formControlName="agriculturalStatus" required>
+                  <option value="OWNER">Propriétaire agricole</option>
+                  <option value="OPERATOR">Exploitant agricole</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="farmName"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg>Nom de l’exploitation <span aria-hidden="true">*</span></label>
+                <input id="farmName" type="text" formControlName="farmName" autocomplete="organization"
+                       placeholder="Nom de votre exploitation" required
+                       [attr.aria-invalid]="form.controls.farmName.touched && form.controls.farmName.invalid" />
+                @if (form.controls.farmName.touched && form.controls.farmName.invalid) {
+                  <small class="error">Le nom de l’exploitation est obligatoire (150 caractères maximum).</small>
+                }
+              </div>
+              <div class="field">
+                <label for="governorate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>Gouvernorat <span aria-hidden="true">*</span></label>
+                <input id="governorate" type="text" formControlName="governorate"
+                       placeholder="Votre gouvernorat" required
+                       [attr.aria-invalid]="form.controls.governorate.touched && form.controls.governorate.invalid" />
+                @if (form.controls.governorate.touched && form.controls.governorate.invalid) {
+                  <small class="error">Saisissez votre gouvernorat.</small>
+                }
+              </div>
+              <div class="field">
+                <label for="delegation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>Délégation <span aria-hidden="true">*</span></label>
+                <input id="delegation" type="text" formControlName="delegation"
+                       placeholder="Votre délégation" required
+                       [attr.aria-invalid]="form.controls.delegation.touched && form.controls.delegation.invalid" />
+                @if (form.controls.delegation.touched && form.controls.delegation.invalid) {
+                  <small class="error">Saisissez votre délégation.</small>
+                }
+              </div>
+              <div class="field field-wide">
+                <label for="farmAddress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>Adresse de l’exploitation <span aria-hidden="true">*</span></label>
+                <input id="farmAddress" type="text" formControlName="farmAddress" autocomplete="street-address"
+                       placeholder="Adresse de l’exploitation" required
+                       [attr.aria-invalid]="form.controls.farmAddress.touched && form.controls.farmAddress.invalid" />
+                @if (form.controls.farmAddress.touched && form.controls.farmAddress.invalid) {
+                  <small class="error">Saisissez l’adresse de l’exploitation.</small>
+                }
+              </div>
+              <div class="field">
+                <label for="totalAreaHectares"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V8l7-4 7 4v12M8 11h2m4 0h2m-8 4h2m4 0h2"/></svg>Superficie totale (hectares) <span aria-hidden="true">*</span></label>
+                <input id="totalAreaHectares" type="number" min="0.01" step="0.01"
+                       formControlName="totalAreaHectares" placeholder="0,00" required
+                       [attr.aria-invalid]="form.controls.totalAreaHectares.touched && form.controls.totalAreaHectares.invalid" />
+                @if (form.controls.totalAreaHectares.touched && form.controls.totalAreaHectares.invalid) {
+                  <small class="error">La superficie doit être supérieure à zéro.</small>
+                }
+              </div>
+              <div class="field">
+                <label for="orchardCount"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-8m0 0c-5 0-8-3-8-8 5 0 8 3 8 8zm0-3c0-5 3-8 8-8 0 5-3 8-8 8z"/></svg>Nombre de vergers <span aria-hidden="true">*</span></label>
+                <input id="orchardCount" type="number" min="1" step="1"
+                       formControlName="orchardCount" placeholder="1" required
+                       [attr.aria-invalid]="form.controls.orchardCount.touched && form.controls.orchardCount.invalid" />
+                @if (form.controls.orchardCount.touched && form.controls.orchardCount.invalid) {
+                  <small class="error">Saisissez au moins un verger.</small>
+                }
+              </div>
+              <div class="field">
+                <label for="oliveTreeCount"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-8m0 0c-5 0-8-3-8-8 5 0 8 3 8 8zm0-3c0-5 3-8 8-8 0 5-3 8-8 8z"/></svg>Nombre approximatif d’oliviers <span aria-hidden="true">*</span></label>
+                <input id="oliveTreeCount" type="number" min="1" step="1"
+                       formControlName="oliveTreeCount" placeholder="1" required
+                       [attr.aria-invalid]="form.controls.oliveTreeCount.touched && form.controls.oliveTreeCount.invalid" />
+                @if (form.controls.oliveTreeCount.touched && form.controls.oliveTreeCount.invalid) {
+                  <small class="error">Saisissez au moins un olivier.</small>
+                }
+              </div>
+              <div class="field">
+                <label for="oliveVarieties"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>Variétés d’oliviers cultivées <span aria-hidden="true">*</span></label>
+                <input id="oliveVarieties" type="text" formControlName="oliveVarieties"
+                       placeholder="Ex. Chemlali, Chetoui…" required
+                       [attr.aria-invalid]="form.controls.oliveVarieties.touched && form.controls.oliveVarieties.invalid" />
+                @if (form.controls.oliveVarieties.touched && form.controls.oliveVarieties.invalid) {
+                  <small class="error">Indiquez les variétés cultivées (500 caractères maximum).</small>
+                }
+              </div>
+            </div>
+          </section>
+
+          <div class="field document-field">
+            <label for="supportingDocumentInput">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 11.5-8.5 8.5a5 5 0 0 1-7.1-7.1l9.2-9.2a3.5 3.5 0 0 1 5 5l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+              Document justificatif <span>(PDF, JPG ou PNG · 5 Mo max.)</span>
+            </label>
+            <div class="file-drop-zone"
+                 [class.drag-active]="documentDragActive()"
+                 (dragover)="onDocumentDragOver($event)"
+                 (dragleave)="onDocumentDragLeave($event)"
+                 (drop)="onDocumentDrop($event)">
+              <span class="drop-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M20 16.5v2A2.5 2.5 0 0 1 17.5 21h-11A2.5 2.5 0 0 1 4 18.5v-2"/></svg>
+              </span>
+              <span class="drop-copy">
+                <strong>{{ supportingDocument()?.name || 'Glissez votre fichier ici ou cliquez pour choisir' }}</strong>
+                <small id="document-hint">PDF, JPG ou PNG · Taille maximale : 5 Mo</small>
+              </span>
+              <input #supportingDocumentInput id="supportingDocumentInput" class="file-drop-input" type="file"
+                     accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                     aria-label="Choisir le document justificatif"
+                     aria-describedby="document-hint"
+                     (change)="setSupportingDocument($event)" />
+            </div>
+          </div>
+
+          <button class="submit-button" type="submit" [disabled]="loading()">
+            @if (loading()) {
+              <span class="submit-spinner" aria-hidden="true"></span>
+              Envoi en cours…
+            } @else {
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg>
+              Soumettre ma demande d’adhésion
+              <svg class="submit-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+            }
+          </button>
+        </form>
+
+        <p class="registration-link"><a routerLink="/login">← Retour à la connexion</a></p>
+      </section>
+      <p class="auth-footer">Vos informations sont utilisées uniquement pour traiter votre demande.</p>
+    </section>
+  </div>
 </main>

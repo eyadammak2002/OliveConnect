@@ -9,7 +9,7 @@ import { AuthService } from '../../services/auth.service';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './registration-request-page.html',
-  styleUrl: './auth-pages.css',
+  styleUrl: './registration-request-page.css',
 })
 export class RegistrationRequestPage {
   private readonly fb = inject(FormBuilder);
@@ -19,6 +19,7 @@ export class RegistrationRequestPage {
   readonly success = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly supportingDocument = signal<File | null>(null);
+  readonly documentDragActive = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     firstName: ['', [Validators.required, Validators.maxLength(80)]],
@@ -40,7 +41,37 @@ export class RegistrationRequestPage {
 
   setSupportingDocument(event: Event): void {
     const input = event.target as HTMLInputElement;
-    this.supportingDocument.set(input.files?.[0] ?? null);
+    this.selectSupportingDocument(input.files?.[0] ?? null);
+  }
+
+  onDocumentDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.documentDragActive.set(true);
+  }
+
+  onDocumentDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    this.documentDragActive.set(false);
+  }
+
+  onDocumentDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.documentDragActive.set(false);
+    const file = event.dataTransfer?.files[0];
+    if (file) this.selectSupportingDocument(file);
+  }
+
+  private selectSupportingDocument(file: File | null): void {
+    if (file && !/\.(pdf|jpe?g|png)$/i.test(file.name)) {
+      this.supportingDocument.set(null);
+      this.error.set('Le justificatif doit être au format PDF, JPG ou PNG.');
+      if (this.supportingDocumentInput) {
+        this.supportingDocumentInput.nativeElement.value = '';
+      }
+      return;
+    }
+    this.supportingDocument.set(file);
+    this.error.set(null);
   }
 
   submit(): void {
