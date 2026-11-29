@@ -3,6 +3,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { AuthService } from './auth.service';
 import { Role } from '../models/user.model';
+import { roleHomeRoute } from './role-home-route';
 
 export const authGuard: CanActivateFn = (route) => {
   const authService = inject(AuthService);
@@ -17,22 +18,7 @@ export const authGuard: CanActivateFn = (route) => {
       if (!allowedRoles || allowedRoles.includes(user.role)) {
         return true;
       }
-      if (user.role === 'LOGISTICS_MANAGER') {
-        return router.createUrlTree(['/resources/workers']);
-      }
-      if (user.role === 'FARMER') {
-        return router.createUrlTree(['/dashboard/farmer']);
-      }
-      if (user.role === 'ADMIN') {
-        return router.createUrlTree(['/users']);
-      }
-      if (user.role === 'TEAM_LEADER') {
-        return router.createUrlTree(['/team-leader/overview']);
-      }
-      if (['COLLECTION_MANAGER', 'MILL_MANAGER'].includes(user.role)) {
-        return router.createUrlTree(['/orchard-map']);
-      }
-      return router.createUrlTree(['/login']);
+      return router.createUrlTree([roleHomeRoute(user.role)]);
     }),
     catchError(() => of(router.createUrlTree(['/login']))),
   );

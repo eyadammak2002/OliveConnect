@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { UsersPage } from './pages/users/users-page';
-import { LoginPage } from './pages/auth/login-page';
 import { AcceptInvitationPage } from './pages/auth/accept-invitation-page';
 import { RegistrationRequestPage } from './pages/auth/registration-request-page';
 import { OrchardsPage } from './pages/orchards/orchards-page';
@@ -12,13 +11,15 @@ import { PublicHomePage } from './pages/public/public-home-page';
 import { HarvestRequestsPage } from './pages/harvest-requests/harvest-requests-page';
 import { FarmersPage } from './pages/farmers/farmers-page';
 import { ToursPage } from './pages/harvest-requests/tours-page';
+import { AdminDashboardPage } from './pages/admin-dashboard/admin-dashboard-page';
 
 export const routes: Routes = [
   { path: '', component: PublicHomePage },
-  { path: 'login', component: LoginPage },
+  { path: 'login', loadComponent: () => import('./pages/auth/login-page').then((module) => module.LoginPage) },
   { path: 'accept-invitation', component: AcceptInvitationPage },
   { path: 'registration-request', component: RegistrationRequestPage },
   { path: 'dashboard/farmer', component: FarmerDashboardPage, canActivate: [authGuard], data: { roles: ['FARMER'] } },
+  { path: 'dashboard/admin', component: AdminDashboardPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
   {
     path: 'weather',
     loadComponent: () => import('./pages/weather/weather-page')
