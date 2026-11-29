@@ -1,7 +1,7 @@
 @if (isAuthPage()) {
   <router-outlet />
 } @else {
-  <div class="shell" [class.agriculture-shell]="!isAuthPage()" [class.light-shell]="isAdminPage()">
+  <div class="shell" [class.agriculture-shell]="!isAuthPage()" [class.light-shell]="isAdminPage()" [class.map-shell]="isOrchardMapPage()">
     <button class="backdrop" type="button" aria-label="Fermer le menu"
             [class.show]="menuOpen()" [disabled]="!menuOpen()"
             (click)="menuOpen.set(false)"></button>
@@ -51,11 +51,6 @@
           <a routerLink="/harvest-requests" routerLinkActive="active" (click)="menuOpen.set(false)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12"/><path d="M8 20v-7h8v7M9 9h6"/></svg>
             <span>Harvest requests</span>
-            <span class="nav-arrow" aria-hidden="true">›</span>
-          </a>
-          <a routerLink="/dashboard/cooperative" routerLinkActive="active" (click)="menuOpen.set(false)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <span>Cooperative</span>
             <span class="nav-arrow" aria-hidden="true">›</span>
           </a>
         }
@@ -114,6 +109,12 @@
             <span class="nav-arrow" aria-hidden="true">›</span>
           </a>
           @if (currentUser()?.role === 'COLLECTION_MANAGER') {
+            <a routerLink="/dashboard/collection" routerLinkActive="active" (click)="menuOpen.set(false)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3zM13 21h8v-8h-8zM3 21h8v-6H3zM13 3v8h8V3z"/></svg>
+              <span>Tableau de bord</span><span class="nav-arrow" aria-hidden="true">›</span>
+            </a>
+          }
+          @if (currentUser()?.role === 'COLLECTION_MANAGER') {
             <a routerLink="/harvest-requests" routerLinkActive="active" (click)="menuOpen.set(false)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12"/><path d="M8 20v-7h8v7M9 9h6"/></svg>
               <span>Demandes de récolte</span><span class="nav-arrow" aria-hidden="true">›</span>
@@ -124,6 +125,12 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M6 4v4m12-4v4M5 10h14v10H5z"/><path d="m8 15 2 2 5-5"/></svg>
               <span>Tournées de récolte</span><span class="nav-arrow" aria-hidden="true">›</span>
             </a>}
+            @if (currentUser()?.role === 'MILL_MANAGER') {
+              <a routerLink="/pressoirs" routerLinkActive="active" (click)="menuOpen.set(false)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10l7-6 7 6v11M9 21v-6h6v6"/></svg>
+                <span>Liste des pressoirs</span><span class="nav-arrow" aria-hidden="true">›</span>
+              </a>
+            }
             @if (['ADMIN', 'MILL_MANAGER', 'COLLECTION_MANAGER'].includes(currentUser()?.role ?? '')) {
   <a routerLink="/mill" routerLinkActive="active" (click)="menuOpen.set(false)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 5v7l4 2"/></svg>
@@ -197,6 +204,12 @@
               <ellipse cx="178" cy="90" rx="7" ry="9.5" transform="rotate(-25 178 90)"/><ellipse cx="102" cy="128" rx="6.5" ry="9" transform="rotate(-30 102 128)"/>
             </g>
           </svg>
+          @if (isOrchardMapPage()) {
+            <div class="sidebar-quote">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C9 4 4 9.5 4 16c0 1.4.3 2.7.8 4C7 12 12 9 15 8 11 11 8 14.5 6.5 20.3c1.1.4 2.3.7 3.5.7C16.5 21 20 15 20 4Z"/></svg>
+              <p>Ensemble pour une<br>agriculture durable</p>
+            </div>
+          } @else {
           <button class="sidebar-account" type="button" (click)="toggleProfileMenu()">
             <span class="sidebar-account-avatar" aria-hidden="true">
               <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5Z"/></svg>
@@ -211,6 +224,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>
             Se déconnecter
           </button>
+          }
         } @else if (isFarmerDashboard()) {
           <section class="assistant-card">
             <span class="assistant-icon" aria-hidden="true">✦</span>
@@ -236,9 +250,9 @@
         <button class="burger" type="button" (click)="menuOpen.set(true)" aria-label="Ouvrir le menu">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
         </button>
-        @if (isAdminDashboard()) {
+        @if (isAdminDashboard() && !isOrchardMapPage()) {
           <div class="admin-greeting">
-            <strong>Bonjour, {{ (currentUser()?.role ?? 'ADMIN') === 'ADMIN' ? 'Administrateur' : currentUser()?.fullName }} <span aria-hidden="true">👋</span></strong>
+            <strong>Bonjour, {{ (currentUser()?.role ?? 'ADMIN') === 'ADMIN' ? 'Administrateur' : currentUser()?.fullName }} </strong>
             <span>Voici un aperçu global de votre coopérative</span>
           </div>
         }
@@ -248,14 +262,14 @@
             {{ currentUser()?.role === 'FARMER' ? 'Gestion de mon exploitation' : (isAdminPage() ? (isAdminDashboard() ? 'Aperçu global de la coopérative' : 'Gestion des comptes et des accès') : 'Administration de la coopérative') }}
           </span>
         </div>
-        @if (isFarmerDashboard()) {
+        @if (isFarmerDashboard() && !isOrchardMapPage()) {
           <label class="dashboard-search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
             <input type="search" placeholder="Search orchards, harvests..." aria-label="Search orchards and harvests">
           </label>
           <a class="dashboard-add" routerLink="/orchards" aria-label="Add orchard" title="Add orchard">+</a>
         }
-        @if (isAdminPage()) {
+        @if (isAdminPage() && !isOrchardMapPage()) {
           <label class="header-search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
             <input type="search" [placeholder]="isAdminDashboard() ? 'Rechercher un utilisateur, un verger...' : 'Rechercher un utilisateur, un verger, une récolte...'" aria-label="Rechercher"
@@ -295,9 +309,12 @@
                     (click)="toggleProfileMenu()"
                     [attr.aria-expanded]="profileMenuOpen()" aria-haspopup="true">
               <span class="avatar" aria-hidden="true">{{ userInitials() }}</span>
-              @if (!isAdminDashboard()) {
+              @if (!isAdminDashboard() || isOrchardMapPage()) {
                 <span class="user-copy">
                   <span class="user-name">{{ (currentUser()?.role ?? 'ADMIN') === 'ADMIN' ? 'Administrateur' : currentUser()?.fullName }}</span>
+                  @if (isOrchardMapPage()) {
+                    <span class="user-role">{{ (currentUser()?.role ?? 'ADMIN') === 'ADMIN' ? 'Administrateur' : currentUser()?.role }}</span>
+                  }
                 </span>
               }
               <svg class="profile-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
@@ -315,6 +332,11 @@
               </div>
             }
           </div>
+          @if (isOrchardMapPage()) {
+            <button class="header-logout" type="button" (click)="logout()" aria-label="Se déconnecter" title="Se déconnecter">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>
+            </button>
+          }
         } @else {
           <div class="topbar-user">
             <div class="user-copy">

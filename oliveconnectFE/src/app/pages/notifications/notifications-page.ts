@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { NotificationsService } from '../../services/notifications.service';
 
 @Component({
@@ -12,8 +12,17 @@ export class NotificationsPage {
   readonly notifications = inject(NotificationsService);
   readonly loading = signal(true);
   readonly error = signal('');
+  readonly markingRead = signal(false);
+  readonly unread = computed(() => this.notifications.items().filter((item) => !item.isRead).length);
 
   constructor() {
+    this.refresh();
+  }
+
+  /** Recharge l'historique depuis l'API (bouton « Actualiser »). */
+  refresh(): void {
+    this.loading.set(true);
+    this.error.set('');
     this.notifications.loadHistory().subscribe({
       next: () => this.loading.set(false),
       error: () => {
@@ -21,6 +30,24 @@ export class NotificationsPage {
         this.loading.set(false);
       },
     });
+  }
+
+  /** Utilise l'endpoint existant « tout marquer comme lu ». */
+  markAllRead(): void {
+    this.markingRead.set(true);
+    this.notifications.markAllRead().subscribe({
+      next: () => this.markingRead.set(false),
+      error: () => {
+        this.error.set('Impossible de marquer les notifications comme lues.');
+        this.markingRead.set(false);
+      },
+    });
+  }
+
+  /** Catégorie visuelle du badge, déduite du type renvoyé par l'API. */
+  typeCategory(type: string): string {
+    if (type.startsWith('HARVEST_REQUEST')) return type.endsWith('CANCELLED') ? 'cancelled' : 'harvest';
+    return 'default';
   }
 
   typeLabel(type: string): string {

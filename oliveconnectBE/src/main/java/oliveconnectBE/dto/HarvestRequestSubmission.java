@@ -13,6 +13,8 @@ public record HarvestRequestSubmission(
         @NotNull UUID orchardId,
         @NotNull HarvestRequestType requestType,
         LocalDate preferredDate,
+        /** Heure de début du créneau (8 à 16), obligatoire pour une récolte planifiée. */
+        @Min(8) @Max(16) Integer preferredHour,
         @NotNull @Min(1) @Max(1000000) Integer estimatedQuantityKg,
         @Size(max = 1000) String notes,
         @Size(max = 1000) String urgencyReason) {

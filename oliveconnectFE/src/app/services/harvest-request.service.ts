@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { HarvestRequest, HarvestRequestSubmission } from '../models/harvest-request.model';
+import { HarvestRequest, HarvestRequestSubmission, DayAvailability, DaySlot } from '../models/harvest-request.model';
 
 @Injectable({ providedIn: 'root' })
 export class HarvestRequestService {
@@ -17,6 +17,16 @@ export class HarvestRequestService {
     if (status) params['status'] = status;
     if (type) params['type'] = type;
     return this.http.get<HarvestRequest[]>(this.apiUrl, { params });
+  }
+
+  /** Créneaux libres (08:00-17:00) par jour du mois, format YYYY-MM. */
+  availability(month: string): Observable<DayAvailability[]> {
+    return this.http.get<DayAvailability[]>(`${this.apiUrl}/availability`, { params: { month } });
+  }
+
+  /** Emploi du temps d'une journée, format YYYY-MM-DD. */
+  daySchedule(date: string): Observable<DaySlot[]> {
+    return this.http.get<DaySlot[]>(`${this.apiUrl}/day-schedule`, { params: { date } });
   }
 
   findApproved(): Observable<HarvestRequest[]> {

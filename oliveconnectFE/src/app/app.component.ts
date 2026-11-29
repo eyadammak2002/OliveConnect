@@ -27,6 +27,8 @@ export class AppComponent {
   readonly isFarmerDashboard = signal(this.router.url.split(/[?#]/, 1)[0] === '/dashboard/farmer');
   readonly isAdminDashboard = signal(this.router.url.split(/[?#]/, 1)[0] === '/dashboard/admin');
   readonly isUsersPage = signal(this.router.url.split(/[?#]/, 1)[0] === '/users');
+  /** Pages au header « profil à gauche, notifications et déconnexion à droite » (carte, pressoirs). */
+  readonly isOrchardMapPage = signal(this.isProfileHeaderRoute(this.router.url));
   readonly isAdminPage = signal(this.isAdminPageRoute(this.router.url));
   readonly headerSearch = inject(HeaderSearchService);
   readonly currentUser = this.authService.currentUser;
@@ -44,6 +46,7 @@ export class AppComponent {
       this.isFarmerDashboard.set(urlAfterRedirects.split(/[?#]/, 1)[0] === '/dashboard/farmer');
       this.isAdminDashboard.set(urlAfterRedirects.split(/[?#]/, 1)[0] === '/dashboard/admin');
       this.isUsersPage.set(urlAfterRedirects.split(/[?#]/, 1)[0] === '/users');
+      this.isOrchardMapPage.set(this.isProfileHeaderRoute(urlAfterRedirects));
       this.isAdminPage.set(this.isAdminPageRoute(urlAfterRedirects));
       this.headerSearch.query.set('');
       this.menuOpen.set(false);
@@ -91,6 +94,20 @@ export class AppComponent {
 
   private isAdminPageRoute(url: string): boolean {
     const path = url.split(/[?#]/, 1)[0];
-    return path === '/dashboard/admin' || path === '/users';
+    return path === '/dashboard/admin' || path === '/users' || this.isProfileHeaderRoute(url);
+  }
+
+  private isProfileHeaderRoute(url: string): boolean {
+    const path = url.split(/[?#]/, 1)[0];
+    if (['/dashboard/admin', '/users', '/orchard-map', '/mill', '/pressoirs', '/olive-varieties', '/notifications'].includes(path)) return true;
+    // Ressources (admin et responsable logistique) et profils agriculteurs : même coque claire.
+    if (path.startsWith('/resources') || path === '/farmers') return true;
+    // Responsable de collecte et responsable logistique : même coque claire sur leurs pages de travail.
+    const role = this.authService.currentUser()?.role;
+    if (role === 'COLLECTION_MANAGER') return ['/dashboard/collection', '/harvest-requests', '/tours'].includes(path);
+    if (role === 'LOGISTICS_MANAGER') return path === '/tours';
+    // L'agriculteur utilise la coque claire sur toutes ses pages.
+    if (role === 'FARMER') return true;
+    return false;
   }
 }

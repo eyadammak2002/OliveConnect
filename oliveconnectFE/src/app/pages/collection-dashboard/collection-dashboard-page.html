@@ -1,0 +1,87 @@
+<section class="cm-page">
+  <header class="oc-banner">
+    <div class="oc-banner-copy">
+      <span class="oc-banner-pill"><span></span> Responsable de collecte</span>
+      <h1>Tableau de bord</h1>
+      <p>Suivi en temps réel de toutes les tournées et de toutes les demandes de récolte.</p>
+    </div>
+  </header>
+
+  @if (error()) { <div class="cm-alert" role="alert">{{ error() }} <button type="button" (click)="load()">Réessayer</button></div> }
+
+  <section class="cm-kpis" aria-label="Indicateurs">
+    <article class="cm-kpi"><span>Demandes en attente</span><strong>{{ kpis().pending }}</strong><small>dont {{ kpis().urgent }} urgente(s)</small></article>
+    <article class="cm-kpi"><span>Tournées planifiées</span><strong>{{ kpis().planned }}</strong><small>à venir</small></article>
+    <article class="cm-kpi"><span>Tournées en cours</span><strong>{{ kpis().running }}</strong><small>sur le terrain</small></article>
+    <article class="cm-kpi"><span>Tournées terminées</span><strong>{{ kpis().completed }}</strong><small>livrées au pressoir</small></article>
+  </section>
+
+  <article class="cm-card">
+    <header class="cm-card-head">
+      <div class="cm-tabs" role="tablist">
+        <button type="button" role="tab" [class.on]="tab() === 'tours'" [attr.aria-selected]="tab() === 'tours'" (click)="tab.set('tours')">Suivi des tournées ({{ tours().length }})</button>
+        <button type="button" role="tab" [class.on]="tab() === 'requests'" [attr.aria-selected]="tab() === 'requests'" (click)="tab.set('requests')">Suivi des demandes ({{ requests().length }})</button>
+      </div>
+      <span class="cm-updated">@if (lastUpdate()) { Mis à jour à {{ lastUpdate() | date:'HH:mm:ss' }} } <button type="button" (click)="load()" aria-label="Actualiser">↻</button></span>
+    </header>
+
+    @if (tab() === 'tours') {
+      <div class="cm-filters" role="group" aria-label="Filtrer par statut">
+        <button type="button" [class.on]="tourFilter() === ''" (click)="tourFilter.set('')">Toutes ({{ countTours('') }})</button>
+        @for (s of tourStatuses; track s) {
+          <button type="button" [class.on]="tourFilter() === s" (click)="tourFilter.set(s)">{{ tourLabel(s) }} ({{ countTours(s) }})</button>
+        }
+      </div>
+      <div class="cm-table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Chef d’équipe</th><th>Pressoir</th><th>Étapes récoltées</th><th class="num">Récolté</th><th>Statut</th></tr></thead>
+          <tbody>
+            @for (t of visibleTours(); track t.id) {
+              <tr>
+                <td>{{ t.scheduledDate | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td><strong>{{ t.teamLeaderName }}</strong></td>
+                <td>{{ t.pressoirName ?? '—' }}</td>
+                <td class="progress-cell">
+                  <span class="cm-progress"><i [style.width.%]="progress(t).pct"></i></span>
+                  <small>{{ progress(t).done }} / {{ progress(t).total }}</small>
+                </td>
+                <td class="num">{{ t.harvestedQuantityKg !== null ? (t.harvestedQuantityKg | number) + ' kg' : '—' }}</td>
+                <td><span class="cm-status" [attr.data-status]="t.status">{{ tourLabel(t.status) }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="cm-empty">{{ loading() ? 'Chargement…' : 'Aucune tournée pour ce filtre.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="cm-filters" role="group" aria-label="Filtrer par statut">
+        <button type="button" [class.on]="requestFilter() === ''" (click)="requestFilter.set('')">Toutes ({{ countRequests('') }})</button>
+        @for (s of requestStatuses; track s) {
+          <button type="button" [class.on]="requestFilter() === s" (click)="requestFilter.set(s)">{{ requestLabel(s) }} ({{ countRequests(s) }})</button>
+        }
+      </div>
+      <div class="cm-table-wrap">
+        <table>
+          <thead><tr><th>Reçue le</th><th>Agriculteur</th><th>Verger</th><th>Type</th><th>Date souhaitée</th><th class="num">Quantité</th><th>Statut</th></tr></thead>
+          <tbody>
+            @for (r of visibleRequests(); track r.id) {
+              <tr>
+                <td>{{ r.createdAt | date:'dd/MM/yyyy' }}</td>
+                <td>{{ r.farmerName }}</td>
+                <td><strong>{{ r.orchardName }}</strong></td>
+                <td>@if (r.requestType === 'URGENT') { <span class="cm-urgent">Urgente</span> } @else { Planifiée }</td>
+                <td>{{ r.preferredDate ? (r.preferredDate | date:'dd/MM/yyyy') : '—' }}{{ r.preferredHour !== null ? ' · ' + r.preferredHour + 'h' : '' }}</td>
+                <td class="num">{{ r.estimatedQuantityKg | number }} kg</td>
+                <td><span class="cm-status" [attr.data-status]="badge(r)">{{ requestLabel(badge(r)) }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="cm-empty">{{ loading() ? 'Chargement…' : 'Aucune demande pour ce filtre.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="cm-note">Pour valider ou refuser une demande, ouvrez <a routerLink="/harvest-requests">Demandes à traiter</a>.</p>
+    }
+  </article>
+</section>

@@ -67,3 +67,34 @@ export interface ReceivableTour {
   receivedWeightKg: number;
   bennes: ReceivableBenne[];
 }
+/** GET /api/mills/overview : un pressoir avec les tournées qui lui sont affectées. */
+export interface PressoirTour {
+  tourId: string;
+  scheduledDate: string;
+  teamLeaderName: string;
+  estimatedKg: number;
+  harvestedKg: number | null;
+  receivedKg: number;
+  benneFillRate: number | null;
+  status: 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+  received: boolean;
+}
+
+export interface PressoirOverview {
+  id: string;
+  name: string;
+  location: string | null;
+  dailyCapacityKg: number;
+  availableCapacityKg: number;
+  active: boolean;
+  tours: PressoirTour[];
+}
+
+/** PATCH /api/tours/{id}/pressoir-reception */
+export interface PressoirReceptionRequest {
+  weightKg: number;
+  quality: ReceiptQuality;
+  acidityPercent: number | null;
+  notes: string | null;
+  availableCapacityKg: number | null;
+}

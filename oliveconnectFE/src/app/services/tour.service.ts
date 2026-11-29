@@ -34,6 +34,14 @@ export class TourService {
   }
   cancel(id: string): Observable<void> { return this.http.patch<void>(`${this.apiUrl}/${id}/cancel`, {}); }
   start(id: string): Observable<Tour> { return this.http.patch<Tour>(`${this.apiUrl}/${id}/start`, {}); }
+  /** Chef d'équipe : quantité cumulée récoltée sur une étape (demande) d'une tournée en cours. */
+  recordStopHarvest(tourId: string, requestId: string, harvestedQuantityKg: number, completed: boolean): Observable<Tour> {
+    return this.http.patch<Tour>(`${this.apiUrl}/${tourId}/stops/${requestId}/harvest`, { harvestedQuantityKg, completed });
+  }
+  /** Chef d'équipe : incident terrain transmis aux responsables de collecte. */
+  reportIncident(tourId: string, incident: { type: string; requestId: string | null; priority: string; description: string }): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/${tourId}/incidents`, incident);
+  }
   complete(id: string, harvestedQuantityKg: number, notes: string | null): Observable<Tour> {
     return this.http.patch<Tour>(`${this.apiUrl}/${id}/complete`, { harvestedQuantityKg, notes });
   }

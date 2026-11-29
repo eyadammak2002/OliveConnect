@@ -28,6 +28,10 @@ public class HarvestRequest {
     @Column("preferred_date")
     private LocalDate preferredDate;
 
+    /** Heure de début du créneau d'1 h souhaité (8 à 16, soit 08:00-09:00 … 16:00-17:00). */
+    @Column("preferred_hour")
+    private Integer preferredHour;
+
     @Column("estimated_quantity_kg")
     private Integer estimatedQuantityKg;
 
@@ -77,6 +81,8 @@ public class HarvestRequest {
     public void setRequestType(HarvestRequestType requestType) { this.requestType = requestType; }
     public HarvestRequestStatus getStatus() { return status; }
     public void setStatus(HarvestRequestStatus status) { this.status = status; }
+    public Integer getPreferredHour() { return preferredHour; }
+    public void setPreferredHour(Integer preferredHour) { this.preferredHour = preferredHour; }
     public LocalDate getPreferredDate() { return preferredDate; }
     public void setPreferredDate(LocalDate preferredDate) { this.preferredDate = preferredDate; }
     public Integer getEstimatedQuantityKg() { return estimatedQuantityKg; }

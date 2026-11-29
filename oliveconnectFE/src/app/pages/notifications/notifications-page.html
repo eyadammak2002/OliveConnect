@@ -1,37 +1,91 @@
 <section class="notifications-page">
-  <header class="notifications-heading">
-    <div>
-      <span class="eyebrow">Centre de suivi</span>
+  <header class="oc-banner">
+    <div class="oc-banner-copy">
+      <span class="oc-banner-pill"><span></span> Centre de suivi</span>
       <h1>Notifications</h1>
-      <p>Les dernières activités concernant votre espace OliveConnect.</p>
+      <p>Restez informé des dernières alertes et événements importants.</p>
     </div>
-    <span class="total-count">{{ notifications.items().length }}</span>
   </header>
 
-  @if (error()) {
-    <p class="empty-state error" role="alert">{{ error() }}</p>
-  } @else if (loading()) {
-    <p class="empty-state">Chargement des notifications…</p>
-  } @else if (notifications.items().length === 0) {
-    <p class="empty-state">Aucune notification pour le moment.</p>
-  } @else {
-    <div class="notification-list">
-      @for (notification of notifications.items(); track notification.id) {
-        <article class="notification-row" [class.unread]="!notification.isRead">
-          <span class="notification-mark" aria-hidden="true"></span>
-          <div class="notification-content">
-            <div class="notification-meta">
-              <span>{{ typeLabel(notification.type) }}</span>
-              <time [attr.datetime]="notification.createdAt">{{ notification.createdAt | date:'dd/MM/yyyy, HH:mm' }}</time>
-            </div>
-            <h2>{{ notification.title }}</h2>
-            <p>{{ notification.message }}</p>
-          </div>
-          @if (!notification.isRead) {
-            <span class="unread-label">Non lue</span>
+  <section class="notifications-card" aria-labelledby="notifications-list-title">
+    @if (error()) {
+      <div class="state">
+        <p class="state-title error" role="alert">{{ error() }}</p>
+        <button class="refresh-button" type="button" (click)="refresh()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          Réessayer
+        </button>
+      </div>
+    } @else if (loading()) {
+      <div class="state"><p class="state-text" role="status">Chargement des notifications…</p></div>
+    } @else if (notifications.items().length === 0) {
+      <div class="state empty">
+        <svg class="empty-bell" viewBox="0 0 240 130" aria-hidden="true">
+          <ellipse class="hill" cx="120" cy="122" rx="112" ry="16"/>
+          <circle class="halo" cx="120" cy="62" r="46"/>
+          <g class="branch left">
+            <path class="stem" d="M52 112c8-14 18-26 34-36"/>
+            <ellipse cx="60" cy="96" rx="9" ry="3.6" transform="rotate(-60 60 96)"/>
+            <ellipse cx="70" cy="86" rx="9" ry="3.6" transform="rotate(-40 70 86)"/>
+            <ellipse cx="66" cy="104" rx="8" ry="3.2" transform="rotate(10 66 104)"/>
+            <ellipse cx="78" cy="94" rx="8" ry="3.2" transform="rotate(20 78 94)"/>
+          </g>
+          <g class="branch right">
+            <path class="stem" d="M188 112c-8-14-18-26-34-36"/>
+            <ellipse cx="180" cy="96" rx="9" ry="3.6" transform="rotate(60 180 96)"/>
+            <ellipse cx="170" cy="86" rx="9" ry="3.6" transform="rotate(40 170 86)"/>
+            <ellipse cx="174" cy="104" rx="8" ry="3.2" transform="rotate(-10 174 104)"/>
+            <ellipse cx="162" cy="94" rx="8" ry="3.2" transform="rotate(-20 162 94)"/>
+          </g>
+          <path class="bell" d="M138 64a18 18 0 0 0-36 0c0 16-7 20-7 23h50c0-3-7-7-7-23Z"/>
+          <path class="bell" d="M114 91a6 6 0 0 0 12 0Z"/>
+          <path class="ring" d="M150 30l5-7m2 15 8-3m-12-13 1-6"/>
+        </svg>
+        <h2 class="state-title">Aucune notification pour le moment.</h2>
+        <p class="state-text">Vous serez informé ici des nouvelles alertes et activités importantes.</p>
+        <button class="refresh-button" type="button" (click)="refresh()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          Actualiser
+        </button>
+      </div>
+    } @else {
+      <header class="list-head">
+        <div>
+          <h2 id="notifications-list-title">Historique</h2>
+          <p>{{ notifications.items().length }} notification(s) · {{ unread() }} non lue(s)</p>
+        </div>
+        <div class="list-actions">
+          @if (unread() > 0) {
+            <button class="mark-button" type="button" (click)="markAllRead()" [disabled]="markingRead()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12.5 4 4 8-9M11 16.5l1 1 9-10"/></svg>
+              {{ markingRead() ? 'Mise à jour…' : 'Tout marquer comme lu' }}
+            </button>
           }
-        </article>
-      }
-    </div>
-  }
+          <button class="refresh-button small" type="button" (click)="refresh()" aria-label="Actualiser les notifications">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+            Actualiser
+          </button>
+        </div>
+      </header>
+
+      <div class="notification-list">
+        @for (notification of notifications.items(); track notification.id) {
+          <article class="notification-row" [class.unread]="!notification.isRead">
+            <span class="notification-mark" aria-hidden="true"></span>
+            <div class="notification-content">
+              <div class="notification-meta">
+                <span class="type-badge" [attr.data-category]="typeCategory(notification.type)">{{ typeLabel(notification.type) }}</span>
+                <time [attr.datetime]="notification.createdAt">{{ notification.createdAt | date:'dd/MM/yyyy, HH:mm' }}</time>
+              </div>
+              <h3>{{ notification.title }}</h3>
+              <p>{{ notification.message }}</p>
+            </div>
+            @if (!notification.isRead) {
+              <span class="unread-label">Non lue</span>
+            }
+          </article>
+        }
+      </div>
+    }
+  </section>
 </section>

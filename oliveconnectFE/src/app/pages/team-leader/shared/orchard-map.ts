@@ -2,23 +2,21 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestro
 import * as L from 'leaflet';
 import { CollectionPoint, FieldOrchard, ORCHARD_STATUS_LABEL, STATUS_TONE, progressOf } from '../team-leader.model';
 
-const COLORS: Record<string, string> = { grey: '#94a3b8', blue: '#2563eb', orange: '#f59e0b', green: '#16a34a', red: '#dc2626' };
+const COLORS: Record<string, string> = { grey: '#9aa59c', blue: '#6e963f', orange: '#e9a23b', green: '#164d32' };
 const esc = (v: string | number): string =>
   String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** Carte Leaflet / OpenStreetMap : vergers colorés selon l'avancement + points de collecte. */
+/** Carte Leaflet / OpenStreetMap : vergers colorés selon l'avancement de la récolte. */
 @Component({
   selector: 'tl-orchard-map',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div #host class="tl-map" [class.tall]="tall()" role="application" aria-label="Carte des vergers"></div>
     <div class="map-legend">
-      <span><i style="background:#94a3b8"></i>En attente</span>
-      <span><i style="background:#2563eb"></i>En cours</span>
-      <span><i style="background:#f59e0b"></i>Partiel</span>
-      <span><i style="background:#16a34a"></i>Récolté</span>
-      <span><i style="background:#dc2626"></i>Problème signalé</span>
-      <span><i style="background:#7c3aed;border-radius:3px"></i>Point de collecte</span>
+      <span><i style="background:#9aa59c"></i>À récolter</span>
+      <span><i style="background:#6e963f"></i>En cours</span>
+      <span><i style="background:#e9a23b"></i>Partiel</span>
+      <span><i style="background:#164d32"></i>Récolté</span>
     </div>
     @if (missing() > 0) { <p style="font-size:12.5px;color:#5f6f62;margin-top:6px">{{ missing() }} verger(s) sans coordonnées GPS ne sont pas affichés.</p> }`,
 })
@@ -81,8 +79,8 @@ export class OrchardMap implements AfterViewInit, OnDestroy {
       const marker = L.marker([o.lat, o.lng], { icon, title: o.name });
       marker
         .bindPopup(
-          `<b>${esc(o.name)}</b><br>${esc(o.farmer)} · ${esc(o.location)}<br>` +
-          `${esc(o.areaHa)} ha · ${esc(o.variety)} · maturité ${esc(o.maturity)}<br>` +
+          `<b>${esc(o.name)}</b><br>${esc(o.farmer)}<br>` +
+          `${o.areaHa !== null ? esc(o.areaHa) + " ha · " : ""}${esc(o.variety)} · maturité ${esc(o.maturity)}<br>` +
           `<b>${esc(progressOf(o))} %</b> — ${esc(o.harvestedKg)} / ${esc(o.estimatedKg)} kg<br>` +
           `<span style="color:${color};font-weight:700">● ${esc(ORCHARD_STATUS_LABEL[o.status])}</span>`)
         .addTo(this.layer);
