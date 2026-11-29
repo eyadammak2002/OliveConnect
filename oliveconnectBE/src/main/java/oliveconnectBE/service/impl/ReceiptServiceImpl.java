@@ -10,8 +10,10 @@ import oliveconnectBE.dto.ReceiptRequest;
 import oliveconnectBE.dto.ReceiptResponse;
 import oliveconnectBE.dto.TourResponse;
 import oliveconnectBE.entities.Mill;
+import oliveconnectBE.entities.Resource;
 import oliveconnectBE.entities.ReceiptByMillDay;
 import oliveconnectBE.entities.ReceiptByTour;
+import oliveconnectBE.entities.enums.ResourceCategory;
 import oliveconnectBE.entities.enums.TourStatus;
 import oliveconnectBE.exception.ResourceNotFoundException;
 import oliveconnectBE.mapper.ReceiptMapper;
@@ -19,7 +21,6 @@ import oliveconnectBE.service.interfaces.ReceiptService;
 import oliveconnectBE.service.interfaces.TourService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.cassandra.core.CassandraOperations;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -30,6 +31,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+
+import static oliveconnectBE.entities.ResourceAttributes.CAPACITY_TONS;
 
 @Service
 public class ReceiptServiceImpl implements ReceiptService {
@@ -42,17 +45,17 @@ public class ReceiptServiceImpl implements ReceiptService {
     private final ReceiptByTourRepository byTourRepository;
     private final ReceiptMapper mapper;
     private final TourService tourService;           // contrat d'Eya Dammak : on appelle son interface de service
-    private final CassandraOperations cassandra;     // lecture des bennes de notre propre module
+    private final ResourceStore resources;
 
     public ReceiptServiceImpl(MillRepository millRepository, ReceiptByMillDayRepository byMillDayRepository,
                               ReceiptByTourRepository byTourRepository, ReceiptMapper mapper,
-                              TourService tourService, CassandraOperations cassandra) {
+                              TourService tourService, ResourceStore resources) {
         this.millRepository = millRepository;
         this.byMillDayRepository = byMillDayRepository;
         this.byTourRepository = byTourRepository;
         this.mapper = mapper;
         this.tourService = tourService;
-        this.cassandra = cassandra;
+        this.resources = resources;
     }
 
     @Override
@@ -128,9 +131,35 @@ public class ReceiptServiceImpl implements ReceiptService {
         }
 
         List<ReceivableBenneResponse> bennes = new ArrayList<>();
-        
+        for (UUID benneId : c.benneIds()) {
+            try {
+                Resource benne = resources.getOrThrow(ResourceCategory.BENNE, benneId, "Benne introuvable : ");
+                String reference = benne.getNameOrMatricule();
+                if (reference != null) {
+                    bennes.add(new ReceivableBenneResponse(benneId, reference, benneCapacity(benne, benneId),
+                            receivedReferences.contains(reference.trim().toLowerCase())));
+                }
+            } catch (ResourceNotFoundException ex) {
+                log.warn("Benne {} illisible : {}", benneId, ex.getMessage());
+            }
+        }
         return new ReceivableTourResponse(c.tourId(), c.scheduledDate(), c.status(), c.teamLeaderName(),
                 c.harvestedQuantityKg(), c.resourcesSummary(), receivedWeight, bennes);
+    }
+
+    private Double benneCapacity(Resource benne, UUID benneId) {
+        String value = benne.attribute(CAPACITY_TONS);
+        if (value == null || value.isBlank()) return null;
+
+        try {
+            double capacity = Double.parseDouble(value);
+            if (capacity > 0 && Double.isFinite(capacity)) return capacity;
+        } catch (NumberFormatException ex) {
+            log.warn("Capacité invalide pour la benne {}.", benneId);
+            return null;
+        }
+        log.warn("Capacité invalide pour la benne {}.", benneId);
+        return null;
     }
 
     private record Candidate(UUID tourId, String status, Instant scheduledDate, String teamLeaderName,
