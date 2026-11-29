@@ -186,14 +186,18 @@
           </div>
         </div>
         <div class="field">
-          <label for="oliveVarieties">Variétés cultivées <span>*</span></label>
-          <select id="oliveVarieties" formControlName="oliveVarieties" multiple
-                  [attr.aria-busy]="varietiesLoading()">
+          <span class="field-label" id="oliveVarieties-label">Variétés cultivées <span>*</span></span>
+          <div class="variety-picker" role="group" aria-labelledby="oliveVarieties-label" [attr.aria-busy]="varietiesLoading()">
             @for (variety of oliveVarieties(); track variety.code) {
-              <option [value]="variety.code">{{ variety.label }}</option>
+              <label class="variety-chip" [class.on]="isVarietySelected(variety.code)">
+                <input type="checkbox" [checked]="isVarietySelected(variety.code)" (change)="toggleVariety(variety.code)" />
+                <span>{{ variety.label }}</span>
+              </label>
             }
-          </select>
-          <small class="field-hint">Sélectionnez une ou plusieurs variétés présentes dans votre verger.</small>
+          </div>
+          <small class="field-hint">{{ form.controls.oliveVarieties.value.length
+            ? form.controls.oliveVarieties.value.length + ' variété(s) sélectionnée(s)'
+            : 'Cochez une ou plusieurs variétés présentes dans votre verger.' }}</small>
           @if (varietiesLoading()) {
             <small class="field-hint">Chargement du catalogue…</small>
           }

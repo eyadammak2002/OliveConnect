@@ -1,6 +1,8 @@
 package oliveconnectBE.controller;
 
 import jakarta.validation.Valid;
+import oliveconnectBE.dto.FieldIncidentRequest;
+import oliveconnectBE.dto.StopHarvestRequest;
 import oliveconnectBE.dto.TeamLeaderResponse;
 import oliveconnectBE.dto.TourCalendarResponse;
 import oliveconnectBE.dto.TourCompletionRequest;
@@ -40,9 +42,12 @@ public class TourController {
     private final TourService service;
     private final TourCalendarServiceImpl calendarService;
     private final TourPlanningServiceImpl planningService;
+    private final oliveconnectBE.service.interfaces.ReceiptService receiptService;
 
     public TourController(TourService service, TourCalendarServiceImpl calendarService,
-                          TourPlanningServiceImpl planningService) {
+                          TourPlanningServiceImpl planningService,
+                          oliveconnectBE.service.interfaces.ReceiptService receiptService) {
+        this.receiptService = receiptService;
         this.service = service;
         this.calendarService = calendarService;
         this.planningService = planningService;
@@ -120,6 +125,27 @@ public class TourController {
     public TourResponse complete(Authentication authentication, @PathVariable UUID id,
                                  @Valid @RequestBody TourCompletionRequest request) {
         return service.complete(userId(authentication), id, request);
+    }
+
+    /** Responsable du pressoir : réception d'une tournée (pesée, qualité, capacité restante). */
+    @PatchMapping("/{id}/pressoir-reception")
+    public oliveconnectBE.dto.ReceiptResponse receiveAtPressoir(Authentication authentication, @PathVariable UUID id,
+            @Valid @RequestBody oliveconnectBE.dto.PressoirDtos.PressoirReceptionRequest request) {
+        return receiptService.receiveTour(id, request, userId(authentication));
+    }
+
+    @PatchMapping("/{id}/stops/{requestId}/harvest")
+    public TourResponse recordStopHarvest(Authentication authentication, @PathVariable UUID id,
+                                          @PathVariable UUID requestId,
+                                          @Valid @RequestBody StopHarvestRequest request) {
+        return service.recordStopHarvest(userId(authentication), id, requestId, request);
+    }
+
+    @PostMapping("/{id}/incidents")
+    public ResponseEntity<Void> reportIncident(Authentication authentication, @PathVariable UUID id,
+                                               @Valid @RequestBody FieldIncidentRequest request) {
+        service.reportIncident(userId(authentication), id, request);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     private UUID userId(Authentication authentication) {

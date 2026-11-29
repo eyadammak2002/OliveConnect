@@ -24,9 +24,18 @@ import java.util.UUID;
 public class MillController {
 
     private final MillService millService;
+    private final oliveconnectBE.service.interfaces.ReceiptService receiptService;
 
-    public MillController(MillService millService) {
+    public MillController(MillService millService, oliveconnectBE.service.interfaces.ReceiptService receiptService) {
         this.millService = millService;
+        this.receiptService = receiptService;
+    }
+
+    /** Liste des pressoirs : capacité et tournées affectées à chacun. */
+    @GetMapping("/overview")
+    @PreAuthorize(ResourceRoles.MILL_READ)
+    public List<oliveconnectBE.dto.PressoirDtos.PressoirOverview> overview() {
+        return receiptService.pressoirOverview();
     }
 
     @PostMapping

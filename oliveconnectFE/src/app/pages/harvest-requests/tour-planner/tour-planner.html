@@ -114,8 +114,12 @@
                       <li>
                         <span class="stop-index" [class.urgent]="r.requestType === 'URGENT'">{{ i + 1 }}</span>
                         <span class="stop-name">{{ r.orchardName }} <small>{{ r.estimatedQuantityKg ?? 0 | number }} kg</small></span>
-                        <button type="button" class="icon-button" (click)="move(i, -1)" [disabled]="i === 0" aria-label="Monter">↑</button>
-                        <button type="button" class="icon-button" (click)="move(i, 1)" [disabled]="last" aria-label="Descendre">↓</button>
+                        <label class="rank-select">
+                          <span class="sr-only">Ordre de passage de {{ r.orchardName }}</span>
+                          <select [value]="i + 1" (change)="setRank(r.requestId, +$any($event.target).value)">
+                            @for (rank of ranks(); track rank) { <option [value]="rank" [selected]="rank === i + 1">Rang {{ rank }}</option> }
+                          </select>
+                        </label>
                       </li>
                     }
                   </ol>
@@ -175,6 +179,23 @@
           <div class="panel-map">
             <div #mapElement class="map" role="img" aria-label="Carte de l’itinéraire de la tournée"></div>
             <small class="muted">Étapes numérotées dans l’ordre de passage, reliées jusqu’au pressoir (P).</small>
+            @if (optimizedRoute(); as route) {
+              <section class="route-summary" aria-label="Itinéraire optimisé recommandé">
+                <strong class="route-title">Itinéraire optimisé recommandé</strong>
+                <ol class="route-steps">
+                  <li class="route-start">Départ</li>
+                  @for (stop of route.stops; track stop.requestId; let i = $index) {
+                    <li>
+                      <span class="route-index">{{ i + 1 }}</span>
+                      <span class="route-name">{{ stop.orchardName ?? 'Verger' }}</span>
+                      @if (stop.distanceToNextKm !== null) { <small>{{ stop.distanceToNextKm | number:'1.0-1':'fr-TN' }} km jusqu’à l’étape suivante</small> }
+                    </li>
+                  }
+                  <li class="route-end">Arrivée : {{ route.pressoirName }}</li>
+                </ol>
+                <p class="route-total">Distance totale : <b>{{ route.totalDistanceKm | number:'1.0-1':'fr-TN' }} km</b> <small>(à vol d’oiseau)</small></p>
+              </section>
+            }
           </div>
         </div>
 

@@ -17,7 +17,7 @@ import { TlEmpty, TlStatus } from '../shared/ui';
         }
       </div>
     </div>
-    <div class="btn-row" style="gap:16px">
+    <div class="btn-row legend-row">
       @for (k of legend; track k) { <tl-status [status]="k" [label]="label[k]" /> }
     </div>
     @if (store.loading()) {
@@ -30,7 +30,7 @@ import { TlEmpty, TlStatus } from '../shared/ui';
 export class ToursPage {
   protected readonly store = inject(TeamLeaderStore);
   protected readonly label = TOUR_STATUS_LABEL;
-  protected readonly legend = ['PENDING', 'IN_PROGRESS', 'SUSPENDED', 'COMPLETED', 'INCIDENT'] as const;
+  protected readonly legend = ['PENDING', 'IN_PROGRESS', 'COMPLETED'] as const;
   protected readonly filters = [
     { key: 'all', label: 'Toutes' }, { key: 'open', label: 'À venir / en cours' }, { key: 'done', label: 'Terminées' },
   ] as const;

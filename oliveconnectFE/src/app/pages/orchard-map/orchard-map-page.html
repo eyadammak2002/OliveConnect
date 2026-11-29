@@ -1,19 +1,22 @@
-<section class="page smart-map-page">
-  <header class="map-toolbar">
-    <div class="map-title">
-      <span class="section-kicker">Localisation des oliveraies</span>
+<section class="smart-map-page">
+  <header class="oc-banner">
+    <div class="oc-banner-copy">
+      <span class="oc-banner-pill"><span></span> Localisation des oliveraies</span>
       <h1>Smart Orchard Map</h1>
       <p>Consultez les vergers accessibles selon votre rôle et suivez leur état.</p>
     </div>
     <form class="map-search" [formGroup]="filters" (ngSubmit)="applyFilters()">
       <label class="search-input">
-        <span aria-hidden="true">⌕</span>
-        <input type="search" formControlName="query" placeholder="Nom du verger ou agriculteur" />
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" formControlName="query" placeholder="Nom du verger ou agriculteur" aria-label="Nom du verger ou agriculteur" />
       </label>
       <button class="map-button primary" type="submit" [disabled]="searching()">
         {{ searching() ? 'Recherche…' : 'Rechercher' }}
       </button>
-      <button class="map-button secondary" type="button" (click)="resetFilters()">Réinitialiser</button>
+      <button class="map-button secondary" type="button" (click)="resetFilters()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+        Réinitialiser
+      </button>
     </form>
   </header>
 
@@ -22,25 +25,49 @@
   }
 
   <section class="map-statistics" aria-label="Statistiques des oliveraies">
-    <article class="card stat-card">
-      <span class="stat-label">{{ isFarmer ? 'Mes oliveraies' : 'Total des oliveraies' }}</span>
-      <strong>{{ statistics().totalOrchards }}</strong>
+    <article class="stat-card">
+      <span class="stat-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path class="fill" d="M12 2.5c-3.3 0-5.8 2.3-6 5.3A4.6 4.6 0 0 0 3 12c0 2.6 2.1 4.6 4.7 4.6h3.3V22h2v-5.4h3.3c2.6 0 4.7-2 4.7-4.6a4.6 4.6 0 0 0-3-4.2c-.2-3-2.7-5.3-6-5.3Z"/></svg>
+      </span>
+      <div class="stat-copy">
+        <strong>{{ statistics().totalOrchards }}</strong>
+        <span class="stat-label">{{ isFarmer ? 'Mes oliveraies' : 'Total des oliveraies' }}</span>
+      </div>
+      <svg class="stat-wave" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22c14-9 24 2 38-4s22-12 36-6 24 8 46-8V30H0Z"/></svg>
     </article>
-    <article class="card stat-card">
-      <span class="stat-label">{{ isFarmer ? 'Mes récoltes en attente' : 'Récoltes en attente' }}</span>
-      <strong>{{ statistics().pendingHarvestCount }}</strong>
+    <article class="stat-card">
+      <span class="stat-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path class="line" d="M4 8h16l-1.6 11.2a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8Z"/><path class="line" d="M9 8V6a3 3 0 0 1 6 0v2"/><circle class="fill" cx="10" cy="14" r="1.6"/><circle class="fill" cx="14" cy="15.5" r="1.6"/></svg>
+      </span>
+      <div class="stat-copy">
+        <strong>{{ statistics().pendingHarvestCount }}</strong>
+        <span class="stat-label">{{ isFarmer ? 'Mes récoltes en attente' : 'Récoltes en attente' }}</span>
+      </div>
+      <svg class="stat-wave" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20c16-6 26 4 40-2s20-12 34-8 26 10 46-4V30H0Z"/></svg>
     </article>
-    <article class="card stat-card">
-      <span class="stat-label">Maturité optimale</span>
-      <strong>{{ statistics().optimalMaturityCount }}</strong>
+    <article class="stat-card">
+      <span class="stat-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><ellipse class="fill" cx="12" cy="13.5" rx="5.6" ry="7"/><path class="tick" d="m9.4 13.6 1.8 1.8 3.4-3.6"/><path class="line" d="M12 6.5c0-2 1-3.5 3-4"/></svg>
+      </span>
+      <div class="stat-copy">
+        <strong>{{ statistics().optimalMaturityCount }}</strong>
+        <span class="stat-label">Maturité optimale</span>
+      </div>
+      <svg class="stat-wave" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24c12-8 22-2 36-6s24-14 38-8 24 6 46-6V30H0Z"/></svg>
     </article>
-    <article class="card stat-card urgent">
-      <span class="stat-label">{{ isFarmer ? 'Mes alertes urgentes' : 'Alertes urgentes' }}</span>
-      <strong>{{ statistics().urgentAlertCount }}</strong>
+    <article class="stat-card urgent">
+      <span class="stat-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path class="fill" d="M10.3 3.4a2 2 0 0 1 3.4 0l8.6 15A2 2 0 0 1 20.6 21H3.4a2 2 0 0 1-1.7-2.6Z"/><path class="mark" d="M12 9v5m0 3.2v.1"/></svg>
+      </span>
+      <div class="stat-copy">
+        <strong>{{ statistics().urgentAlertCount }}</strong>
+        <span class="stat-label">{{ isFarmer ? 'Mes alertes urgentes' : 'Alertes urgentes' }}</span>
+      </div>
+      <svg class="stat-wave" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 21c14-7 26 3 40-3s22-10 36-5 24 9 44-5V30H0Z"/></svg>
     </article>
   </section>
 
-  <section class="card map-filter-card" aria-label="Filtres de carte" [formGroup]="filters">
+  <section class="map-filter-card" aria-label="Filtres de carte" [formGroup]="filters">
     @if (!isFarmer) {
       <label>Agriculteur
         <select formControlName="farmerId" (change)="applyFilters()">
@@ -88,13 +115,19 @@
   </section>
 
   <div class="map-content">
-    <section class="card map-card" aria-label="Carte interactive des oliveraies">
+    <section class="map-card" aria-label="Carte interactive des oliveraies">
       <div class="map-heading">
         <div>
-          <h2>Carte interactive</h2>
-          <p>Centre initial : région de Sfax · Déplacez la carte ou utilisez le zoom.</p>
+          <h2>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18v-2H3Zm1-4h3v-6H4Zm5 0h3V5H9Zm5 0h3V9h-3Z"/></svg>
+            Carte interactive
+          </h2>
+          <p>Centre initial : région de Sfax – Déplacez la carte ou utilisez le zoom.</p>
         </div>
-        <span>{{ locatedOrchards().length }} marqueur(s)</span>
+        <span class="marker-count">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Zm0-9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"/></svg>
+          {{ locatedOrchards().length }} marqueur(s)
+        </span>
       </div>
       <div #mapElement class="map-canvas" role="application" aria-label="Carte Leaflet des oliveraies"></div>
       @if (loading()) {
@@ -111,10 +144,13 @@
       </div>
     </section>
 
-    <aside class="card map-details" aria-live="polite">
-      <span class="section-kicker">Détails du verger</span>
+    <aside class="map-details" aria-live="polite">
+      <h2 class="details-title">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path class="mark" d="M12 11v6m0-9.5v.1"/></svg>
+        Détails du verger
+      </h2>
       @if (selectedOrchard(); as orchard) {
-        <h2>{{ orchard.orchardName }}</h2>
+        <h3 class="orchard-name">{{ orchard.orchardName }}</h3>
         <dl>
           <div><dt>Agriculteur</dt><dd>{{ orchard.farmerName }}</dd></div>
           <div><dt>Superficie</dt><dd>{{ orchard.area }} ha</dd></div>
@@ -152,7 +188,19 @@
         }
       } @else {
         <div class="empty-detail">
-          <span aria-hidden="true">⌖</span>
+          <svg class="olive-tree" viewBox="0 0 120 120" aria-hidden="true">
+            <ellipse class="ground" cx="60" cy="108" rx="34" ry="5"/>
+            <path class="trunk" d="M56 108c2-10 1-18-4-26 6 4 8 4 10-2 1 8 1 17 4 28Z"/>
+            <path class="trunk" d="M58 84c-6-6-12-8-20-8 8-2 14 0 21 5M62 82c5-6 11-9 19-9-7 3-12 6-17 12"/>
+            <g class="crown">
+              <circle cx="60" cy="44" r="22"/><circle cx="38" cy="56" r="17"/><circle cx="82" cy="56" r="17"/>
+              <circle cx="46" cy="34" r="15"/><circle cx="74" cy="34" r="15"/><circle cx="60" cy="66" r="15"/>
+            </g>
+            <g class="olives">
+              <ellipse cx="45" cy="52" rx="2.6" ry="3.4"/><ellipse cx="70" cy="40" rx="2.6" ry="3.4"/>
+              <ellipse cx="80" cy="60" rx="2.6" ry="3.4"/><ellipse cx="56" cy="30" rx="2.6" ry="3.4"/><ellipse cx="62" cy="62" rx="2.6" ry="3.4"/>
+            </g>
+          </svg>
           <p>Sélectionnez un marqueur pour consulter les détails du verger.</p>
         </div>
       }
@@ -160,7 +208,7 @@
   </div>
 
   @if (orchardsWithoutLocation().length > 0) {
-    <section class="card unlocated-card">
+    <section class="unlocated-card">
       <h2>Vergers sans coordonnées GPS</h2>
       <p>Ils restent visibles dans les résultats, mais ne sont pas placés artificiellement sur la carte.</p>
       <ul>

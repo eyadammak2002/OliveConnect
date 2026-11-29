@@ -1,18 +1,21 @@
-/* Compléments à resources-shared.css (même style que la page des ouvriers) */
-.side { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 92px; }
+/* Compléments à resources-shared.css pour la page Matériel */
+.side { display: flex; flex-direction: column; gap: var(--gap); position: sticky; top: 84px; }
 .side .form-card { position: static; }
-.restock-card { border-color: rgba(49, 90, 61, .22); background: linear-gradient(180deg, #f6faf3, #fff); }
+.restock-card { border-color: #dfe8d6; }
 
 .filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.low-toggle { min-height: 34px; padding: 0 13px; border: 1px solid #e3eadf; border-radius: 999px; background: #fff; color: #8a5a2b; cursor: pointer; font-size: 10px; font-weight: 600; }
-.low-toggle.active { border-color: #e8c9a4; background: #fff4e6; color: #8a4b0f; }
+/* Bouton « stock bas » sur l'en-tête vert */
+.low-toggle { min-height: 30px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; background: transparent; color: #f2f7ec; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600; }
+.low-toggle:hover { background: rgba(255, 255, 255, .14); }
+.low-toggle.active { border-color: #fbefdc; background: #fbefdc; color: #8f5a12; }
 
-.qty { color: #26382c; font-size: 14px; font-weight: 700; }
-.threshold { display: block; margin-top: 2px; color: #78847a; font-size: 9px; }
-.badge.low { border-color: #f0d5b5; background: #fff4e6; color: #9a5a14; cursor: default; }
+.qty { color: var(--text); font-size: 14px; font-weight: 700; }
+.threshold { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
 .badge { cursor: default; }
-.badge:hover { filter: none; }
+.badge:hover { background: #fff; }
+.badge.low { border-color: #f3dfbf; background: #fbefdc; color: #8f5a12; }
+.badge.low::before { background: var(--amber); }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .side { position: static; }
 }

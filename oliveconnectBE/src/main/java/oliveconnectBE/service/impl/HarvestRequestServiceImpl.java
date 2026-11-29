@@ -1,5 +1,12 @@
 package oliveconnectBE.service.impl;
 
+import oliveconnectBE.dto.HarvestSlotDtos;
+import java.time.YearMonth;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
 import oliveconnectBE.dao.HarvestRequestRepository;
 import oliveconnectBE.dao.HarvestRequestLookupRepository;
 import oliveconnectBE.dao.HarvestRequestQueueRepository;
@@ -125,6 +132,7 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         validateUrgencyReason(request);
         Orchard orchard = getOrchard(farmerId, request.orchardId());
         validatePreferredDate(request);
+        validateSlot(request, null);
         Instant now = Instant.now();
         HarvestRequest entity = new HarvestRequest();
         entity.setKey(new HarvestRequestKey(farmerId, UUID.randomUUID()));
@@ -155,6 +163,7 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         ensureEditable(entity);
         Orchard orchard = getOrchard(farmerId, request.orchardId());
         validatePreferredDate(request);
+        validateSlot(request, requestId);
         apply(entity, request);
         applyExtendedReference(entity, orchard, farmerName(farmerId, DEFAULT_FARMER_NAME));
         entity.setUpdatedAt(Instant.now());
@@ -196,6 +205,7 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         entity.setOrchardId(request.orchardId());
         entity.setRequestType(request.requestType());
         entity.setPreferredDate(request.preferredDate());
+        entity.setPreferredHour(request.requestType() == HarvestRequestType.PLANNED ? request.preferredHour() : null);
         entity.setEstimatedQuantityKg(request.estimatedQuantityKg());
         entity.setNotes(request.notes() == null ? null : request.notes().trim());
         entity.setUrgencyReason(request.requestType() == HarvestRequestType.URGENT
@@ -225,6 +235,91 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
                 || request.preferredDate().isBefore(LocalDate.now()))) {
             throw new IllegalArgumentException("La date prévue doit être aujourd’hui ou ultérieure.");
         }
+    }
+
+    /* ------------------------------------------------------------ créneaux 08:00-17:00 */
+
+    static final int FIRST_HOUR = 8;
+    static final int LAST_HOUR = 16; // dernier créneau : 16:00-17:00
+    static final int SLOTS_PER_DAY = LAST_HOUR - FIRST_HOUR + 1;
+
+    /** Une demande planifiée occupe son créneau tant qu'elle n'est ni annulée ni terminée. */
+    private static boolean occupies(HarvestRequestQueue row) {
+        return row.getRequestType() == HarvestRequestType.PLANNED
+                && row.getPreferredDate() != null && row.getPreferredHour() != null
+                && row.getStatus() != HarvestRequestStatus.CANCELLED
+                && row.getStatus() != HarvestRequestStatus.COMPLETED;
+    }
+
+    private List<HarvestRequestQueue> occupyingRows(LocalDate from, LocalDate to) {
+        return queueRepository.findByScope("ALL").stream()
+                .filter(HarvestRequestServiceImpl::occupies)
+                .filter(r -> !r.getPreferredDate().isBefore(from) && !r.getPreferredDate().isAfter(to))
+                .toList();
+    }
+
+    /** Un créneau est passé si la date est passée, ou si c'est aujourd'hui et que l'heure est atteinte. */
+    private static boolean isPast(LocalDate date, int hour) {
+        LocalDate today = LocalDate.now();
+        return date.isBefore(today) || (date.equals(today) && hour <= java.time.LocalTime.now().getHour());
+    }
+
+    private void validateSlot(HarvestRequestSubmission request, UUID currentRequestId) {
+        if (request.requestType() != HarvestRequestType.PLANNED) return;
+        Integer hour = request.preferredHour();
+        if (hour == null) {
+            throw new IllegalArgumentException("Choisissez un créneau horaire entre 08:00 et 17:00.");
+        }
+        if (isPast(request.preferredDate(), hour)) {
+            throw new IllegalArgumentException("Ce créneau est déjà passé. Choisissez un créneau à venir.");
+        }
+        boolean taken = occupyingRows(request.preferredDate(), request.preferredDate()).stream()
+                .anyMatch(r -> hour.equals(r.getPreferredHour())
+                        && !r.getKey().getRequestId().equals(currentRequestId));
+        if (taken) {
+            throw new IllegalArgumentException("Ce créneau est déjà réservé. Choisissez un autre horaire.");
+        }
+    }
+
+    @Override
+    public List<HarvestSlotDtos.DayAvailability> availability(YearMonth month) {
+        LocalDate first = month.atDay(1);
+        LocalDate last = month.atEndOfMonth();
+        Map<LocalDate, Set<Integer>> taken = new HashMap<>();
+        for (HarvestRequestQueue row : occupyingRows(first, last)) {
+            taken.computeIfAbsent(row.getPreferredDate(), d -> new HashSet<>()).add(row.getPreferredHour());
+        }
+        List<HarvestSlotDtos.DayAvailability> days = new ArrayList<>();
+        for (LocalDate day = first; !day.isAfter(last); day = day.plusDays(1)) {
+            Set<Integer> busy = taken.getOrDefault(day, Set.of());
+            int free = 0;
+            for (int h = FIRST_HOUR; h <= LAST_HOUR; h++) {
+                if (!busy.contains(h) && !isPast(day, h)) free++;
+            }
+            days.add(new HarvestSlotDtos.DayAvailability(day, free, SLOTS_PER_DAY, free > 0));
+        }
+        return days;
+    }
+
+    @Override
+    public List<HarvestSlotDtos.DaySlot> daySchedule(LocalDate date, UUID viewerId, boolean seeAll) {
+        Map<Integer, HarvestRequestQueue> byHour = new HashMap<>();
+        for (HarvestRequestQueue row : occupyingRows(date, date)) byHour.putIfAbsent(row.getPreferredHour(), row);
+        List<HarvestSlotDtos.DaySlot> slots = new ArrayList<>();
+        for (int h = FIRST_HOUR; h <= LAST_HOUR; h++) {
+            HarvestRequestQueue row = byHour.get(h);
+            String label = String.format("%02d:00-%02d:00", h, h + 1);
+            if (row == null) {
+                slots.add(new HarvestSlotDtos.DaySlot(h, label, true, isPast(date, h), false, null, null));
+            } else {
+                boolean mine = viewerId != null && viewerId.equals(row.getFarmerId());
+                boolean detailed = mine || seeAll;
+                slots.add(new HarvestSlotDtos.DaySlot(h, label, false, isPast(date, h), mine,
+                        detailed ? row.getKey().getRequestId() : null,
+                        detailed ? row.getOrchardName() : null));
+            }
+        }
+        return slots;
     }
 
     private Orchard getOrchard(UUID farmerId, UUID orchardId) {
@@ -293,6 +388,7 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         row.setRequestType(entity.getRequestType());
         row.setStatus(entity.getStatus());
         row.setPreferredDate(entity.getPreferredDate());
+        row.setPreferredHour(entity.getPreferredHour());
         row.setEstimatedQuantityKg(entity.getEstimatedQuantityKg());
         row.setNotes(entity.getNotes());
         row.setUrgencyReason(entity.getUrgencyReason());
@@ -317,7 +413,8 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         return new HarvestRequestResponse(row.getKey().getRequestId(), row.getOrchardId(), orchard,
                 row.getRequestType(), row.getStatus(), row.getPreferredDate(), row.getEstimatedQuantityKg(),
                 row.getNotes(), row.getUrgencyReason(), row.getKey().getCreatedAt(), row.getUpdatedAt(), row.getTourId(),
-                row.getScheduledDate(), row.getTourStatus(), row.getRejectionReason(), row.getFarmerId(), farmer);
+                row.getScheduledDate(), row.getTourStatus(), row.getRejectionReason(), row.getFarmerId(), farmer,
+                row.getPreferredHour());
     }
 
     /** Lignes antérieures à la dénormalisation : repli sur une lecture du verger. */
@@ -356,6 +453,7 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
                 entity.getTourStatus(),
                 entity.getRejectionReason(),
                 entity.getKey().getFarmerId(),
-                farmer);
+                farmer,
+                entity.getPreferredHour());
     }
 }

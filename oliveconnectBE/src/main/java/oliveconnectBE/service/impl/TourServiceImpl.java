@@ -6,6 +6,8 @@ import oliveconnectBE.dao.TourRepository;
 import oliveconnectBE.dao.UserRepository;
 import oliveconnectBE.dto.HarvestRequestResponse;
 import oliveconnectBE.dto.TeamLeaderResponse;
+import oliveconnectBE.dto.FieldIncidentRequest;
+import oliveconnectBE.dto.StopHarvestRequest;
 import oliveconnectBE.dto.TourCompletionRequest;
 import oliveconnectBE.dto.TourCreateRequest;
 import oliveconnectBE.dto.TourResponse;
@@ -189,6 +191,76 @@ public class TourServiceImpl implements TourService {
         tour.getStops().forEach(stop -> stop.setStatus(HarvestRequestStatus.COMPLETED));
         projectionWriter.save(tour, null);
         return response(tour);
+    }
+
+    /**
+     * Enregistre la quantité récoltée sur un verger (étape) d'une tournée en cours.
+     * La quantité est un cumul : elle remplace la valeur précédente de l'étape.
+     */
+    @Override
+    public TourResponse recordStopHarvest(UUID teamLeaderId, UUID tourId, UUID requestId, StopHarvestRequest request) {
+        Tour tour = getAssignedTour(teamLeaderId, tourId);
+        if (tour.getStatus() != TourStatus.IN_PROGRESS) {
+            throw new IllegalArgumentException("La tournée doit être démarrée pour enregistrer une récolte.");
+        }
+        TourStop stop = tour.getStops().stream()
+                .filter(s -> requestId.equals(s.getRequestId()))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Ce verger ne fait pas partie de la tournée."));
+        stop.setHarvestedQuantity(request.harvestedQuantityKg().doubleValue());
+        // Une étape terminée passe à COMPLETED ; sinon elle reste au statut de planification.
+        stop.setStatus(request.completed() ? HarvestRequestStatus.COMPLETED : HarvestRequestStatus.SCHEDULED);
+        tour.setUpdatedAt(Instant.now());
+        projectionWriter.save(tour, null);
+        return response(tour);
+    }
+
+    @Override
+    public TourResponse completeAtMill(UUID tourId, int receivedKg, String notes) {
+        Tour tour = getTour(tourId);
+        if (tour.getStatus() != TourStatus.IN_PROGRESS) {
+            throw new IllegalArgumentException("Seule une tournée en cours peut être clôturée à la réception.");
+        }
+        Instant now = Instant.now();
+        tour.setStatus(TourStatus.COMPLETED);
+        tour.setHarvestedQuantityKg(receivedKg);
+        if (notes != null && !notes.isBlank()) tour.setNotes(notes.trim());
+        tour.setUpdatedAt(now);
+        for (HarvestRequest row : loadRequests(requestIds(tour))) {
+            row.setStatus(HarvestRequestStatus.COMPLETED);
+            row.setTourStatus(TourStatus.COMPLETED);
+            row.setUpdatedAt(now);
+            harvestRequestService.saveAndIndex(row);
+        }
+        tour.getStops().forEach(stop -> stop.setStatus(HarvestRequestStatus.COMPLETED));
+        projectionWriter.save(tour, null);
+        return response(tour);
+    }
+
+    /** Transmet un incident terrain aux responsables de collecte et en garde une trace pour le chef d'équipe. */
+    @Override
+    public void reportIncident(UUID teamLeaderId, UUID tourId, FieldIncidentRequest request) {
+        Tour tour = getAssignedTour(teamLeaderId, tourId);
+        if (tour.getStatus() == TourStatus.COMPLETED || tour.getStatus() == TourStatus.CANCELLED) {
+            throw new IllegalArgumentException("Impossible de signaler un incident sur une tournée clôturée.");
+        }
+        String orchard = request.requestId() == null ? null : tour.getStops().stream()
+                .filter(s -> request.requestId().equals(s.getRequestId()))
+                .map(TourStop::getOrchardName)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Ce verger ne fait pas partie de la tournée."));
+        String priority = switch (request.priority()) {
+            case "HIGH" -> "haute";
+            case "LOW" -> "basse";
+            default -> "moyenne";
+        };
+        String day = DAY_FORMAT.format(tour.getScheduledDate().atZone(java.time.ZoneId.systemDefault()));
+        String title = "Incident terrain : " + request.type().trim();
+        String message = "Tournée du " + day + (orchard != null ? " · " + orchard : "")
+                + " · priorité " + priority + " — " + request.description().trim();
+        notifications.notifyRole(Role.COLLECTION_MANAGER, title, message, "FIELD_INCIDENT", tour.getId());
+        notifications.notifyUser(teamLeaderId, title, message, "FIELD_INCIDENT_SENT", tour.getId());
     }
 
     @Override

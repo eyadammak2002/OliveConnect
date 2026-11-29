@@ -1,17 +1,9 @@
-<section class="page">
-  <header class="hero">
-    <div class="hero-text">
-      <span class="eyebrow"><span class="eyebrow-dot"></span> Espace pressoir</span>
+<section class="mill-page">
+  <header class="oc-banner">
+    <div class="oc-banner-copy">
+      <span class="oc-banner-pill"><span></span> Espace pressoir</span>
       <h1>Réception au pressoir</h1>
       <p>Confirmez la réception des bennes, enregistrez le poids et la qualité, et communiquez la capacité de traitement disponible.</p>
-    </div>
-    <div class="hero-stamp" aria-hidden="true">
-      <svg viewBox="0 0 64 64" fill="none">
-        <path d="M18 48c13-2 24-13 30-32" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-        <ellipse cx="25" cy="40" rx="8" ry="3.5" transform="rotate(-35 25 40)" fill="currentColor" opacity=".75"/>
-        <ellipse cx="34" cy="30" rx="8" ry="3.5" transform="rotate(-48 34 30)" fill="currentColor" opacity=".55"/>
-        <ellipse cx="43" cy="20" rx="7" ry="3" transform="rotate(-60 43 20)" fill="currentColor" opacity=".38"/>
-      </svg>
     </div>
   </header>
 
@@ -33,14 +25,20 @@
     </div>
     <div class="field inline">
       <label for="day">Journée</label>
-      <input id="day" type="date" [value]="day()" (change)="onDayChange($event)" />
+      <span class="date-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4m8-4v4"/></svg>
+        <input id="day" type="date" [value]="day()" (change)="onDayChange($event)" />
+      </span>
     </div>
     @if (canManageMill()) {
       <div class="toolbar-actions">
         @if (selectedMill()) {
           <button type="button" class="btn btn-ghost" (click)="openMillForm(true)">Modifier la fiche</button>
         }
-        <button type="button" class="btn btn-ghost" (click)="openMillForm(false)">Nouveau pressoir</button>
+        <button type="button" class="btn btn-new" (click)="openMillForm(false)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Nouveau pressoir
+        </button>
       </div>
     }
   </div>
@@ -236,7 +234,10 @@
       <div class="card table-card">
         <div class="table-head">
           <div>
-            <span class="section-kicker">Journée du {{ day() }}</span>
+            <span class="section-kicker">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4m8-4v4"/></svg>
+              Journée du {{ day() }}
+            </span>
             <h2>Réceptions</h2>
           </div>
           <span class="count">{{ receipts().length }} réception(s)</span>
@@ -262,8 +263,14 @@
                 <tr class="empty-row">
                   <td colspan="5">
                     <div class="empty">
-                      <svg viewBox="0 0 24 24"><path d="M12 21V11"/><path d="M12 11c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5Z"/><path d="M12 14c0-3-2.2-5-5.5-5 0 3 2.2 5 5.5 5Z"/></svg>
-                      <p>{{ loading() ? 'Chargement…' : selectedMill() ? 'Aucune réception ce jour' : 'Aucun pressoir enregistré' }}</p>
+                      <svg class="crate" viewBox="0 0 64 56" aria-hidden="true">
+                        <path class="leaf" d="M31 18c-1-8 3-13 11-15 1 8-3 13-11 15Z"/>
+                        <path class="leaf soft" d="M31 19c-6-6-12-7-18-4 4 6 10 7 18 4Z"/>
+                        <path class="box" d="M8 24h48l-4 26a3 3 0 0 1-3 2.6H15a3 3 0 0 1-3-2.6Z"/>
+                        <path class="slats" d="M11 33h42M12.5 42h39M22 24v28m10-28v28m10-28v28"/>
+                        <circle class="olive" cx="24" cy="21" r="3.6"/><circle class="olive" cx="34" cy="20" r="3.6"/><circle class="olive" cx="43" cy="21.5" r="3.4"/>
+                      </svg>
+                      <p>{{ loading() ? 'Chargement…' : selectedMill() ? 'Aucune réception pour cette journée' : 'Aucun pressoir enregistré' }}</p>
                       @if (!loading() && !selectedMill()) {
                         <small>Créez la fiche du pressoir pour commencer.</small>
                       }

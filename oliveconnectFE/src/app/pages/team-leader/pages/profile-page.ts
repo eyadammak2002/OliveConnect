@@ -15,12 +15,12 @@ import { TlIcon } from '../shared/ui';
         <span class="tl-avatar lg">{{ initials() }}</span>
         <div style="flex:1;min-width:200px">
           <h2 style="font-size:20px">{{ user()?.fullName }}</h2>
-          <p style="color:var(--tl-soft)">Chef d’équipe de récolte</p>
+          <p class="muted">Chef d’équipe de récolte</p>
           <p style="margin-top:6px;display:flex;gap:6px;align-items:center;font-size:13.5px"><tl-icon name="mail" [size]="15" /> {{ user()?.email }}</p>
         </div>
         <dl class="kv" style="grid-template-columns:auto auto;gap:6px 24px">
           <dt>Tournées</dt><dd>{{ store.stats().assigned }}</dd>
-          <dt>Opérations</dt><dd>{{ store.operations().length }}</dd>
+          <dt>Vergers récoltés</dt><dd>{{ store.stats().harvestedOrchards }}</dd>
           <dt>Total récolté</dt><dd>{{ store.stats().totalKg | number: '1.0-0' : 'fr' }} kg</dd>
         </dl>
       </article>
@@ -46,10 +46,10 @@ export class ProfilePage {
   protected readonly initials = computed(() => (this.user()?.fullName ?? 'CE').split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase());
   protected readonly can = [
     'Consulter les tournées qui vous sont affectées',
-    'Démarrer, suspendre, reprendre et terminer vos tournées',
+    'Démarrer et terminer vos tournées',
     'Enregistrer les quantités récoltées et mettre à jour le statut des vergers',
-    'Signaler une absence ou un incident au responsable de collecte',
-    'Consulter et exporter l’historique de vos opérations',
+    'Signaler un incident (absence, panne, météo…) au responsable de collecte',
+    'Consulter et exporter l’historique de vos récoltes',
   ];
   protected readonly cannot = [
     'Créer, modifier ou annuler une tournée (responsable de collecte)',

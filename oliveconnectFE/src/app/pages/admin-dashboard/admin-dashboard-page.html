@@ -1,4 +1,12 @@
+
 <main class="admin-dashboard">
+  <header class="oc-banner">
+    <div class="oc-banner-copy">
+      <h1>Tableau de bord</h1>
+      <p>Voici un aperçu global de votre coopérative.</p>
+    </div>
+  </header>
+
   @if (error()) {
     <p class="dashboard-alert" role="status">
       {{ error() }}
@@ -6,29 +14,108 @@
     </p>
   }
 
-  <section class="kpis" aria-label="Indicateurs de la coopérative">
-    <a class="kpi" routerLink="/users">
-      <span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="7.5" r="3.5"/><circle cx="16.5" cy="8.5" r="2.8"/><path d="M1.5 20c0-4 3.1-7 7-7s7 3 7 7Z"/><path d="M15 13.3c.5-.2 1-.3 1.5-.3 3.3 0 6 2.6 6 6.3h-5.6"/></svg></span>
-      <div class="kpi-copy"><strong>{{ usersLoading() ? '…' : farmers().length }}</strong><span>Agriculteurs</span></div>
-      @if (farmerTrend() !== null) { <span class="kpi-trend">↑ +{{ farmerTrend() }}%</span> }
-      <svg class="kpi-spark" viewBox="0 0 120 48" preserveAspectRatio="none" aria-hidden="true"><path class="area" [attr.d]="farmerSpark().area"/><path class="line" [attr.d]="farmerSpark().line"/></svg>
-    </a>
-    <a class="kpi" routerLink="/orchard-map">
-      <span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-3.3 0-5.8 2.3-6 5.3A4.6 4.6 0 0 0 3 12c0 2.6 2.1 4.6 4.7 4.6h3.3V22h2v-5.4h3.3c2.6 0 4.7-2 4.7-4.6a4.6 4.6 0 0 0-3-4.2c-.2-3-2.7-5.3-6-5.3Z"/></svg></span>
-      <div class="kpi-copy"><strong>{{ mapLoading() && orchardsLoading() ? '…' : orchardCount() }}</strong><span>Vergers enregistrés</span></div>
-      <svg class="kpi-spark" viewBox="0 0 120 48" preserveAspectRatio="none" aria-hidden="true"><path class="area" [attr.d]="orchardSpark().area"/><path class="line" [attr.d]="orchardSpark().line"/></svg>
-    </a>
-    <article class="kpi amber" title="Tournées de collecte planifiées ou en cours">
-      <span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h6l1.5 5H19a2 2 0 0 1 2 2v3h-1.2a3.5 3.5 0 0 0-6.6 0H10a4.5 4.5 0 0 0-7-2.8V7a2 2 0 0 1 2-2Zm1.5 2v3h4.4L10 7Z"/><circle cx="6.5" cy="16.5" r="3.5"/><circle cx="16.5" cy="17" r="2.5"/></svg></span>
-      <div class="kpi-copy"><strong>{{ toursLoading() ? '…' : (toursAvailable() ? activeTours().length : '—') }}</strong><span>Collectes en cours</span></div>
-      @if (tourTrend() !== null) { <span class="kpi-trend">↑ +{{ tourTrend() }}%</span> }
-      <svg class="kpi-spark" viewBox="0 0 120 48" preserveAspectRatio="none" aria-hidden="true"><path class="area" [attr.d]="tourSpark().area"/><path class="line" [attr.d]="tourSpark().line"/></svg>
-    </article>
-    <a class="kpi" routerLink="/mill">
-      <span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h20V10l-5 3V10l-5 3V10l-5 3V3H3v18Z"/><path class="leaf" d="M17 2c-3 0-4.5 1.6-4.5 3.8 2.4 0 4.5-1.4 4.5-3.8Z"/></svg></span>
-      <div class="kpi-copy"><strong>{{ millsLoading() ? '…' : activeMills() }}</strong><span>Pressoirs actifs</span></div>
-      <svg class="kpi-spark" viewBox="0 0 120 48" preserveAspectRatio="none" aria-hidden="true"><path class="area" [attr.d]="millSpark().area"/><path class="line" [attr.d]="millSpark().line"/></svg>
-    </a>
+  <section class="kpi-background"
+           aria-label="Indicateurs de la coopérative">
+
+    <!-- Les 4 cartes KPI -->
+    <div class="kpis">
+
+      <!-- Carte 1 : Agriculteurs -->
+      <a class="kpi" routerLink="/users">
+        <span class="kpi-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="8.5" cy="7.5" r="3.5"/>
+            <circle cx="16.5" cy="8.5" r="2.8"/>
+            <path d="M1.5 20c0-4 3.1-7 7-7s7 3 7 7Z"/>
+            <path d="M15 13.3c.5-.2 1-.3 1.5-.3 3.3 0 6 2.6 6 6.3h-5.6"/>
+          </svg>
+        </span>
+
+        <div class="kpi-copy">
+          <strong>{{ usersLoading() ? '…' : farmers().length }}</strong>
+          <span>Agriculteurs</span>
+        </div>
+
+        @if (farmerTrend() !== null) {
+          <span class="kpi-trend">↑ +{{ farmerTrend() }}%</span>
+        }
+
+        <svg class="kpi-spark" viewBox="0 0 120 48"
+             preserveAspectRatio="none" aria-hidden="true">
+          <path class="area" [attr.d]="farmerSpark().area"/>
+          <path class="line" [attr.d]="farmerSpark().line"/>
+        </svg>
+      </a>
+
+      <!-- Carte 2 : Vergers -->
+      <a class="kpi" routerLink="/orchard-map">
+        <span class="kpi-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.5c-3.3 0-5.8 2.3-6 5.3A4.6 4.6 0 0 0 3 12c0 2.6 2.1 4.6 4.7 4.6h3.3V22h2v-5.4h3.3c2.6 0 4.7-2 4.7-4.6a4.6 4.6 0 0 0-3-4.2c-.2-3-2.7-5.3-6-5.3Z"/>
+          </svg>
+        </span>
+
+        <div class="kpi-copy">
+          <strong>{{ mapLoading() && orchardsLoading() ? '…' : orchardCount() }}</strong>
+          <span>Vergers enregistrés</span>
+        </div>
+
+        <svg class="kpi-spark" viewBox="0 0 120 48"
+             preserveAspectRatio="none" aria-hidden="true">
+          <path class="area" [attr.d]="orchardSpark().area"/>
+          <path class="line" [attr.d]="orchardSpark().line"/>
+        </svg>
+      </a>
+
+      <!-- Carte 3 : Collectes -->
+      <article class="kpi amber"
+               title="Tournées de collecte planifiées ou en cours">
+        <span class="kpi-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 5h6l1.5 5H19a2 2 0 0 1 2 2v3h-1.2a3.5 3.5 0 0 0-6.6 0H10a4.5 4.5 0 0 0-7-2.8V7a2 2 0 0 1 2-2Zm1.5 2v3h4.4L10 7Z"/>
+            <circle cx="6.5" cy="16.5" r="3.5"/>
+            <circle cx="16.5" cy="17" r="2.5"/>
+          </svg>
+        </span>
+
+        <div class="kpi-copy">
+          <strong>{{ toursLoading() ? '…' : (toursAvailable() ? activeTours().length : '—') }}</strong>
+          <span>Collectes en cours</span>
+        </div>
+
+        @if (tourTrend() !== null) {
+          <span class="kpi-trend">↑ +{{ tourTrend() }}%</span>
+        }
+
+        <svg class="kpi-spark" viewBox="0 0 120 48"
+             preserveAspectRatio="none" aria-hidden="true">
+          <path class="area" [attr.d]="tourSpark().area"/>
+          <path class="line" [attr.d]="tourSpark().line"/>
+        </svg>
+      </article>
+
+      <!-- Carte 4 : Pressoirs -->
+      <a class="kpi" routerLink="/mill">
+        <span class="kpi-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 21h20V10l-5 3V10l-5 3V10l-5 3V3H3v18Z"/>
+            <path class="leaf" d="M17 2c-3 0-4.5 1.6-4.5 3.8 2.4 0 4.5-1.4 4.5-3.8Z"/>
+          </svg>
+        </span>
+
+        <div class="kpi-copy">
+          <strong>{{ millsLoading() ? '…' : activeMills() }}</strong>
+          <span>Pressoirs actifs</span>
+        </div>
+
+        <svg class="kpi-spark" viewBox="0 0 120 48"
+             preserveAspectRatio="none" aria-hidden="true">
+          <path class="area" [attr.d]="millSpark().area"/>
+          <path class="line" [attr.d]="millSpark().line"/>
+        </svg>
+      </a>
+
+    </div>
   </section>
 
   <section class="insight-grid">
@@ -99,7 +186,7 @@
       } @else if (activities().length) {
         <ol class="timeline">
           @for (activity of activities(); track activity.id) {
-            <li>
+            <li [attr.data-kind]="activity.kind">
               <i class="node" aria-hidden="true"></i>
               <time [attr.datetime]="activity.date" [title]="activity.date | date:'dd/MM/yyyy HH:mm'">{{ relativeTime(activity.date) }}</time>
               <span class="event-icon" [attr.data-kind]="activity.kind" aria-hidden="true">

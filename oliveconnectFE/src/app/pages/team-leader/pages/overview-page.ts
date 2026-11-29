@@ -33,17 +33,17 @@ import { TlEmpty, TlIcon } from '../shared/ui';
         <article class="tl-card tl-stat">
           <div class="top"><span>Quantité récoltée</span><span class="ico orange"><tl-icon name="scale" /></span></div>
           <div class="value">{{ s().totalKg | number: '1.0-0' : 'fr' }}<small> kg</small></div>
-          <span class="tl-trend">{{ s().todayKg | number: '1.0-0' : 'fr' }} kg aujourd’hui</span>
+          <span class="tl-trend">sur {{ s().estimatedKg | number: '1.0-0' : 'fr' }} kg estimés</span>
         </article>
         <article class="tl-card tl-stat">
-          <div class="top"><span>Objectif du jour</span><span class="ico blue"><tl-icon name="gauge" /></span></div>
+          <div class="top"><span>Tournée du jour</span><span class="ico blue"><tl-icon name="gauge" /></span></div>
           <div class="value">{{ s().dailyProgress }}<small> %</small></div>
-          <span class="tl-trend">sur {{ s().dailyTargetKg | number: '1.0-0' : 'fr' }} kg</span>
+          <span class="tl-trend">{{ s().todayKg | number: '1.0-0' : 'fr' }} kg sur {{ s().dailyTargetKg | number: '1.0-0' : 'fr' }} kg</span>
         </article>
       </section>
 
-      <section style="display:flex;flex-direction:column;gap:14px">
-        <h2 style="font-size:16px">Ma tournée du jour</h2>
+      <section class="tl-stack">
+        <h2 class="section-title">Ma tournée du jour</h2>
         @if (store.todayTour(); as t) {
           <tl-tour-card [tour]="t" />
         } @else {
@@ -52,15 +52,15 @@ import { TlEmpty, TlIcon } from '../shared/ui';
       </section>
 
       <article class="tl-card">
-        <header><h2>Alertes récentes</h2><a class="btn sm ghost" routerLink="../alerts">Tout voir</a></header>
+        <header><h2>Incidents transmis récemment</h2><a class="btn sm ghost" routerLink="../alerts">Tout voir</a></header>
         <div class="list">
           @for (a of recentAlerts(); track a.id) {
-            <button type="button" class="row-item" style="border:0;background:transparent;text-align:left;cursor:pointer;width:100%;border-bottom:1px solid #eef1ec" (click)="store.alertDetailId.set(a.id)">
-              <span class="tl-avatar sm" style="background:#fff1d6;color:#b45309"><tl-icon name="alert" [size]="16" /></span>
-              <span class="grow"><strong>{{ a.type }}</strong><small>{{ store.orchardById(a.orchardId)?.name }} · {{ a.at | date: 'dd/MM HH:mm' }}</small></span>
-              <span [class]="'tl-pill prio ' + a.priority">{{ a.priority }}</span>
-            </button>
-          } @empty { <tl-empty icon="circle-check" title="Rien à signaler">Aucune alerte récente.</tl-empty> }
+            <div class="row-item">
+              <span class="tl-avatar sm warn"><tl-icon name="alert" [size]="16" /></span>
+              <span class="grow"><strong>{{ a.type }}</strong><small>{{ a.message }}</small></span>
+              <time class="muted">{{ a.at | date: 'dd/MM HH:mm' }}</time>
+            </div>
+          } @empty { <tl-empty icon="circle-check" title="Rien à signaler">Aucun incident transmis.</tl-empty> }
         </div>
       </article>
     }`,

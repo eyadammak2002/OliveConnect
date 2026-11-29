@@ -37,6 +37,13 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { roles: ['FARMER', 'ADMIN', 'COLLECTION_MANAGER', 'TEAM_LEADER', 'LOGISTICS_MANAGER', 'MILL_MANAGER'] },
   },
+  {
+    path: 'dashboard/collection',
+    loadComponent: () => import('./pages/collection-dashboard/collection-dashboard-page')
+      .then((module) => module.CollectionDashboardPage),
+    canActivate: [authGuard],
+    data: { roles: ['COLLECTION_MANAGER'] },
+  },
   { path: 'harvest-requests', component: HarvestRequestsPage, canActivate: [authGuard], data: { roles: ['FARMER', 'COLLECTION_MANAGER'] } },
   { path: 'tours', component: ToursPage, canActivate: [authGuard], data: { roles: ['COLLECTION_MANAGER', 'TEAM_LEADER', 'LOGISTICS_MANAGER'] } },
   {
@@ -67,6 +74,7 @@ export const routes: Routes = [
     data: { roles: ['ADMIN', 'FARMER'] },
   },*/
   { path: 'resources', canActivate: [authGuard], data: { roles: ['ADMIN', 'LOGISTICS_MANAGER'] }, loadChildren: () => import('./pages/resources/resources.routes').then((m) => m.RESOURCES_ROUTES) },
+  { path: 'pressoirs', canActivate: [authGuard], data: { roles: ['ADMIN', 'MILL_MANAGER', 'COLLECTION_MANAGER'] }, loadComponent: () => import('./pages/pressoirs/pressoirs-page').then((m) => m.PressoirsPage) },
   { path: 'mill', canActivate: [authGuard], data: { roles: ['ADMIN', 'MILL_MANAGER', 'COLLECTION_MANAGER'] }, loadComponent: () => import('./pages/mill/mill-page').then((m) => m.MillPage) },
   { path: '**', redirectTo: 'login' },
 ];

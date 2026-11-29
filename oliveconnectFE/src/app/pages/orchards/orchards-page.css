@@ -342,3 +342,11 @@
   .submit-button,
   .cancel-button { transition: none; }
 }
+
+/* Sélection multiple des variétés (cases à cocher en pastilles) */
+.field-label { color: inherit; font-size: 14px; font-weight: 700; }
+.variety-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.variety-chip { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border: 1px solid #d9e3d3; border-radius: 999px; background: #fff; color: #26372c; cursor: pointer; font-size: 13.5px; font-weight: 500; transition: background .14s ease, border-color .14s ease; }
+.variety-chip:hover { border-color: #b7d29f; background: #f4f8f0; }
+.variety-chip input { width: 16px; height: 16px; margin: 0; accent-color: #164d32; }
+.variety-chip.on { border-color: #164d32; background: #e8f0e3; color: #164d32; font-weight: 600; }

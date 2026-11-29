@@ -554,3 +554,195 @@
 @media (max-width: 600px) {
   .admin-greeting { display: none; }
 }
+
+/* ---------- Admin : sidebar et header compacts, ajustés à l'écran ---------- */
+.agriculture-shell.light-shell .sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-basis: clamp(220px, 16vw, 248px);
+  width: clamp(220px, 16vw, 248px);
+  padding: clamp(10px, 2vh, 18px) 10px clamp(8px, 1.6vh, 14px);
+  overflow: hidden;
+}
+.agriculture-shell.light-shell .main { margin-left: clamp(220px, 16vw, 248px); }
+.light-shell .brand { flex: 0 0 auto; gap: 10px; padding: 0 6px clamp(6px, 1.6vh, 16px); }
+.light-shell .brand-mark { width: clamp(36px, 5.6vh, 48px); height: clamp(36px, 5.6vh, 48px); }
+.light-shell .brand-name { font-size: clamp(17px, 2.4vh, 19px); }
+.light-shell .brand-tag { font-size: 11.5px; }
+/* La navigation prend la place restante ; elle ne défile que sur les très petits écrans */
+.light-shell .nav { flex: 1 1 auto; min-height: 0; gap: clamp(1px, .35vh, 4px); margin-top: clamp(4px, 1vh, 10px); overflow-y: auto; scrollbar-width: none; }
+.light-shell .nav::-webkit-scrollbar { display: none; }
+.light-shell .nav a,
+.light-shell .nav-soon { flex: 0 0 auto; min-height: clamp(32px, 5.1vh, 42px); gap: 12px; padding: 4px 12px; font-size: 13px; }
+.light-shell .nav a.active { min-height: clamp(34px, 5.4vh, 44px); }
+.light-shell .nav a svg,
+.light-shell .nav-soon svg { width: 20px; height: 20px; }
+.nav-badge { min-width: 19px; height: 19px; font-size: 11px; }
+.light-shell .sidebar-bottom { flex: 0 0 auto; gap: clamp(6px, 1vh, 10px); padding-top: clamp(10px, 10vh, 96px); }
+.sidebar-branch { top: -6px; left: -10px; width: auto; height: clamp(0px, 10vh, 96px); aspect-ratio: 260 / 150; }
+.sidebar-account { gap: 10px; padding: clamp(6px, 1vh, 9px) 10px; border-radius: 12px; }
+.sidebar-account-avatar { width: clamp(30px, 4.6vh, 38px); height: clamp(30px, 4.6vh, 38px); }
+.sidebar-account-avatar svg { width: 60%; height: 60%; }
+.sidebar-account-copy strong { font-size: 13px; }
+.sidebar-account-copy small { font-size: 11px; }
+.sidebar-logout { min-height: clamp(32px, 4.8vh, 40px); border-radius: 12px; font-size: 13px; }
+.sidebar-logout svg { width: 18px; height: 18px; }
+
+.agriculture-shell.light-shell .topbar { min-height: clamp(54px, 8vh, 68px); gap: clamp(12px, 1.4vw, 20px); padding: 6px clamp(14px, 1.8vw, 26px); }
+.agriculture-shell.light-shell .burger { width: 34px; height: 34px; }
+.agriculture-shell.light-shell .burger svg { width: 24px; height: 24px; }
+.admin-greeting { gap: 2px; }
+.admin-greeting strong { font-size: clamp(16px, 1.3vw, 19px); }
+.admin-greeting > span { font-size: 12px; }
+.light-shell .header-search { width: min(100%, 480px); height: clamp(36px, 5.2vh, 42px); padding: 0 14px; }
+.light-shell .header-search svg { width: 18px; height: 18px; }
+.light-shell .header-search input { font-size: 13px; }
+.agriculture-shell.light-shell .notification-center { padding-right: 12px; }
+.agriculture-shell.light-shell .notification-trigger { width: 38px; height: 38px; }
+.agriculture-shell.light-shell .notification-trigger svg { width: 24px; height: 24px; }
+.agriculture-shell.light-shell .notification-badge { min-width: 19px; height: 19px; font-size: 10px; }
+.agriculture-shell.light-shell .avatar { width: clamp(34px, 5vh, 40px); height: clamp(34px, 5vh, 40px); font-size: 15px; }
+.light-shell .profile-trigger { min-height: 40px; }
+
+/* Dashboard admin : sur desktop, la zone principale occupe exactement l'écran */
+
+@media (max-width: 960px) {
+  .agriculture-shell.light-shell .main { margin-left: 0; }
+}
+
+/* Header de la carte des vergers : profil à gauche, notifications et déconnexion à droite */
+.fit-shell.light-shell .header-logout,
+.light-shell .header-logout {
+  display: grid;
+  order: 5;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #202820;
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.light-shell .header-logout:hover { background: #eef3ec; color: #174d2b; }
+.light-shell .header-logout svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.light-shell .profile-trigger .user-role { color: #6f7b70; font-size: 11px; letter-spacing: 0; text-transform: none; }
+.map-shell.light-shell .profile-menu { order: 1; margin-right: auto; }
+.map-shell.light-shell .notification-center { order: 3; margin-left: auto; padding-right: 0; border-right: 0; }
+.agriculture-shell.light-shell.map-shell .topbar { background: rgba(255, 255, 255, .92); }
+.sidebar-quote {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(10px, 1.6vh, 14px) 14px;
+  border: 1px solid rgba(255, 255, 255, .24);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .06);
+}
+.sidebar-quote svg { width: 26px; height: 26px; flex: 0 0 auto; fill: #8fd14f; }
+.sidebar-quote p { margin: 0; color: #f1f7ec; font-family: var(--font-display); font-size: 15px; font-style: italic; line-height: 1.35; }
+
+/* ==========================================================
+   Sidebar admin : image menu.png + voile vert forêt
+   ========================================================== */
+.agriculture-shell.light-shell .sidebar {
+  --sb-forest: #0b3d28;
+  --sb-deep: #123f2b;
+  --sb-olive: #6e9f3d;
+  --sb-lime: #a6ce39;
+  --sb-beige: #f3f1e7;
+  border-right: 1px solid rgba(166, 206, 57, .12);
+  background:
+    linear-gradient(180deg, rgba(11, 61, 40, .78) 0%, rgba(18, 63, 43, .62) 45%, rgba(11, 61, 40, .55) 72%, rgba(11, 61, 40, .82) 100%),
+    url('../image/menu.png') center / cover no-repeat,
+    #0b3d28;
+  box-shadow: 4px 0 24px rgba(5, 30, 18, .18);
+  color: #fff;
+}
+
+/* Logo + séparation fine */
+.light-shell .brand {
+  position: relative;
+  padding-bottom: clamp(10px, 1.8vh, 18px);
+  border-bottom: 0;
+}
+.light-shell .brand::after {
+  position: absolute;
+  right: 6px;
+  bottom: 0;
+  left: 6px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(243, 241, 231, .35) 20%, rgba(243, 241, 231, .35) 80%, transparent);
+  content: '';
+}
+.light-shell .brand-mark { color: var(--sb-lime); filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .25)); }
+.light-shell .brand-mark circle { stroke: var(--sb-lime); }
+.light-shell .brand-mark ellipse { fill: var(--sb-lime); }
+.light-shell .brand-name { color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .25); }
+.light-shell .brand-tag { color: var(--sb-beige); opacity: .9; }
+
+/* Liens */
+.light-shell .nav { gap: clamp(2px, .45vh, 5px); margin-top: clamp(8px, 1.4vh, 14px); }
+.light-shell .nav a,
+.light-shell .nav-soon {
+  gap: 13px;
+  padding: 4px 12px 4px 14px;
+  border-radius: 11px;
+  color: rgba(255, 255, 255, .92);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: .005em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .22);
+  transition: background .2s ease, color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.light-shell .nav a svg,
+.light-shell .nav-soon svg { width: 20px; height: 20px; stroke-width: 1.6; color: rgba(243, 241, 231, .92); transition: color .2s ease; }
+.light-shell .nav a:hover {
+  background: rgba(243, 241, 231, .1);
+  color: #fff;
+  transform: translateX(2px);
+}
+.light-shell .nav a:hover svg { color: var(--sb-lime); }
+.light-shell .nav-soon { opacity: .62; }
+
+/* Page active : fond vert clair translucide + bordure olive lumineuse à gauche */
+.light-shell .nav a.active {
+  min-height: clamp(34px, 5.4vh, 44px);
+  background: linear-gradient(90deg, rgba(166, 206, 57, .3), rgba(110, 159, 61, .16));
+  box-shadow: inset 0 0 0 1px rgba(166, 206, 57, .28), 0 6px 16px rgba(5, 30, 18, .22);
+  color: #fff;
+  font-weight: 600;
+  transform: none;
+}
+.light-shell .nav a.active svg { color: var(--sb-lime); }
+.light-shell .nav a.active::before {
+  display: block;
+  top: 7px;
+  bottom: 7px;
+  left: 0;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--sb-lime);
+  box-shadow: 0 0 10px rgba(166, 206, 57, .8), 0 0 2px var(--sb-olive);
+}
+
+/* Bas : l'image fournit déjà la décoration végétale */
+.light-shell .sidebar-branch { display: none; }
+.light-shell .sidebar-bottom { padding-top: clamp(10px, 4vh, 40px); }
+.sidebar-quote {
+  border: 1px solid rgba(243, 241, 231, .28);
+  background: rgba(11, 61, 40, .38);
+  backdrop-filter: blur(6px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 8px 18px rgba(5, 30, 18, .2);
+}
+.sidebar-quote svg { fill: var(--sb-lime, #a6ce39); }
+.sidebar-quote p { color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .25); }
+.sidebar-account,
+.sidebar-logout { border-color: rgba(243, 241, 231, .28); background: rgba(11, 61, 40, .38); backdrop-filter: blur(6px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .light-shell .nav a, .light-shell .nav-soon, .light-shell .nav a svg { transition: none; }
+}

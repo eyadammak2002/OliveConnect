@@ -25,5 +25,6 @@ public record HarvestRequestResponse(
         TourStatus tourStatus,
         String rejectionReason,
         UUID farmerId,
-        String farmerName) {
+        String farmerName,
+        Integer preferredHour) {
 }

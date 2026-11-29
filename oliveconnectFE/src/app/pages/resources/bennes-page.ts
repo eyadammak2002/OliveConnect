@@ -15,7 +15,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule],
   templateUrl: './bennes-page.html',
-  styleUrl: './bennes-page.css',
+  styleUrl: './resources-shared.css',
 })
 export class BennesPage implements OnInit {
   bennes: Benne[] = [];

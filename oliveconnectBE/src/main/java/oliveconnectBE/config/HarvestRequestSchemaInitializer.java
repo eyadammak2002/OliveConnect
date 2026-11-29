@@ -45,6 +45,8 @@ public class HarvestRequestSchemaInitializer implements ApplicationRunner {
         addColumn("harvest_requests", "rejection_reason", "text");
         addColumn("harvest_requests", "urgency_reason", "text");
         addColumn("harvest_requests_queue", "urgency_reason", "text");
+        addColumn("harvest_requests", "preferred_hour", "int");
+        addColumn("harvest_requests_queue", "preferred_hour", "int");
         for (HarvestRequest request : harvestRequestRepository.findAll()) {
             lookupRepository.save(new HarvestRequestLookup(request.getKey().getId(), request.getKey().getFarmerId()));
             HarvestRequestQueue row = new HarvestRequestQueue();
@@ -55,6 +57,7 @@ public class HarvestRequestSchemaInitializer implements ApplicationRunner {
             row.setRequestType(request.getRequestType());
             row.setStatus(request.getStatus());
             row.setPreferredDate(request.getPreferredDate());
+            row.setPreferredHour(request.getPreferredHour());
             row.setEstimatedQuantityKg(request.getEstimatedQuantityKg());
             row.setNotes(request.getNotes());
             row.setUrgencyReason(request.getUrgencyReason());

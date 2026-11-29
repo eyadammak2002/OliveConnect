@@ -29,9 +29,12 @@ public class MillServiceImpl implements MillService {
     private final MillRepository millRepository;
     private final ReceiptByMillDayRepository receiptRepository;
     private final MillMapper mapper;
+    private final PressoirLinkService pressoirLinks;
 
     public MillServiceImpl(MillRepository millRepository, ReceiptByMillDayRepository receiptRepository,
-                           MillMapper mapper) {
+                           MillMapper mapper,
+                           PressoirLinkService pressoirLinks) {
+        this.pressoirLinks = pressoirLinks;
         this.millRepository = millRepository;
         this.receiptRepository = receiptRepository;
         this.mapper = mapper;
@@ -48,7 +51,9 @@ public class MillServiceImpl implements MillService {
         if (request.active() == null) {
             mill.setActive(true);
         }
-        return mapper.toResponse(millRepository.save(mill));
+        Mill saved = millRepository.save(mill);
+        pressoirLinks.upsertResourceFor(saved);
+        return mapper.toResponse(saved);
     }
 
     @Override
@@ -73,7 +78,9 @@ public class MillServiceImpl implements MillService {
             mill.setAvailableCapacityKg(mill.getDailyCapacityKg());
             mill.setCapacityUpdatedAt(Instant.now());
         }
-        return mapper.toResponse(millRepository.save(mill));
+        Mill saved = millRepository.save(mill);
+        pressoirLinks.upsertResourceFor(saved);
+        return mapper.toResponse(saved);
     }
 
     @Override
