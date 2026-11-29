@@ -12,6 +12,7 @@ export interface User {
   fullName: string;
   role: string;
   createdAt: string;
+  enabled?: boolean;
 }
 
 export interface UserCreateRequest {

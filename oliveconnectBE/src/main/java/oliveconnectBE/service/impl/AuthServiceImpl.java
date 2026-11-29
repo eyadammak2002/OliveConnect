@@ -98,7 +98,7 @@ public class AuthServiceImpl implements AuthService {
         if (role == null) {
             throw new InvalidCredentialsException();
         }
-        return new UserResponse(user.getId(), user.getEmail(), user.getFullName(), role.name(), user.getCreatedAt());
+        return new UserResponse(user.getId(), user.getEmail(), user.getFullName(), role.name(), user.getCreatedAt(), user.isEnabled());
     }
 
     private Role supportedRole(String role) {

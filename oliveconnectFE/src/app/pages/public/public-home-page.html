@@ -1,89 +1,186 @@
 <main class="public-page">
   <header class="public-header">
-    <a class="public-brand" routerLink="/" aria-label="Accueil OliveConnect">
+    <a class="public-brand" routerLink="/" aria-label="OliveConnect, accueil">
       <svg viewBox="0 0 48 48" aria-hidden="true">
-        <circle cx="24" cy="24" r="23"/>
-        <path d="M14 33c8-1 15-8 20-19"/>
+        <circle cx="24" cy="24" r="22.5"/>
+        <path d="M14 34c8-2 15-9 20-20"/>
         <ellipse cx="19" cy="27" rx="5" ry="2.4" transform="rotate(-35 19 27)"/>
         <ellipse cx="25" cy="21" rx="5" ry="2.4" transform="rotate(-45 25 21)"/>
         <ellipse cx="31" cy="16" rx="4.4" ry="2.1" transform="rotate(-55 31 16)"/>
       </svg>
-      <span>
+      <span class="brand-copy">
         <strong>OliveConnect</strong>
         <small>Récolte &amp; pressoirs</small>
       </span>
     </a>
-    <nav aria-label="Navigation visiteur">
-      <a routerLink="/login" class="nav-login">Se connecter</a>
-      <a routerLink="/registration-request" class="nav-register">Demander une adhésion</a>
+
+    <nav class="public-nav" aria-label="Navigation principale">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Accueil</span>
+      </a>
+      <!--<a routerLink="/orchards">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V5l8-2 8 2v15M4 9h16M8 3v6m8-6v6M8 13h2m4 0h2m-8 4h2m4 0h2"/></svg>
+        <span>Mes parcelles</span>
+      </a>
+      <a routerLink="/login">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m3-11a4 4 0 1 0 0-8 4 4 0 0 0 0 8m17 11v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Coopérative</span>
+      </a>
+      <a routerLink="/weather">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 4h4m-2-20a7 7 0 0 0-4 12.75c.6.4 1 1.05 1 1.75h6c0-.7.4-1.35 1-1.75A7 7 0 0 0 12 2z"/></svg>
+        <span>Conseils</span>
+      </a>
+      <a routerLink="/login">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 2z"/></svg>
+        <span>Paramètres</span>
+      </a>-->
     </nav>
+
+    <div class="header-tools">
+      <label class="header-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input type="search" [value]="search()" (input)="search.set($any($event.target).value)"
+               aria-label="Rechercher un verger" placeholder="Rechercher une parcelle…" />
+      </label>
+
+    </div>
   </header>
 
-  <section class="public-hero">
-    <div>
-      <span class="eyebrow"><span></span> Coopérative oléicole connectée</span>
-      <h1>Du verger à la récolte,<br><em>chaque olive compte.</em></h1>
-      <p>Découvrez la filière agricole soutenue par OliveConnect et soumettez une demande pour rejoindre la coopérative.</p>
-      <div class="hero-actions">
-        <a routerLink="/registration-request" class="primary-link">Devenir agriculteur adhérent</a>
-        <a href="#orchards" class="secondary-link">Consulter les vergers</a>
+  <div class="public-content">
+    <section class="public-hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <span class="eyebrow"><span></span> Coopérative oléicole connectée</span>
+        <h1 id="hero-title">Du verger à la récolte,<br><em>chaque olive compte.</em></h1>
+        <p>Découvrez la filière agricole soutenue par OliveConnect et soumettez une demande pour rejoindre la coopérative.</p>
+        <div class="hero-actions">
+          <a routerLink="/registration-request" class="primary-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>
+            Devenir agriculteur adhérent
+            <svg class="arrow-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+          </a>
+          <a href="#orchards" class="secondary-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-2a4 4 0 0 1 4-4h3a4 4 0 0 1 4 4v2m-6-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6m6-6a3 3 0 0 1 0 6m3 3h1a4 4 0 0 1 4 4v2"/></svg>
+            Consulter les vergers
+          </a>
+        </div>
       </div>
-    </div>
-  </section>
+      <span class="hero-pagination" aria-hidden="true"><i></i><i></i><i></i></span>
+    </section>
 
-  <section class="public-stats" aria-label="Informations générales">
-    <article><small>Vergers publiés</small><strong>{{ orchards().length }}</strong></article>
-    <article><small>Gouvernorats</small><strong>{{ governorateCount() }}</strong></article>
-    <article><small>Superficie visible</small><strong>{{ totalArea() | number:'1.2-2' }} ha</strong></article>
-  </section>
+    <section class="public-stats" aria-label="Chiffres clés des vergers publics">
+      <article class="stat-card orchards-stat">
+        <span class="stat-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>
+        </span>
+        <div class="stat-copy"><small>Vergers publiés</small><strong>{{ orchards().length }}</strong></div>
+        <span class="stat-art orchard-art" aria-hidden="true"></span>
+      </article>
+      <article class="stat-card governorates-stat">
+        <span class="stat-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18l-1.5-6H5zM5 11l2-6h10l2 6M7 17v3m10-3v3M7 11V8m10 3V8M2 20h20"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/></svg>
+        </span>
+        <div class="stat-copy"><small>Gouvernorats</small><strong>{{ governorateCount() }}</strong></div>
+        <span class="stat-art map-art" aria-hidden="true"></span>
+      </article>
+      <article class="stat-card area-stat">
+        <span class="stat-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        </span>
+        <div class="stat-copy"><small>Superficie visible</small><strong>{{ totalArea() | number:'1.2-2' }} <small>ha</small></strong></div>
+        <span class="stat-art field-art" aria-hidden="true"></span>
+      </article>
+    </section>
 
-  <section class="orchard-directory" id="orchards">
-    <div class="directory-heading">
-      <div>
-        <span class="section-kicker">Répartition agricole</span>
-        <h2>Vergers visibles publiquement</h2>
-        <p>Vue non confidentielle : localisation administrative, superficie et maturité. Les adresses exactes et données des agriculteurs restent privées.</p>
+    <section class="orchard-directory" id="orchards" aria-labelledby="directory-title">
+      <div class="directory-heading">
+        <div class="directory-intro">
+          <span class="section-kicker">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11h4v9m2 0V4h4v16m2 0v-7h4v7"/></svg>
+            Répartition agricole
+          </span>
+          <p>Vue publique des parcelles : localisation administrative, superficie et maturité. Les adresses exactes et les données des agriculteurs restent privées.</p>
+        </div>
+        <div class="directory-filters">
+          <label class="public-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input type="search" [value]="search()" (input)="search.set($any($event.target).value)"
+                   aria-label="Filtrer par verger, gouvernorat, délégation ou variété"
+                   placeholder="Rechercher une parcelle…" />
+          </label>
+          <div class="status-filters" role="group" aria-label="Filtrer les parcelles">
+            <button type="button" class="filter-chip" [class.selected]="statusFilter() === 'ALL'"
+                    [attr.aria-pressed]="statusFilter() === 'ALL'" (click)="statusFilter.set('ALL')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              Toutes
+            </button>
+            <button type="button" class="filter-chip unavailable" disabled
+                    title="Le statut de parcelle n'est pas fourni par l'API publique">
+              <i class="filter-dot active-dot" aria-hidden="true"></i>Actives
+            </button>
+            <button type="button" class="filter-chip" [class.selected]="statusFilter() === 'URGENT'"
+                    [attr.aria-pressed]="statusFilter() === 'URGENT'" (click)="statusFilter.set('URGENT')">
+              <i class="filter-dot urgent-dot" aria-hidden="true"></i>Urgentes
+            </button>
+            <button type="button" class="filter-chip unavailable" disabled
+                    title="Les récoltes planifiées ne sont pas fournies par l'API publique">
+              <i class="filter-dot planned-dot" aria-hidden="true"></i>Planifiées
+            </button>
+          </div>
+        </div>
+        <p class="filter-note">Les filtres Actives et Planifiées nécessitent un statut que les données publiques ne fournissent pas.</p>
       </div>
-      <label class="public-search">
-        <span aria-hidden="true">⌕</span>
-        <input type="search" [value]="search()" (input)="search.set($any($event.target).value)"
-               placeholder="Gouvernorat, délégation, variété…" />
-      </label>
-    </div>
 
-    @if (loading()) {
-      <p class="public-message">Chargement des informations publiques…</p>
-    } @else if (error()) {
-      <p class="public-message error">{{ error() }}</p>
-    } @else if (filteredOrchards().length) {
-      <div class="public-orchard-grid">
-        @for (orchard of filteredOrchards(); track $index) {
-          <article>
-            <div class="orchard-location">
-              <span aria-hidden="true">♧</span>
-              <div>
-                <strong>{{ orchard.name }}</strong>
-                <small>{{ orchard.governorate }} · {{ orchard.delegation }}</small>
+      @if (loading()) {
+        <p class="public-message" role="status">Chargement des informations publiques…</p>
+      } @else if (error()) {
+        <p class="public-message error" role="alert">{{ error() }}</p>
+      } @else if (filteredOrchards().length) {
+        <div class="public-orchard-grid">
+          @for (orchard of filteredOrchards(); track $index) {
+            <article class="orchard-card">
+              <div class="orchard-photo" aria-hidden="true"></div>
+              <div class="orchard-details">
+                <div class="orchard-card-heading">
+                  <span class="orchard-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>
+                  </span>
+                  <div class="orchard-title">
+                    <h3>{{ orchard.name }}</h3>
+                    <p>{{ orchard.governorate }} · {{ orchard.delegation }}</p>
+                  </div>
+                  <span class="maturity" [attr.data-maturity]="orchard.maturityStatus">
+                    <i aria-hidden="true"></i>{{ maturityLabel(orchard.maturityStatus) }}
+                  </span>
+                </div>
+                <dl class="orchard-facts">
+                  <div>
+                    <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>Superficie</dt>
+                    <dd>{{ orchard.area | number:'1.2-2' }} ha</dd>
+                  </div>
+                  <div>
+                    <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-8m0 0c-5 0-8-3-8-8 5 0 8 3 8 8zm0-3c0-5 3-8 8-8 0 5-3 8-8 8z"/></svg>Oliviers</dt>
+                    <dd>{{ orchard.oliveTreeCount | number }}</dd>
+                  </div>
+                  <div>
+                    <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>Variétés</dt>
+                    <dd>{{ orchard.oliveVarieties }}</dd>
+                  </div>
+                </dl>
+                <a class="consult-link" routerLink="/login" [attr.aria-label]="'Consulter ' + orchard.name">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                  Consulter
+                  <svg class="consult-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </a>
               </div>
-            </div>
-            <dl>
-              <div><dt>Superficie</dt><dd>{{ orchard.area | number:'1.2-2' }} ha</dd></div>
-              <div><dt>Oliviers</dt><dd>{{ orchard.oliveTreeCount | number }}</dd></div>
-              <div><dt>Variétés</dt><dd>{{ orchard.oliveVarieties }}</dd></div>
-            </dl>
-            <span class="maturity" [attr.data-maturity]="orchard.maturityStatus">
-              {{ maturityLabel(orchard.maturityStatus) }}
-            </span>
-          </article>
-        }
-      </div>
-    } @else {
-      <p class="public-message">Aucun verger public ne correspond à votre recherche.</p>
-    }
-  </section>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="public-message">Aucun verger public ne correspond à vos filtres.</p>
+      }
+    </section>
 
-  <footer class="public-footer">
-    <span>OliveConnect · Coopérative oléicole</span>
-    <a routerLink="/login">Accès membres</a>
-  </footer>
+
+  </div>
 </main>

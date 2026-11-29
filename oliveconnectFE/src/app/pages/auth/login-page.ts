@@ -1,25 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
-import { Role } from '../../models/user.model';
-
-const landingPageByRole: Record<Role, string> = {
-  ADMIN: '/users',
-  FARMER: '/dashboard/farmer',
-  COLLECTION_MANAGER: '/orchard-map',
-  TEAM_LEADER: '/team-leader/overview',
-  LOGISTICS_MANAGER: '/resources/workers',
-  MILL_MANAGER: '/orchard-map',
-};
+import { roleHomeRoute } from '../../services/role-home-route';
 
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, RouterLinkActive],
   templateUrl: './login-page.html',
-  styleUrl: './auth-pages.css',
+  styleUrl: './login-page.css',
 })
 export class LoginPage {
   private readonly fb = inject(FormBuilder);
@@ -45,7 +36,7 @@ export class LoginPage {
     this.authService.login(this.form.getRawValue()).subscribe({
       next: ({ user }) => {
         this.loading.set(false);
-        void this.router.navigateByUrl(landingPageByRole[user.role]);
+        void this.router.navigateByUrl(roleHomeRoute(user.role));
       },
       error: (error: { status?: number }) => {
         this.loading.set(false);

@@ -5,6 +5,8 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from './services/auth.service';
 import { NotificationsService } from './services/notifications.service';
+import { HeaderSearchService } from './services/header-search.service';
+import { roleHomeRoute } from './services/role-home-route';
 
 @Component({
   selector: 'app-root',
@@ -19,9 +21,14 @@ export class AppComponent {
 
   readonly title = 'OliveConnect';
   readonly menuOpen = signal(false);
+  readonly profileMenuOpen = signal(false);
   readonly notificationsOpen = signal(false);
   readonly isAuthPage = signal(this.isPublicRoute(this.router.url));
   readonly isFarmerDashboard = signal(this.router.url.split(/[?#]/, 1)[0] === '/dashboard/farmer');
+  readonly isAdminDashboard = signal(this.router.url.split(/[?#]/, 1)[0] === '/dashboard/admin');
+  readonly isUsersPage = signal(this.router.url.split(/[?#]/, 1)[0] === '/users');
+  readonly isAdminPage = signal(this.isAdminPageRoute(this.router.url));
+  readonly headerSearch = inject(HeaderSearchService);
   readonly currentUser = this.authService.currentUser;
   readonly notificationState = this.notifications;
 
@@ -35,7 +42,12 @@ export class AppComponent {
     ).subscribe(({ urlAfterRedirects }) => {
       this.isAuthPage.set(this.isPublicRoute(urlAfterRedirects));
       this.isFarmerDashboard.set(urlAfterRedirects.split(/[?#]/, 1)[0] === '/dashboard/farmer');
+      this.isAdminDashboard.set(urlAfterRedirects.split(/[?#]/, 1)[0] === '/dashboard/admin');
+      this.isUsersPage.set(urlAfterRedirects.split(/[?#]/, 1)[0] === '/users');
+      this.isAdminPage.set(this.isAdminPageRoute(urlAfterRedirects));
+      this.headerSearch.query.set('');
       this.menuOpen.set(false);
+      this.profileMenuOpen.set(false);
       this.notificationsOpen.set(false);
     });
   }
@@ -55,6 +67,10 @@ export class AppComponent {
     }
   }
 
+  toggleProfileMenu(): void {
+    this.profileMenuOpen.update((open) => !open);
+  }
+
   userInitials(): string {
     const name = this.currentUser()?.fullName?.trim();
     return name
@@ -64,16 +80,17 @@ export class AppComponent {
 
   homeRoute(): string {
     const role = this.currentUser()?.role;
-    if (role === 'FARMER') return '/dashboard/farmer';
-    if (role === 'ADMIN') return '/users';
-    if (role === 'LOGISTICS_MANAGER') return '/resources/workers';
-    if (role === 'TEAM_LEADER') return '/team-leader/overview';
-    return '/orchard-map';
+    return role ? roleHomeRoute(role) : '/login';
   }
 
   private isPublicRoute(url: string): boolean {
     const path = url.split(/[?#]/, 1)[0];
     // L'espace Chef d'équipe possède sa propre coque (sidebar + header).
     return ['/', '/login', '/registration-request', '/accept-invitation'].includes(path) || path.startsWith('/team-leader');
+  }
+
+  private isAdminPageRoute(url: string): boolean {
+    const path = url.split(/[?#]/, 1)[0];
+    return path === '/dashboard/admin' || path === '/users';
   }
 }
