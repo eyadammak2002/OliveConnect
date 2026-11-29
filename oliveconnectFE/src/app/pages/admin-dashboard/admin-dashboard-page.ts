@@ -389,7 +389,9 @@ export class AdminDashboardPage implements OnInit {
       .filter((tour) => tour.status === 'COMPLETED' && (tour.harvestedQuantityKg ?? 0) > 0)
       .map((tour) => {
         const names = new Set((tour.harvestRequests ?? []).map((request) => request.orchardName?.trim().toLowerCase())
-          .concat((tour.stops ?? []).map((stop) => stop.orchardName?.trim().toLowerCase())));
+          .filter((name): name is string => name !== undefined)
+          .concat((tour.stops ?? []).map((stop) => stop.orchardName?.trim().toLowerCase())
+            .filter((name): name is string => name !== undefined)));
         const trees = [...names].reduce((sum, name) => sum + (name ? treesByOrchard.get(name) ?? 0 : 0), 0);
         return { date: new Date(tour.scheduledDate), kg: tour.harvestedQuantityKg ?? 0, trees };
       });
