@@ -27,6 +27,8 @@ export class AppComponent {
   readonly isFarmerDashboard = signal(this.router.url.split(/[?#]/, 1)[0] === '/dashboard/farmer');
   readonly isAdminDashboard = signal(this.router.url.split(/[?#]/, 1)[0] === '/dashboard/admin');
   readonly isUsersPage = signal(this.router.url.split(/[?#]/, 1)[0] === '/users');
+  /** Pages au header « profil à gauche, notifications et déconnexion à droite » (carte, pressoirs). */
+  readonly isOrchardMapPage = signal(this.isProfileHeaderRoute(this.router.url));
   readonly isAdminPage = signal(this.isAdminPageRoute(this.router.url));
   readonly headerSearch = inject(HeaderSearchService);
   readonly currentUser = this.authService.currentUser;
@@ -44,6 +46,7 @@ export class AppComponent {
       this.isFarmerDashboard.set(urlAfterRedirects.split(/[?#]/, 1)[0] === '/dashboard/farmer');
       this.isAdminDashboard.set(urlAfterRedirects.split(/[?#]/, 1)[0] === '/dashboard/admin');
       this.isUsersPage.set(urlAfterRedirects.split(/[?#]/, 1)[0] === '/users');
+      this.isOrchardMapPage.set(this.isProfileHeaderRoute(urlAfterRedirects));
       this.isAdminPage.set(this.isAdminPageRoute(urlAfterRedirects));
       this.headerSearch.query.set('');
       this.menuOpen.set(false);
@@ -91,6 +94,14 @@ export class AppComponent {
 
   private isAdminPageRoute(url: string): boolean {
     const path = url.split(/[?#]/, 1)[0];
-    return path === '/dashboard/admin' || path === '/users';
+    return path === '/dashboard/admin' || path === '/users' || this.isProfileHeaderRoute(url);
+  }
+
+  private isProfileHeaderRoute(url: string): boolean {
+    const path = url.split(/[?#]/, 1)[0];
+    if (['/dashboard/admin', '/users', '/orchard-map', '/mill', '/olive-varieties', '/notifications'].includes(path)) return true;
+    // Le responsable de collecte utilise la même coque claire sur ses pages de travail.
+    return this.authService.currentUser()?.role === 'COLLECTION_MANAGER'
+      && ['/harvest-requests', '/tours'].includes(path);
   }
 }

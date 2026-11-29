@@ -515,3 +515,53 @@ h1, h2, h3 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ==========================================================
+   Bannière de page commune (modèle : Variétés d'olivier)
+   <header class="oc-banner"><div class="oc-banner-copy">
+     <span class="oc-banner-pill"><span></span> Libellé</span><h1>…</h1><p>…</p>
+   </div>[contenu optionnel à droite]</header>
+   ========================================================== */
+.oc-banner {
+  position: relative;
+  display: flex;
+  min-height: clamp(130px, 18vh, 180px);
+  align-items: center;
+  gap: clamp(14px, 1.8vw, 26px);
+  overflow: hidden;
+  isolation: isolate;
+  margin: 0;
+  padding: clamp(16px, 2.4vh, 26px) clamp(18px, 2.2vw, 34px);
+  border: 1px solid #e3eadc;
+  border-radius: 20px;
+  background: #eef5e7;
+  box-shadow: 0 2px 6px rgba(20, 40, 25, .04), 0 10px 24px rgba(20, 40, 25, .06);
+}
+.oc-banner::before,
+.oc-banner::after { position: absolute; inset: 0; content: ''; pointer-events: none; }
+.oc-banner::before { z-index: -2; background: url('./image/bg.png') center 60% / cover no-repeat; }
+.oc-banner::after { z-index: -1; background: linear-gradient(90deg, rgba(245, 246, 236, .97) 0%, rgba(245, 246, 236, .9) 42%, rgba(245, 246, 236, .4) 66%, rgba(245, 246, 236, .05) 88%); }
+.oc-banner-copy { min-width: 0; margin-right: auto; }
+.oc-banner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #dcebcf;
+  color: #174d2b;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.oc-banner-pill > span { width: 7px; height: 7px; border-radius: 50%; background: #6f963f; }
+.oc-banner h1 { margin: 8px 0 6px; color: #103d25; font-family: var(--font-display); font-size: clamp(26px, 2.6vw, 38px); font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
+.oc-banner p { max-width: 680px; margin: 0; color: #33453a; font-size: 14.5px; line-height: 1.55; }
+@media (max-width: 1180px) {
+  .oc-banner { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .oc-banner { padding: 16px; }
+  .oc-banner::after { background: linear-gradient(180deg, rgba(245, 246, 236, .95), rgba(245, 246, 236, .82)); }
+}

@@ -1,11 +1,20 @@
-<main class="page tours-page">
-  <header class="tours-header">
-    <div>
-      <span class="eyebrow">Opérations de récolte</span>
-      <h1>{{ isManager() ? 'Planification des tournées' : isLeader() ? 'Mes tournées terrain' : 'Calendrier des tournées' }}</h1>
-      <p>{{ isManager() ? 'Choisissez une date, composez la tournée et vérifiez capacités et météo avant validation.' : isLeader() ? 'Consultez vos missions et suivez leur avancement.' : 'Suivi des tournées planifiées et des ressources mobilisées.' }}</p>
-    </div>
-  </header>
+<main class="tours-page" [class.page]="!isManager()" [class.light]="isManager()">
+  @if (isManager()) {
+    <header class="oc-banner">
+      <div class="oc-banner-copy">
+        <h1>Planification des tournées</h1>
+        <p>Choisissez une date, composez la tournée et vérifiez capacités et météo avant validation.</p>
+      </div>
+    </header>
+  } @else {
+    <header class="tours-header">
+      <div>
+        <span class="eyebrow">Opérations de récolte</span>
+        <h1>{{ isManager() ? 'Planification des tournées' : isLeader() ? 'Mes tournées terrain' : 'Calendrier des tournées' }}</h1>
+        <p>{{ isManager() ? 'Choisissez une date, composez la tournée et vérifiez capacités et météo avant validation.' : isLeader() ? 'Consultez vos missions et suivez leur avancement.' : 'Suivi des tournées planifiées et des ressources mobilisées.' }}</p>
+      </div>
+    </header>
+  }
 
   @if (error()) { <div class="notice error" role="alert">{{ error() }}</div> }
   @if (success()) { <div class="notice success" role="status">{{ success() }}</div> }

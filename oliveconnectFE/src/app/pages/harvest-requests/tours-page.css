@@ -45,3 +45,61 @@
 .notice.success { border: 1px solid #d4e4cc; background: #f1f7ed; color: #416d49; }
 .empty { margin: 0; padding: 24px 0 4px; border-top: 1px solid #edf1eb; color: #718075; }
 @media (max-width: 760px) { .tours-page { padding: 18px 14px 32px; } .completion-form { grid-template-columns: 1fr; } .tour-row { grid-template-columns: 54px minmax(0, 1fr); gap: 12px; } .tour-title { align-items: flex-start; flex-direction: column; } }
+/* ==========================================================
+   Responsable de collecte : même système que le tableau de bord
+   (appliqué uniquement avec .light, les autres rôles sont inchangés)
+   ========================================================== */
+.tours-page.light {
+  --forest: #164d32; --forest-dark: #0f3a25; --olive: #6e963f; --pale: #e8f0e3; --amber: #e9a23b;
+  --text: #26372c; --muted: #6b7a6e; --line: #e6ebe2; --radius: 14px;
+  --gap: clamp(18px, 2.2vh, 24px); --pad: clamp(16px, 1.6vw, 24px);
+  display: grid;
+  align-content: start;
+  gap: var(--gap);
+  width: min(100%, 1600px);
+  padding: var(--gap) clamp(16px, 2vw, 32px) 40px;
+  color: var(--text);
+}
+.tours-page.light > * { min-width: 0; margin: 0; }
+.tours-page.light .oc-banner { min-height: clamp(88px, 12vh, 128px); }
+.tours-page.light .notice { margin: 0; border-radius: var(--radius); font-size: 13.5px; }
+
+/* Liste des tournées : carte blanche, en-tête vert forêt */
+.tours-page.light .tour-list { overflow: hidden; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: 0 1px 2px rgba(22, 77, 50, .04), 0 4px 14px rgba(22, 77, 50, .04); }
+.tours-page.light .section-heading { margin: 0; padding: 14px var(--pad); background: var(--forest); }
+.tours-page.light .section-heading .eyebrow { color: #cfe3c0; font-size: 11.5px; letter-spacing: .06em; }
+.tours-page.light .section-heading h2 { margin: 2px 0 0; color: #fff; font-family: var(--font-body); font-size: 15.5px; font-weight: 700; }
+.tours-page.light .tour-count { min-width: 28px; height: 28px; padding: 0 8px; border-radius: 8px; background: rgba(255, 255, 255, .16); color: #fff; }
+.tours-page.light .tour-row { grid-template-columns: 64px minmax(0, 1fr); gap: 18px; padding: 18px var(--pad); border-top: 0; border-bottom: 1px solid #f0f3ed; }
+.tours-page.light .tour-row:last-child { border-bottom: 0; }
+.tours-page.light .tour-row:hover { background: #fafcf7; }
+.tours-page.light .tour-date { padding: 8px 4px; border-radius: 10px; background: var(--pale); color: var(--forest); }
+.tours-page.light .tour-date strong { font-size: 22px; }
+.tours-page.light .tour-date span, .tours-page.light .tour-date small { color: var(--muted); }
+.tours-page.light .tour-title h3 { color: var(--text); font-family: var(--font-body); font-size: 15px; font-weight: 700; }
+.tours-page.light .tour-status { display: inline-flex; align-items: center; gap: 6px; padding: 0; background: none; color: var(--text); font-size: 12.5px; font-weight: 500; }
+.tours-page.light .tour-status::before { width: 7px; height: 7px; border-radius: 50%; background: var(--olive); content: ''; }
+.tours-page.light .tour-status[data-status="IN_PROGRESS"]::before { background: var(--amber); }
+.tours-page.light .tour-status[data-status="COMPLETED"]::before { background: var(--forest); }
+.tours-page.light .tour-status[data-status="CANCELLED"] { color: var(--muted); }
+.tours-page.light .tour-status[data-status="CANCELLED"]::before { background: #c0574c; }
+.tours-page.light .harvested { color: var(--forest); font-size: 13.5px; }
+.tours-page.light .resource-line, .tours-page.light .tour-notes { color: var(--muted); font-size: 13px; }
+.tours-page.light .resource-line strong { color: var(--text); }
+.tours-page.light .orchard-stops { gap: 8px; margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #fafbf7; }
+.tours-page.light .stop-dot { border: 0; background: var(--olive); }
+.tours-page.light .stop strong { color: var(--text); }
+.tours-page.light .stop small { color: var(--muted); }
+.tours-page.light .urgent-badge { min-height: 20px; border: 0; border-radius: 6px; background: #fbecea; color: #b0473c; font-size: 10.5px; }
+.tours-page.light .urgent-reason { color: #a7562b !important; }
+.tours-page.light .tour-actions { gap: 8px; margin-top: 14px; }
+.tours-page.light .text-button { min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--forest); font-size: 12.5px; font-weight: 600; }
+.tours-page.light .text-button:hover { background: var(--pale); }
+.tours-page.light .text-button.danger { border-color: #efc7c1; color: #b0473c; }
+.tours-page.light .text-button.danger:hover { background: #fbecea; }
+.tours-page.light .empty { padding: 26px var(--pad); border-top: 0; color: var(--muted); font-size: 13.5px; }
+
+@media (max-width: 760px) {
+  .tours-page.light { padding: 14px 12px 28px; }
+  .tours-page.light .tour-row { grid-template-columns: 54px minmax(0, 1fr); gap: 12px; padding: 16px; }
+}

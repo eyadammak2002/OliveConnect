@@ -67,3 +67,73 @@
 .notice.success { border: 1px solid #d4e4cc; background: #f1f7ed; color: #416d49; }
 @media (max-width: 1000px) { .harvest-layout { grid-template-columns: 1fr; } .request-row { grid-template-columns: minmax(160px, 1fr) 100px 110px; } .request-actions { grid-column: 1 / -1; justify-content: flex-start; } }
 @media (max-width: 650px) { .harvest-page { padding: 18px 14px 32px; } .harvest-hero { padding: 23px; } .request-row { grid-template-columns: 1fr auto; padding: 15px 18px; } .request-main { grid-column: 1 / -1; } .request-actions { grid-column: 1 / -1; } .queue-filters { grid-template-columns: 1fr; padding-inline: 18px; } }
+
+/* ==========================================================
+   Responsable de collecte : même système que le tableau de bord
+   (appliqué uniquement avec .light, les autres rôles sont inchangés)
+   ========================================================== */
+.harvest-page.light {
+  --forest: #164d32; --forest-dark: #0f3a25; --olive: #6e963f; --pale: #e8f0e3; --amber: #e9a23b;
+  --text: #26372c; --muted: #6b7a6e; --line: #e6ebe2; --radius: 14px;
+  --gap: clamp(18px, 2.2vh, 24px); --pad: clamp(16px, 1.6vw, 24px);
+  display: grid;
+  align-content: start;
+  gap: var(--gap);
+  width: min(100%, 1600px);
+  padding: var(--gap) clamp(16px, 2vw, 32px) 40px;
+  color: var(--text);
+}
+.harvest-page.light > * { min-width: 0; margin: 0; }
+.harvest-page.light .oc-banner { min-height: clamp(88px, 12vh, 128px); }
+.harvest-page.light .notice { margin: 0; border-radius: var(--radius); font-size: 13.5px; }
+.harvest-page.light .card { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: 0 1px 2px rgba(22, 77, 50, .04), 0 4px 14px rgba(22, 77, 50, .04); }
+
+/* En-tête de liste vert forêt + filtres sur bandeau clair */
+.harvest-page.light .list-heading { padding: 14px var(--pad); background: var(--forest); }
+.harvest-page.light .section-kicker { color: #cfe3c0; font-size: 11.5px; letter-spacing: .06em; }
+.harvest-page.light .list-heading h2 { margin: 2px 0 0; color: #fff; font-family: var(--font-body); font-size: 15.5px; font-weight: 700; }
+.harvest-page.light .count { min-width: 28px; height: 28px; padding: 0 8px; border-radius: 8px; background: rgba(255, 255, 255, .16); color: #fff; }
+.harvest-page.light .queue-filters { grid-template-columns: minmax(170px, 220px) auto minmax(220px, 1fr); gap: 14px; padding: 12px var(--pad); border-bottom: 1px solid var(--line); background: #fafbf7; }
+.harvest-page.light .queue-filters select,
+.harvest-page.light .queue-filters input[type="search"] { min-height: 36px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--text); font-size: 13px; }
+.harvest-page.light .queue-filters select:focus,
+.harvest-page.light .queue-filters input[type="search"]:focus { border-color: var(--olive); outline: 0; box-shadow: 0 0 0 2px rgba(110, 150, 63, .25); }
+.harvest-page.light .queue-filters label { color: var(--text); }
+.harvest-page.light .queue-filters input[type="checkbox"] { accent-color: var(--forest); }
+
+/* Lignes de demandes */
+.harvest-page.light .request-row { grid-template-columns: minmax(220px, 1fr) 110px minmax(150px, auto) auto; gap: 16px; padding: 14px var(--pad); border-top: 0; border-bottom: 1px solid #f0f3ed; }
+.harvest-page.light .request-row:nth-of-type(even) { background: #fbfcf9; }
+.harvest-page.light .request-row:hover { background: #f4f8f0; }
+.harvest-page.light .request-row:last-child { border-bottom: 0; }
+.harvest-page.light .request-icon { display: none; }
+.harvest-page.light .request-main strong { color: var(--text); font-size: 14px; }
+.harvest-page.light .request-main small { color: var(--muted); font-size: 12.5px; }
+.harvest-page.light .request-quantity strong { color: var(--text); font-size: 15px; }
+.harvest-page.light .request-quantity small { color: var(--muted); }
+.harvest-page.light .urgency-reason, .harvest-page.light .rejection-reason { color: #a7562b !important; }
+.harvest-page.light .status { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--text); font-size: 12.5px; font-weight: 500; }
+.harvest-page.light .status::before { width: 7px; height: 7px; border-radius: 50%; background: #9aa59c; content: ''; }
+.harvest-page.light .status[data-status="PENDING"]::before { background: var(--amber); }
+.harvest-page.light .status[data-status="APPROVED"]::before,
+.harvest-page.light .status[data-status="SCHEDULED"]::before { background: var(--olive); }
+.harvest-page.light .status[data-status="COMPLETED"]::before { background: var(--forest); }
+.harvest-page.light .status[data-status="CANCELLED"] { color: var(--muted); }
+.harvest-page.light .status[data-status="CANCELLED"]::before { background: #c0574c; }
+.harvest-page.light .urgent-badge { min-height: 22px; border: 0; border-radius: 6px; background: #fbecea; color: #b0473c; font-size: 11px; }
+.harvest-page.light .request-actions { gap: 8px; }
+.harvest-page.light .text-button { min-height: 32px; padding: 0 12px; border: 1px solid var(--forest); border-radius: 8px; background: var(--forest); color: #fff; font-size: 12.5px; font-weight: 600; }
+.harvest-page.light .text-button:hover:not(:disabled) { background: var(--forest-dark); }
+.harvest-page.light .text-button.danger { border-color: #efc7c1; background: #fff; color: #b0473c; }
+.harvest-page.light .text-button.danger:hover:not(:disabled) { background: #fbecea; }
+.harvest-page.light .list-message { padding: 26px var(--pad); border-top: 0; color: var(--muted); font-size: 13.5px; }
+
+@media (max-width: 1000px) {
+  .harvest-page.light .request-row { grid-template-columns: minmax(160px, 1fr) 100px auto; }
+  .harvest-page.light .request-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+@media (max-width: 650px) {
+  .harvest-page.light { padding: 14px 12px 28px; }
+  .harvest-page.light .queue-filters { grid-template-columns: 1fr; }
+  .harvest-page.light .request-row { grid-template-columns: 1fr auto; padding: 14px 16px; }
+}

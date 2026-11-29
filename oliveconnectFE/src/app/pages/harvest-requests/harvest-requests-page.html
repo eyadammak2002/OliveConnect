@@ -1,11 +1,20 @@
-<section class="page harvest-page">
-  <header class="harvest-hero">
-    <div>
-      <span class="eyebrow"><span class="eyebrow-dot"></span> Demandes de récolte</span>
-      <h1>{{ isManager() ? 'Demandes à traiter' : 'Planifier une récolte' }}</h1>
-      <p>{{ isManager() ? 'Examinez les demandes et préparez les prochaines tournées.' : 'Déclarez une récolte planifiée ou urgente pour l’un de vos vergers.' }}</p>
-    </div>
-  </header>
+<section class="harvest-page" [class.page]="!isManager()" [class.light]="isManager()">
+  @if (isManager()) {
+    <header class="oc-banner">
+      <div class="oc-banner-copy">
+        <h1>Demandes à traiter</h1>
+        <p>Examinez les demandes et préparez les prochaines tournées.</p>
+      </div>
+    </header>
+  } @else {
+    <header class="harvest-hero">
+      <div>
+        <span class="eyebrow"><span class="eyebrow-dot"></span> Demandes de récolte</span>
+        <h1>{{ isManager() ? 'Demandes à traiter' : 'Planifier une récolte' }}</h1>
+        <p>{{ isManager() ? 'Examinez les demandes et préparez les prochaines tournées.' : 'Déclarez une récolte planifiée ou urgente pour l’un de vos vergers.' }}</p>
+      </div>
+    </header>
+  }
 
   @if (error()) {
     <div class="notice error" role="alert">{{ error() }}</div>

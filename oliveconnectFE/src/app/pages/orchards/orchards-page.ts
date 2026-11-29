@@ -156,6 +156,15 @@ export class OrchardsPage implements OnInit {
     );
   }
 
+  /**
+   * L'API accepte au plus 7 décimales (@Digits(fraction = 7), précision ≈ 1 cm),
+   * alors que la carte et le GPS en fournissent une quinzaine.
+   */
+  private roundCoordinate(value: number | string | null): number | null {
+    if (value === null || value === '') return null;
+    return Math.round(Number(value) * 1e7) / 1e7;
+  }
+
   googleMapsDirectionsUrl(orchard: Pick<Orchard, 'latitude' | 'longitude'>): string | null {
     if (orchard.latitude === null || orchard.longitude === null) return null;
     const destination = `${orchard.latitude},${orchard.longitude}`;
@@ -196,8 +205,8 @@ export class OrchardsPage implements OnInit {
     const request: OrchardRequest = {
       ...raw,
       oliveVarieties: raw.oliveVarieties,
-      latitude: raw.latitude === null ? null : Number(raw.latitude),
-      longitude: raw.longitude === null ? null : Number(raw.longitude),
+      latitude: this.roundCoordinate(raw.latitude),
+      longitude: this.roundCoordinate(raw.longitude),
       area: Number(raw.area),
       oliveTreeCount: Number(raw.oliveTreeCount),
     };
