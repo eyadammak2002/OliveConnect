@@ -1,5 +1,7 @@
 package oliveconnectBE.service.impl;
 
+import oliveconnectBE.events.BusinessEventTracker;
+
 import oliveconnectBE.dao.HarvestRequestLookupRepository;
 import oliveconnectBE.dao.HarvestRequestQueueRepository;
 import oliveconnectBE.dao.HarvestRequestRepository;
@@ -35,6 +37,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -49,13 +53,14 @@ class HarvestRequestUrgentTests {
     @Mock private TourRepository tourRepository;
     @Mock private TourProjectionWriter tourProjectionWriter;
     @Mock private NotificationService notificationService;
+    @Mock private BusinessEventTracker tracker;
 
     private HarvestRequestServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new HarvestRequestServiceImpl(harvestRequestRepository, lookupRepository, queueRepository,
-                orchardRepository, userRepository, tourRepository, tourProjectionWriter, notificationService);
+                orchardRepository, userRepository, tourRepository, tourProjectionWriter, notificationService, tracker);
     }
 
     @Test
@@ -79,14 +84,15 @@ class HarvestRequestUrgentTests {
         ArgumentCaptor<HarvestRequestQueue> queueRow = ArgumentCaptor.forClass(HarvestRequestQueue.class);
         verify(queueRepository).save(queueRow.capture());
         assertEquals("Fruits très mûrs", queueRow.getValue().getUrgencyReason());
-        ArgumentCaptor<String> title = ArgumentCaptor.forClass(String.class);
-        ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
-        verify(notificationService).notifyRole(eq(Role.COLLECTION_MANAGER), title.capture(), message.capture(),
-                eq("HARVEST_REQUEST_CREATED"), eq(response.id()));
-        assertEquals("Demande de récolte URGENTE", title.getValue());
-        assertTrue(message.getValue().contains("Amira Ben Salem"));
-        assertTrue(message.getValue().contains("Verger Nord"));
-        assertTrue(message.getValue().contains("Fruits très mûrs"));
+        // La création est transmise au suivi des changements, qui notifie le responsable de collecte
+        // (contenu du message vérifié dans BusinessEventTrackerTests).
+        ArgumentCaptor<HarvestRequest> created = ArgumentCaptor.forClass(HarvestRequest.class);
+        verify(tracker).requestSaved(isNull(), created.capture());
+        assertEquals(response.id(), created.getValue().getKey().getId());
+        assertEquals("Amira Ben Salem", created.getValue().getFarmerName());
+        assertEquals("Verger Nord", created.getValue().getOrchardName());
+        assertEquals("Fruits très mûrs", created.getValue().getUrgencyReason());
+        verify(notificationService, never()).notifyRole(eq(Role.COLLECTION_MANAGER), any(), any(), any(), any());
     }
 
     @Test

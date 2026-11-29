@@ -11,4 +11,7 @@ public record NotificationResponse(
         String type,
         UUID referenceId,
         boolean isRead,
-        Instant createdAt) { }
+        Instant createdAt,
+        String targetRoute,
+        String entityType,
+        UUID entityId) { }

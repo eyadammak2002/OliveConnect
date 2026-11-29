@@ -27,7 +27,24 @@ public final class PressoirDtos {
      */
     public record PressoirTour(UUID tourId, Instant scheduledDate, String teamLeaderName, double estimatedKg,
                                Integer harvestedKg, double receivedKg, Double benneFillRate,
-                               TourStatus status, boolean received) { }
+                               TourStatus status, boolean received,
+                               oliveconnectBE.entities.enums.ReceiptStatus receiptStatus, String receiptStatusReason,
+                               ReceiptQuality receiptQuality, Double receiptAcidity) { }
+
+    /** Action du responsable du pressoir sur une réception existante. */
+    public enum ReceiptAction { UPDATE, VALIDATE, REFUSE, CLOSE }
+
+    /**
+     * Modification d'une réception (par tournée) : correction des valeurs pesées (UPDATE), validation,
+     * refus motivé ou clôture. Les champs de pesée ne sont lus que pour UPDATE.
+     */
+    public record ReceiptUpdateRequest(
+            @NotNull ReceiptAction action,
+            @DecimalMin(value = "0.0", inclusive = false) Double weightKg,
+            ReceiptQuality quality,
+            @DecimalMin("0.0") @DecimalMax("100.0") Double acidityPercent,
+            @Size(max = 500) String notes,
+            @Size(max = 500) String reason) { }
 
     /** Réception d'une tournée au pressoir (poids réel, qualité, capacité restante). */
     public record PressoirReceptionRequest(

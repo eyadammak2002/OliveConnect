@@ -159,6 +159,16 @@ public class CassandraModelMigration implements ApplicationRunner {
         addColumn("registration_requests", "olive_varieties", "text");
         addColumn("registration_requests", "olive_tree_count", "int");
         addColumn("registration_requests", "supporting_document_key", "text");
+
+        for (String table : new String[] {"receipts_by_tour", "receipts_by_mill_day"}) {
+            addColumn(table, "status", "text");
+            addColumn(table, "status_reason", "text");
+            addColumn(table, "updated_at", "timestamp");
+            addColumn(table, "updated_by", "uuid");
+        }
+        addColumn("notifications", "target_route", "text");
+        addColumn("notifications", "entity_type", "text");
+        addColumn("notifications", "entity_id", "uuid");
     }
 
     private void addColumn(String table, String name, String type) {

@@ -31,6 +31,12 @@ public class NotificationController {
         return notificationService.unreadCount(userId(authentication));
     }
 
+    /** Clic sur une notification : la marque comme lue et renvoie le nombre de non lues restantes. */
+    @PatchMapping("/{id}/read")
+    public long markRead(@org.springframework.web.bind.annotation.PathVariable UUID id, Authentication authentication) {
+        return notificationService.markRead(userId(authentication), id);
+    }
+
     @PatchMapping("/read-all")
     public long markAllRead(Authentication authentication) {
         return notificationService.markAllRead(userId(authentication));

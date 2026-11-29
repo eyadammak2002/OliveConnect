@@ -1,5 +1,6 @@
 package oliveconnectBE.service.impl;
 
+import oliveconnectBE.events.BusinessEventTracker;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -57,6 +58,7 @@ public class DiagnosisServiceImpl implements DiagnosisService {
     private final OrchardRepository orchardRepository;
     private final DiagnosisAiClient aiClient;
     private final DiagnosisImageStorageService imageStorage;
+    private final BusinessEventTracker tracker;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final long maxImageBytes;
     private final double confidenceThreshold;
@@ -66,12 +68,14 @@ public class DiagnosisServiceImpl implements DiagnosisService {
             OrchardRepository orchardRepository,
             DiagnosisAiClient aiClient,
             DiagnosisImageStorageService imageStorage,
+            BusinessEventTracker tracker,
             @Value("${app.diagnosis.max-image-size:5MB}") String maxImageSize,
             @Value("${app.diagnosis.confidence-threshold:0.65}") double confidenceThreshold) {
         this.diagnosisRepository = diagnosisRepository;
         this.orchardRepository = orchardRepository;
         this.aiClient = aiClient;
         this.imageStorage = imageStorage;
+        this.tracker = tracker;
         this.maxImageBytes = DataSize.parse(maxImageSize).toBytes();
         if (confidenceThreshold < 0 || confidenceThreshold > 1) {
             throw new IllegalArgumentException("Le seuil de confiance doit être compris entre 0 et 1.");
@@ -124,6 +128,10 @@ public class DiagnosisServiceImpl implements DiagnosisService {
         }
         DiagnosisResponse response = toResponse(diagnosis);
         recordRecentAlert(orchard, diagnosis, status, response.message());
+        if (status == DiagnosisStatus.DETECTED) {
+            // Alerte terrain : historisée sur le verger et notifiée au responsable de collecte (ORCHARD_ALERT).
+            tracker.orchardAlert(orchard, diagnosis.getKey().getId(), diagnosis.getDiseaseName(), diagnosis.getConfidence());
+        }
         return response;
     }
 
