@@ -148,3 +148,17 @@ select:focus, input[type="time"]:focus, .field input:focus { border-color: var(-
 .primary-button, .secondary-button { border-radius: 9px; font-size: 13.5px; font-weight: 600; }
 .secondary-button { border-color: var(--line); color: var(--forest); }
 .secondary-button:hover:not(:disabled) { background: var(--pale); }
+
+/* Rang de passage (menu) et encart d'itinéraire optimisé */
+.rank-select select { min-height: 32px; width: auto; padding: 0 28px 0 10px; border: 1px solid var(--line, #e6ebe2); border-radius: 8px; background-color: #fff; font-size: 12.5px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
+.route-summary { display: grid; gap: 8px; margin-top: 12px; padding: 12px 14px; border: 1px solid #cfe0c2; border-radius: 12px; background: #f3f8ee; }
+.route-title { color: #164d32; font-size: 13.5px; }
+.route-steps { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.route-steps li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; }
+.route-steps li small { width: 100%; padding-left: 30px; color: #6b7a6e; font-size: 12px; }
+.route-index { display: grid; width: 22px; height: 22px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #164d32; color: #fff; font-size: 11.5px; font-weight: 700; }
+.route-name { font-weight: 600; }
+.route-start, .route-end { color: #6b7a6e; font-weight: 600; }
+.route-end { color: #164d32; }
+.route-total { margin: 0; padding-top: 6px; border-top: 1px dashed #cfe0c2; font-size: 13px; }

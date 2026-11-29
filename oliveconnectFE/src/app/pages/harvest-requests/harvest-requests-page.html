@@ -52,9 +52,41 @@
       </fieldset>
 
       @if (form.controls.requestType.value === 'PLANNED') {
-        <div class="field">
-          <label for="preferredDate">Date souhaitée</label>
-          <input id="preferredDate" type="date" formControlName="preferredDate" />
+        <div class="field slot-field">
+          <span class="slot-title">Date et créneau souhaités <small>(journée de collecte 08:00 – 17:00)</small></span>
+          <div class="slot-calendar" [class.is-loading]="calendarLoading()">
+            <div class="slot-calendar-head">
+              <button type="button" class="slot-nav" (click)="changeMonth(-1)" [disabled]="!canGoBack()" aria-label="Mois précédent">‹</button>
+              <strong>{{ monthLabel() }}</strong>
+              <button type="button" class="slot-nav" (click)="changeMonth(1)" aria-label="Mois suivant">›</button>
+            </div>
+            <div class="slot-grid" role="grid">
+              @for (d of weekDays; track d) { <span class="slot-weekday">{{ d }}</span> }
+              @for (cell of cells(); track $index) {
+                @if (cell) {
+                  <button type="button" class="slot-day"
+                          [class.free]="cell.available" [class.full]="!cell.available"
+                          [class.selected]="cell.date === selectedDate()"
+                          [disabled]="!cell.available && cell.date !== selectedDate()"
+                          [attr.aria-label]="cell.day + ' ' + monthLabel() + (cell.available ? ' : ' + cell.freeSlots + ' créneau(x) libre(s)' : ' : complet ou passé')"
+                          [title]="cell.available ? cell.freeSlots + ' créneau(x) libre(s)' : (cell.past ? 'Date passée' : 'Tous les créneaux sont réservés')"
+                          (click)="openDay(cell)">
+                    <span>{{ cell.day }}</span>
+                    @if (cell.available) { <small>{{ cell.freeSlots }} h</small> }
+                  </button>
+                } @else { <span></span> }
+              }
+            </div>
+            <div class="slot-legend">
+              <span><i class="free"></i> Au moins 1 créneau libre</span>
+              <span><i class="full"></i> Complet ou passé</span>
+            </div>
+          </div>
+          @if (selectedDate() && selectedHour() !== null) {
+            <p class="slot-choice">Créneau choisi : <strong>{{ selectedDate() | date:'EEEE d MMMM y' : '' : 'fr' }}, {{ slotLabel(selectedHour()) }}</strong></p>
+          } @else {
+            <p class="slot-choice muted">Cliquez sur un jour vert pour choisir l’heure de passage.</p>
+          }
         </div>
       }
 
@@ -92,7 +124,7 @@
       <div class="list-heading">
         <div>
           <span class="section-kicker">Suivi des demandes</span>
-          <h2 id="requests-heading">{{ isManager() ? 'File des demandes' : 'Mes récoltes' }}</h2>
+          <h2 id="requests-heading">{{ isManager() ? 'File des demandes' : 'Suivi de mes récoltes' }}</h2>
         </div>
         <span class="count">{{ requests().length }}</span>
       </div>
@@ -128,7 +160,7 @@
                   <small class="urgency-reason">Motif de l'urgence : {{ request.urgencyReason }}</small>
                 }
                 @if (request.preferredDate) {
-                  <small>Souhaitée le {{ request.preferredDate | date:'dd/MM/yyyy' }}</small>
+                  <small>Souhaitée le {{ request.preferredDate | date:'dd/MM/yyyy' }}{{ request.preferredHour !== null ? ', ' + slotLabel(request.preferredHour) : '' }}</small>
                 }
                 @if (!isManager()) {
                   @if (request.status === 'SCHEDULED' && request.scheduledDate) {
@@ -161,6 +193,20 @@
                         (click)="cancelRequest(request)">Annuler</button>
               }
             </div>
+            @if (!isManager()) {
+              @if (closedLabel(request); as closed) {
+                <p class="pipeline-closed">{{ closed }}</p>
+              } @else {
+                <ol class="pipeline" aria-label="Suivi de la demande">
+                  @for (step of pipeline(request); track step.label; let i = $index) {
+                    <li [attr.data-state]="step.state" [attr.aria-current]="step.state === 'active' ? 'step' : null">
+                      <span class="pipe-node">{{ step.state === 'done' ? '✓' : i + 1 }}</span>
+                      <span class="pipe-label">{{ step.label }}</span>
+                    </li>
+                  }
+                </ol>
+              }
+            }
           </article>
         }
       } @else {
@@ -168,4 +214,40 @@
       }
     </section>
   </div>
+
+  @if (slotDate(); as date) {
+    <div class="slot-modal-layer" (click)="closeSlots()">
+      <section class="slot-modal" role="dialog" aria-modal="true" aria-labelledby="slot-modal-title" (click)="$event.stopPropagation()" (keydown.escape)="closeSlots()">
+        <header>
+          <div>
+            <span class="slot-modal-kicker">Emploi du temps</span>
+            <h2 id="slot-modal-title">{{ date | date:'EEEE d MMMM y' : '' : 'fr' }}</h2>
+          </div>
+          <button type="button" class="slot-close" (click)="closeSlots()" aria-label="Fermer">×</button>
+        </header>
+        @if (slotsLoading()) {
+          <p class="slot-loading">Chargement des créneaux…</p>
+        } @else {
+          <ul class="slot-list">
+            @for (slot of slots(); track slot.hour) {
+              <li>
+                <button type="button" class="slot" [disabled]="!canPick(slot)"
+                        [class.free]="slot.free && !slot.past" [class.busy]="!slot.free" [class.past]="slot.past"
+                        [class.chosen]="date === selectedDate() && slot.hour === selectedHour()"
+                        (click)="pickSlot(slot)">
+                  <span class="slot-time">{{ slot.label.replace('-', ' – ') }}</span>
+                  <span class="slot-state">
+                    @if (slot.past) { Créneau passé }
+                    @else if (slot.free) { Libre — choisir ce créneau }
+                    @else if (slot.mine) { Votre demande{{ slot.orchardName ? ' · ' + slot.orchardName : '' }} }
+                    @else { Réservé{{ slot.orchardName ? ' · Récolte ' + slot.orchardName : '' }} }
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
 </section>

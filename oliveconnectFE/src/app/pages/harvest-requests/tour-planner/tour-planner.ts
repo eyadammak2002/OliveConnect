@@ -6,7 +6,7 @@ import { Subscription, finalize } from 'rxjs';
 import * as L from 'leaflet';
 import { TourService } from '../../../services/tour.service';
 import {
-  AvailableResource, CalendarDaySummary, PlanningContext, PlanningRequest, PressoirCapacity, ResourceCategory, Tour,
+  AvailableResource, CalendarDaySummary, OptimizedRoute, PlanningContext, PlanningRequest, PressoirCapacity, ResourceCategory, Tour,
   TourSubmission,
 } from '../../../models/tour.model';
 
@@ -58,6 +58,8 @@ export class TourPlanner implements OnInit, OnDestroy {
 
   readonly optimizing = signal(false);
   readonly routeDistanceKm = signal<number | null>(null);
+  /** Dernier itinéraire optimisé, affiché tant que l'ordre n'est pas modifié à la main. */
+  readonly optimizedRoute = signal<OptimizedRoute | null>(null);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly toast = signal<string | null>(null);
@@ -232,11 +234,13 @@ export class TourPlanner implements OnInit, OnDestroy {
   togglePressoir(id: string): void {
     this.pressoirId.set(id);
     this.routeDistanceKm.set(null);
+    this.optimizedRoute.set(null);
   }
 
   toggleRequest(id: string, checked: boolean): void {
     this.orderedRequestIds.update((ids) => checked ? [...ids.filter((x) => x !== id), id] : ids.filter((x) => x !== id));
     this.routeDistanceKm.set(null);
+    this.optimizedRoute.set(null);
   }
 
   isRequestSelected(id: string): boolean { return this.orderedRequestIds().includes(id); }
@@ -244,14 +248,27 @@ export class TourPlanner implements OnInit, OnDestroy {
   stopNumber(id: string): number { return this.orderedRequestIds().indexOf(id) + 1; }
 
   move(index: number, offset: -1 | 1): void {
-    const target = index + offset;
+    this.setRank(this.orderedRequestIds()[index], index + offset + 1);
+  }
+
+  /** Rangs proposés dans le menu de priorité (1 à N). */
+  readonly ranks = computed(() => this.orderedRequestIds().map((_, i) => i + 1));
+
+  /**
+   * Place l'étape au rang choisi ; les autres étapes se décalent, sans doublon.
+   * Toute modification manuelle annule l'itinéraire optimisé affiché.
+   */
+  setRank(requestId: string, rank: number): void {
     this.orderedRequestIds.update((ids) => {
-      if (target < 0 || target >= ids.length) return ids;
-      const next = [...ids];
-      [next[index], next[target]] = [next[target], next[index]];
+      const from = ids.indexOf(requestId);
+      const to = Math.min(Math.max(rank, 1), ids.length) - 1;
+      if (from < 0 || from === to) return ids;
+      const next = ids.filter((id) => id !== requestId);
+      next.splice(to, 0, requestId);
       return next;
     });
     this.routeDistanceKm.set(null);
+    this.optimizedRoute.set(null);
   }
 
   optimize(): void {
@@ -262,8 +279,12 @@ export class TourPlanner implements OnInit, OnDestroy {
       .pipe(finalize(() => this.optimizing.set(false)))
       .subscribe({
         next: (route) => {
-          this.orderedRequestIds.set(route.stops.map((stop) => stop.requestId));
+          // Réordonne réellement les étapes (menus de rang, carte et enregistrement suivent cet ordre).
+          const optimized = route.stops.map((stop) => stop.requestId);
+          const unlocated = this.orderedRequestIds().filter((id) => !optimized.includes(id));
+          this.orderedRequestIds.set([...optimized, ...unlocated]);
           this.routeDistanceKm.set(route.totalDistanceKm);
+          this.optimizedRoute.set(route);
           if (route.unlocatedRequestIds.length) {
             this.error.set(`${route.unlocatedRequestIds.length} verger(s) sans coordonnées GPS placé(s) en fin d’itinéraire.`);
           }
@@ -347,6 +368,7 @@ export class TourPlanner implements OnInit, OnDestroy {
     this.selected.set({ TRACTOR: [], BENNE: [], WORKER: [], EQUIPMENT: [] });
     this.rainAcknowledged.set(false);
     this.routeDistanceKm.set(null);
+    this.optimizedRoute.set(null);
     this.departureTime = '07:00';
     this.notes = '';
     this.error.set(null);

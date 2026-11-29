@@ -1,5 +1,11 @@
 package oliveconnectBE.controller;
 
+import java.time.YearMonth;
+
+import java.time.LocalDate;
+
+import oliveconnectBE.dto.HarvestSlotDtos;
+
 import jakarta.validation.Valid;
 import oliveconnectBE.dto.HarvestRequestResponse;
 import oliveconnectBE.dto.HarvestRequestSubmission;
@@ -44,6 +50,20 @@ public class HarvestRequestController {
             @RequestParam(required = false) HarvestRequestStatus status,
             @RequestParam(required = false) HarvestRequestType type) {
         return service.findQueue(status, type);
+    }
+
+    /** Calendrier : nombre de créneaux libres (08:00-17:00) pour chaque jour du mois (format YYYY-MM). */
+    @GetMapping("/availability")
+    public List<HarvestSlotDtos.DayAvailability> availability(@RequestParam String month) {
+        return service.availability(YearMonth.parse(month));
+    }
+
+    /** Emploi du temps d'une journée (format YYYY-MM-DD), créneau par créneau. */
+    @GetMapping("/day-schedule")
+    public List<HarvestSlotDtos.DaySlot> daySchedule(Authentication authentication, @RequestParam String date) {
+        boolean manager = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_COLLECTION_MANAGER") || a.getAuthority().equals("ROLE_ADMIN"));
+        return service.daySchedule(LocalDate.parse(date), farmerId(authentication), manager);
     }
 
     @GetMapping("/approved")

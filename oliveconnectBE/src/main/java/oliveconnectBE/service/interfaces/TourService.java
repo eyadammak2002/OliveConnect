@@ -22,4 +22,6 @@ public interface TourService {
     List<TeamLeaderResponse> findTeamLeaders();
     TourResponse recordStopHarvest(UUID teamLeaderId, UUID tourId, UUID requestId, StopHarvestRequest request);
     void reportIncident(UUID teamLeaderId, UUID tourId, FieldIncidentRequest request);
+    /** Clôture une tournée en cours à sa réception au pressoir (poids réellement pesé). */
+    TourResponse completeAtMill(UUID tourId, int receivedKg, String notes);
 }

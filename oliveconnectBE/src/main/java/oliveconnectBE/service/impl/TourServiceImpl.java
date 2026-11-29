@@ -215,6 +215,28 @@ public class TourServiceImpl implements TourService {
         return response(tour);
     }
 
+    @Override
+    public TourResponse completeAtMill(UUID tourId, int receivedKg, String notes) {
+        Tour tour = getTour(tourId);
+        if (tour.getStatus() != TourStatus.IN_PROGRESS) {
+            throw new IllegalArgumentException("Seule une tournée en cours peut être clôturée à la réception.");
+        }
+        Instant now = Instant.now();
+        tour.setStatus(TourStatus.COMPLETED);
+        tour.setHarvestedQuantityKg(receivedKg);
+        if (notes != null && !notes.isBlank()) tour.setNotes(notes.trim());
+        tour.setUpdatedAt(now);
+        for (HarvestRequest row : loadRequests(requestIds(tour))) {
+            row.setStatus(HarvestRequestStatus.COMPLETED);
+            row.setTourStatus(TourStatus.COMPLETED);
+            row.setUpdatedAt(now);
+            harvestRequestService.saveAndIndex(row);
+        }
+        tour.getStops().forEach(stop -> stop.setStatus(HarvestRequestStatus.COMPLETED));
+        projectionWriter.save(tour, null);
+        return response(tour);
+    }
+
     /** Transmet un incident terrain aux responsables de collecte et en garde une trace pour le chef d'équipe. */
     @Override
     public void reportIncident(UUID teamLeaderId, UUID tourId, FieldIncidentRequest request) {

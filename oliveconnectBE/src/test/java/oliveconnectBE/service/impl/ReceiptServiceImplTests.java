@@ -38,13 +38,15 @@ class ReceiptServiceImplTests {
     @Mock private ReceiptMapper mapper;
     @Mock private TourService tourService;
     @Mock private ResourceStore resources;
+    @Mock private PressoirLinkService pressoirLinks;
+    @Mock private NotificationService notifications;
 
     private ReceiptServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new ReceiptServiceImpl(millRepository, byMillDayRepository, byTourRepository,
-                mapper, tourService, resources);
+                mapper, tourService, resources, pressoirLinks, notifications);
     }
 
     @Test

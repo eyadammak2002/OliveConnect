@@ -1,0 +1,108 @@
+<section class="pr-page">
+  <header class="oc-banner">
+    <div class="oc-banner-copy">
+      <span class="oc-banner-pill"><span></span> Espace pressoir</span>
+      <h1>Liste des pressoirs</h1>
+      <p>Capacité de chaque pressoir et tournées qui lui sont affectées. Enregistrez la réception dès l’arrivée des bennes.</p>
+    </div>
+  </header>
+
+  @if (error()) { <div class="pr-alert" role="alert">{{ error() }} <button type="button" (click)="load()">Réessayer</button></div> }
+  @if (success()) { <div class="pr-alert success" role="status">{{ success() }}</div> }
+
+  @if (loading()) {
+    <p class="pr-empty">Chargement des pressoirs…</p>
+  } @else {
+    @for (p of pressoirs(); track p.id) {
+      <article class="pr-card">
+        <header class="pr-card-head">
+          <div>
+            <h2>{{ p.name }}</h2>
+            <p>{{ p.location || 'Localisation non renseignée' }}@if (!p.active) { · <b>inactif</b> }</p>
+          </div>
+          <div class="pr-capacity">
+            <span>Capacité disponible</span>
+            <strong>{{ p.availableCapacityKg | number:'1.0-0' }} kg</strong>
+            <small>sur {{ p.dailyCapacityKg | number:'1.0-0' }} kg / jour</small>
+            <span class="pr-meter" role="img" [attr.aria-label]="capacityRate(p) + ' % de capacité disponible'"><i [style.width.%]="capacityRate(p)"></i></span>
+          </div>
+        </header>
+        <div class="pr-table-wrap">
+          <table>
+            <thead><tr><th>Tournée</th><th>Date</th><th>Chef d’équipe</th><th class="num">Tonnage estimé</th><th class="num">Reçu</th><th class="num">Remplissage bennes</th><th>Statut</th><th></th></tr></thead>
+            <tbody>
+              @for (t of p.tours; track t.tourId) {
+                <tr>
+                  <td class="mono">TRN-{{ t.tourId.slice(0, 8).toUpperCase() }}</td>
+                  <td>{{ t.scheduledDate | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ t.teamLeaderName }}</td>
+                  <td class="num">{{ t.estimatedKg / 1000 | number:'1.1-2' }} t</td>
+                  <td class="num">{{ t.received ? (t.receivedKg | number:'1.0-0') + ' kg' : '—' }}</td>
+                  <td class="num">{{ t.benneFillRate !== null ? (t.benneFillRate | percent:'1.0-0') : '—' }}</td>
+                  <td><span class="pr-status" [attr.data-status]="t.received ? 'RECEIVED' : t.status">{{ statusLabel(t) }}</span></td>
+                  <td class="actions">
+                    @if (canReceiveTour(t)) {
+                      <button type="button" class="pr-receive" (click)="openReception(p, t)">Réception effectuée avec succès</button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8" class="pr-empty-cell">Aucune tournée n’est affectée à ce pressoir.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    } @empty {
+      <p class="pr-empty">Aucun pressoir enregistré.</p>
+    }
+  }
+
+  @if (draft(); as d) {
+    <div class="pr-modal-layer" (click)="closeReception()">
+      <section class="pr-modal" role="dialog" aria-modal="true" aria-labelledby="pr-modal-title" (click)="$event.stopPropagation()" (keydown.escape)="closeReception()">
+        <header>
+          <div>
+            <span class="pr-kicker">Réception au pressoir</span>
+            <h2 id="pr-modal-title">TRN-{{ d.tour.tourId.slice(0, 8).toUpperCase() }} · {{ d.pressoir.name }}</h2>
+            <p>{{ d.tour.teamLeaderName }} · estimé {{ d.tour.estimatedKg | number:'1.0-0' }} kg@if (d.tour.harvestedKg !== null) { · déclaré {{ d.tour.harvestedKg | number:'1.0-0' }} kg }</p>
+          </div>
+          <button type="button" class="pr-close" (click)="closeReception()" aria-label="Fermer">×</button>
+        </header>
+        <form class="pr-form" (ngSubmit)="submitReception()" novalidate>
+          <label class="pr-field">
+            <span>Poids réel pesé (kg) *</span>
+            <input type="number" name="weight" min="1" step="1" [ngModel]="d.weightKg" (ngModelChange)="onWeightChange($event)" />
+            @if (d.weightKg && d.tour.estimatedKg) {
+              <small>Écart avec l’estimation : {{ (d.weightKg - d.tour.estimatedKg) | number:'1.0-0' }} kg</small>
+            }
+          </label>
+          <label class="pr-field">
+            <span>Qualité des olives *</span>
+            <select name="quality" [ngModel]="d.quality" (ngModelChange)="patch({ quality: $event })">
+              @for (q of qualities; track q.value) { <option [value]="q.value">{{ q.label }}</option> }
+            </select>
+          </label>
+          <label class="pr-field">
+            <span>Taux d’acidité (%)</span>
+            <input type="number" name="acidity" min="0" max="100" step="0.1" placeholder="ex. 0,6" [ngModel]="d.acidityPercent" (ngModelChange)="patch({ acidityPercent: $event })" />
+          </label>
+          <label class="pr-field">
+            <span>Nouvelle capacité disponible (kg)</span>
+            <input type="number" name="capacity" min="0" step="1" [ngModel]="d.availableCapacityKg" (ngModelChange)="patch({ availableCapacityKg: $event })" />
+            <small>Proposée : capacité actuelle ({{ d.pressoir.availableCapacityKg | number:'1.0-0' }} kg) moins le poids reçu.</small>
+          </label>
+          <label class="pr-field full">
+            <span>Commentaire</span>
+            <textarea name="notes" rows="2" maxlength="500" [ngModel]="d.notes" (ngModelChange)="patch({ notes: $event })" placeholder="État des olives, observations…"></textarea>
+          </label>
+          @if (modalError()) { <p class="pr-modal-error full" role="alert">{{ modalError() }}</p> }
+          <div class="pr-actions full">
+            <button type="button" class="pr-btn ghost" (click)="closeReception()" [disabled]="saving()">Annuler</button>
+            <button type="submit" class="pr-btn primary" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Valider la réception' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</section>

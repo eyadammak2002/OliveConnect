@@ -1,10 +1,20 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { HarvestRequestService } from '../../services/harvest-request.service';
 import { OrchardService } from '../../services/orchard.service';
-import { HarvestRequest, HarvestRequestStatus, HarvestRequestType } from '../../models/harvest-request.model';
+import { DayAvailability, DaySlot, HarvestRequest, HarvestRequestStatus, HarvestRequestType } from '../../models/harvest-request.model';
+
+export interface PipelineStep { label: string; state: 'done' | 'active' | 'todo'; }
+interface CalendarCell { date: string; day: number; available: boolean; freeSlots: number; past: boolean; }
+
+registerLocaleData(localeFr, 'fr');
+
+const pad = (n: number): string => String(n).padStart(2, '0');
+const isoDay = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const PIPELINE_LABELS = ['Demande envoyée', 'Validée', 'Tournée planifiée', 'Récolte en cours', 'Livrée au pressoir'];
 import { Orchard } from '../../models/orchard.model';
 import { AuthService } from '../../services/auth.service';
 
@@ -42,13 +52,114 @@ export class HarvestRequestsPage implements OnInit {
     orchardId: ['', Validators.required],
     requestType: ['PLANNED' as HarvestRequestType, Validators.required],
     preferredDate: [''],
+    preferredHour: [null as number | null],
     urgencyReason: ['', Validators.maxLength(1000)],
     estimatedQuantityKg: [100, [Validators.required, Validators.min(1), Validators.max(1000000)]],
     notes: ['', Validators.maxLength(1000)],
   });
 
+  /* ---------------------------------------------------------------- calendrier des créneaux */
+  readonly weekDays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  readonly calendarMonth = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  readonly availability = signal<Map<string, DayAvailability>>(new Map());
+  readonly calendarLoading = signal(false);
+  readonly slotDate = signal<string | null>(null);
+  readonly slots = signal<DaySlot[]>([]);
+  readonly slotsLoading = signal(false);
+  readonly selectedDate = signal('');
+  readonly selectedHour = signal<number | null>(null);
+
+  readonly monthLabel = computed(() =>
+    this.calendarMonth().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }));
+  readonly canGoBack = computed(() => {
+    const now = new Date();
+    return this.calendarMonth() > new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  readonly cells = computed<(CalendarCell | null)[]>(() => {
+    const first = this.calendarMonth();
+    const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const offset = (first.getDay() + 6) % 7; // lundi = 0
+    const today = isoDay(new Date());
+    const cells: (CalendarCell | null)[] = Array.from({ length: offset }, () => null);
+    for (let d = 1; d <= days; d++) {
+      const date = isoDay(new Date(first.getFullYear(), first.getMonth(), d));
+      const info = this.availability().get(date);
+      const past = date < today;
+      cells.push({ date, day: d, past, available: !past && !!info?.available, freeSlots: info?.freeSlots ?? 0 });
+    }
+    return cells;
+  });
+
   ngOnInit(): void {
     this.load();
+    if (!this.isManager()) this.loadAvailability();
+  }
+
+  loadAvailability(): void {
+    const m = this.calendarMonth();
+    this.calendarLoading.set(true);
+    this.service.availability(`${m.getFullYear()}-${pad(m.getMonth() + 1)}`)
+      .pipe(finalize(() => this.calendarLoading.set(false)))
+      .subscribe({
+        next: (days) => this.availability.set(new Map(days.map((d) => [d.date, d]))),
+        error: (error) => this.showError(error),
+      });
+  }
+
+  changeMonth(delta: number): void {
+    const m = this.calendarMonth();
+    this.calendarMonth.set(new Date(m.getFullYear(), m.getMonth() + delta, 1));
+    this.loadAvailability();
+  }
+
+  /** Jour vert : ouvre l'emploi du temps 08:00-17:00 de la journée. */
+  openDay(cell: CalendarCell): void {
+    if (!cell.available && cell.date !== this.selectedDate()) return;
+    this.slotDate.set(cell.date);
+    this.slots.set([]);
+    this.slotsLoading.set(true);
+    this.service.daySchedule(cell.date)
+      .pipe(finalize(() => this.slotsLoading.set(false)))
+      .subscribe({ next: (slots) => this.slots.set(slots), error: (error) => this.showError(error) });
+  }
+
+  /** Un créneau libre, ou celui de la demande en cours de modification, peut être choisi. */
+  canPick(slot: DaySlot): boolean {
+    if (slot.past) return false;
+    return slot.free || (!!this.editingId() && slot.requestId === this.editingId());
+  }
+
+  pickSlot(slot: DaySlot): void {
+    if (!this.canPick(slot) || !this.slotDate()) return;
+    this.selectedDate.set(this.slotDate()!);
+    this.selectedHour.set(slot.hour);
+    this.form.patchValue({ preferredDate: this.slotDate()!, preferredHour: slot.hour });
+    this.slotDate.set(null);
+  }
+
+  closeSlots(): void {
+    this.slotDate.set(null);
+  }
+
+  slotLabel(hour: number | null): string {
+    return hour === null ? '' : `${pad(hour)}:00 – ${pad(hour + 1)}:00`;
+  }
+
+  /* ---------------------------------------------------------------- suivi en étapes */
+  /** Annulée / refusée : pas d'étapes, un simple état final. */
+  closedLabel(request: HarvestRequest): string | null {
+    if (request.status !== 'CANCELLED') return null;
+    return request.rejectionReason ? 'Demande refusée' : 'Demande annulée';
+  }
+
+  pipeline(request: HarvestRequest): PipelineStep[] {
+    let current = 0;
+    if (request.status === 'APPROVED') current = 1;
+    if (request.status === 'SCHEDULED') current = 2;
+    if (request.tourStatus === 'IN_PROGRESS') current = 3;
+    if (request.status === 'COMPLETED' || request.tourStatus === 'COMPLETED') current = 4;
+    // Étapes franchies en vert, étape courante lumineuse (y compris « Livrée » une fois la tournée terminée).
+    return PIPELINE_LABELS.map((label, i) => ({ label, state: i < current ? 'done' : i === current ? 'active' : 'todo' }));
   }
 
   load(): void {
@@ -77,10 +188,16 @@ export class HarvestRequestsPage implements OnInit {
     this.error.set(null);
     this.success.set(null);
     const raw = this.form.getRawValue();
+    if (raw.requestType === 'PLANNED' && (!raw.preferredDate || raw.preferredHour === null)) {
+      this.error.set('Choisissez un jour vert dans le calendrier puis un créneau horaire.');
+      this.saving.set(false);
+      return;
+    }
     const request = {
       orchardId: raw.orchardId,
       requestType: raw.requestType,
       preferredDate: raw.requestType === 'PLANNED' && raw.preferredDate ? raw.preferredDate : null,
+      preferredHour: raw.requestType === 'PLANNED' ? raw.preferredHour : null,
       estimatedQuantityKg: Number(raw.estimatedQuantityKg),
       notes: raw.notes.trim() || null,
       urgencyReason: raw.requestType === 'URGENT' ? raw.urgencyReason.trim() || null : null,
@@ -94,6 +211,7 @@ export class HarvestRequestsPage implements OnInit {
           : 'Votre demande de récolte a été envoyée au responsable de collecte.');
         this.cancelEdit();
         this.load();
+        this.loadAvailability();
       },
       error: (error) => this.showError(error),
     });
@@ -108,18 +226,29 @@ export class HarvestRequestsPage implements OnInit {
       orchardId: request.orchardId,
       requestType: request.requestType,
       preferredDate: request.preferredDate ?? '',
+      preferredHour: request.preferredHour,
       estimatedQuantityKg: request.estimatedQuantityKg,
       notes: request.notes ?? '',
       urgencyReason: request.urgencyReason ?? '',
     });
+    this.selectedDate.set(request.preferredDate ?? '');
+    this.selectedHour.set(request.preferredHour);
+    if (request.preferredDate) {
+      const [y, m] = request.preferredDate.split('-').map(Number);
+      this.calendarMonth.set(new Date(y, m - 1, 1));
+      this.loadAvailability();
+    }
   }
 
   cancelEdit(): void {
     this.editingId.set(null);
+    this.selectedDate.set('');
+    this.selectedHour.set(null);
     this.form.reset({
       orchardId: '',
       requestType: 'PLANNED',
       preferredDate: '',
+      preferredHour: null,
       estimatedQuantityKg: 100,
       notes: '',
       urgencyReason: '',
@@ -133,6 +262,7 @@ export class HarvestRequestsPage implements OnInit {
       next: () => {
         this.success.set('La demande de récolte a été annulée.');
         this.load();
+        this.loadAvailability();
       },
       error: (error) => this.showError(error),
     });

@@ -1,12 +1,22 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Mill, MillDaySummary, MillRequest } from '../models/mill.model';
+import { Mill, MillDaySummary, MillRequest, PressoirOverview, PressoirReceptionRequest } from '../models/mill.model';
 
 @Injectable({ providedIn: 'root' })
 export class MillService {
   private http = inject(HttpClient);
   private apiUrl = 'http://localhost:8080/api/mills';
+
+  /** Liste des pressoirs avec leurs tournées affectées. */
+  overview(): Observable<PressoirOverview[]> {
+    return this.http.get<PressoirOverview[]>(`${this.apiUrl}/overview`);
+  }
+
+  /** Réception d'une tournée : pesée réelle, qualité et capacité restante. */
+  receiveTour(tourId: string, req: PressoirReceptionRequest): Observable<unknown> {
+    return this.http.patch(`http://localhost:8080/api/tours/${tourId}/pressoir-reception`, req);
+  }
 
   findAll(): Observable<Mill[]> {
     return this.http.get<Mill[]>(this.apiUrl);

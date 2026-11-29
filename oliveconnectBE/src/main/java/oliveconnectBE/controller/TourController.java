@@ -42,9 +42,12 @@ public class TourController {
     private final TourService service;
     private final TourCalendarServiceImpl calendarService;
     private final TourPlanningServiceImpl planningService;
+    private final oliveconnectBE.service.interfaces.ReceiptService receiptService;
 
     public TourController(TourService service, TourCalendarServiceImpl calendarService,
-                          TourPlanningServiceImpl planningService) {
+                          TourPlanningServiceImpl planningService,
+                          oliveconnectBE.service.interfaces.ReceiptService receiptService) {
+        this.receiptService = receiptService;
         this.service = service;
         this.calendarService = calendarService;
         this.planningService = planningService;
@@ -122,6 +125,13 @@ public class TourController {
     public TourResponse complete(Authentication authentication, @PathVariable UUID id,
                                  @Valid @RequestBody TourCompletionRequest request) {
         return service.complete(userId(authentication), id, request);
+    }
+
+    /** Responsable du pressoir : réception d'une tournée (pesée, qualité, capacité restante). */
+    @PatchMapping("/{id}/pressoir-reception")
+    public oliveconnectBE.dto.ReceiptResponse receiveAtPressoir(Authentication authentication, @PathVariable UUID id,
+            @Valid @RequestBody oliveconnectBE.dto.PressoirDtos.PressoirReceptionRequest request) {
+        return receiptService.receiveTour(id, request, userId(authentication));
     }
 
     @PatchMapping("/{id}/stops/{requestId}/harvest")

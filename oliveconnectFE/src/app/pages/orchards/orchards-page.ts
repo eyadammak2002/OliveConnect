@@ -165,6 +165,18 @@ export class OrchardsPage implements OnInit {
     return Math.round(Number(value) * 1e7) / 1e7;
   }
 
+  isVarietySelected(code: string): boolean {
+    return this.form.controls.oliveVarieties.value.includes(code);
+  }
+
+  /** Sélection multiple des variétés par cases à cocher. */
+  toggleVariety(code: string): void {
+    const control = this.form.controls.oliveVarieties;
+    const current = control.value;
+    control.setValue(current.includes(code) ? current.filter((c) => c !== code) : [...current, code]);
+    control.markAsTouched();
+  }
+
   googleMapsDirectionsUrl(orchard: Pick<Orchard, 'latitude' | 'longitude'>): string | null {
     if (orchard.latitude === null || orchard.longitude === null) return null;
     const destination = `${orchard.latitude},${orchard.longitude}`;
@@ -207,8 +219,9 @@ export class OrchardsPage implements OnInit {
       oliveVarieties: raw.oliveVarieties,
       latitude: this.roundCoordinate(raw.latitude),
       longitude: this.roundCoordinate(raw.longitude),
-      area: Number(raw.area),
-      oliveTreeCount: Number(raw.oliveTreeCount),
+      // L'API accepte 2 décimales (@Digits(fraction = 2)) et un nombre entier d'oliviers.
+      area: Math.round(Number(raw.area) * 100) / 100,
+      oliveTreeCount: Math.round(Number(raw.oliveTreeCount)),
     };
     const id = this.editingId();
     const operation = id

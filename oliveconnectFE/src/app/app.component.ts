@@ -99,12 +99,12 @@ export class AppComponent {
 
   private isProfileHeaderRoute(url: string): boolean {
     const path = url.split(/[?#]/, 1)[0];
-    if (['/dashboard/admin', '/users', '/orchard-map', '/mill', '/olive-varieties', '/notifications'].includes(path)) return true;
+    if (['/dashboard/admin', '/users', '/orchard-map', '/mill', '/pressoirs', '/olive-varieties', '/notifications'].includes(path)) return true;
     // Ressources (admin et responsable logistique) et profils agriculteurs : même coque claire.
     if (path.startsWith('/resources') || path === '/farmers') return true;
     // Responsable de collecte et responsable logistique : même coque claire sur leurs pages de travail.
     const role = this.authService.currentUser()?.role;
-    if (role === 'COLLECTION_MANAGER') return ['/harvest-requests', '/tours'].includes(path);
+    if (role === 'COLLECTION_MANAGER') return ['/dashboard/collection', '/harvest-requests', '/tours'].includes(path);
     if (role === 'LOGISTICS_MANAGER') return path === '/tours';
     // L'agriculteur utilise la coque claire sur toutes ses pages.
     if (role === 'FARMER') return true;

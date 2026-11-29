@@ -72,7 +72,7 @@ class HarvestRequestUrgentTests {
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         HarvestRequestResponse response = service.create(farmerId, new HarvestRequestSubmission(
-                orchardId, HarvestRequestType.URGENT, null, 250, null, "Fruits très mûrs"));
+                orchardId, HarvestRequestType.URGENT, null, null, 250, null, "Fruits très mûrs"));
 
         assertNull(response.preferredDate());
         assertEquals("Fruits très mûrs", response.urgencyReason());
@@ -92,7 +92,7 @@ class HarvestRequestUrgentTests {
     @Test
     void urgentRequestRequiresNonBlankReason() {
         HarvestRequestSubmission request = new HarvestRequestSubmission(
-                UUID.randomUUID(), HarvestRequestType.URGENT, null, 250, null, "   ");
+                UUID.randomUUID(), HarvestRequestType.URGENT, null, null, 250, null, "   ");
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> service.create(UUID.randomUUID(), request));
