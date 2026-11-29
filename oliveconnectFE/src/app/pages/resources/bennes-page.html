@@ -55,7 +55,7 @@
         <input id="reference" type="text" formControlName="reference"
                placeholder="Ex. BEN-001" maxlength="50" />
 
-        @if (form.controls['reference']?.touched && form.controls['reference']?.invalid) {
+        @if (form.controls['reference'].touched && form.controls['reference'].invalid) {
           <small class="err">La référence est obligatoire.</small>
         }
       </div>
@@ -71,7 +71,7 @@
           }
         </select>
 
-        @if (form.controls['type']?.touched && form.controls['type']?.invalid) {
+        @if (form.controls['type'].touched && form.controls['type'].invalid) {
           <small class="err">Veuillez sélectionner un type de benne.</small>
         }
       </div>
@@ -81,7 +81,7 @@
         <input id="capacity" type="number" formControlName="capacity"
                placeholder="Ex. 5000" />
 
-        @if (form.controls['capacity']?.touched && form.controls['capacity']?.invalid) {
+        @if (form.controls['capacity'].touched && form.controls['capacity'].invalid) {
           <small class="err">La capacité est obligatoire.</small>
         }
       </div>
@@ -142,7 +142,7 @@
               <tr>
                 <td>
                   <div class="member">
-                    <span class="initial">{{ benne.type?.charAt(0) || 'B' }}</span>
+                    <span class="initial">{{ benne.type.charAt(0) || 'B' }}</span>
                     <div>
                       <strong>{{ benne.reference }} — {{ benne.type }}</strong>
                       <small>Réf. {{ benne.reference }}</small>
