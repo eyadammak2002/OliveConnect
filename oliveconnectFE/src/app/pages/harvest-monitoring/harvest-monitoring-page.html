@@ -1,0 +1,359 @@
+<main class="harvest-monitoring">
+  <header class="oc-banner">
+    <span class="banner-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5Z"/><path d="M7.5 10 11 4M16.5 10 13 4M8 14v3m4-3v3m4-3v3"/></svg>
+    </span>
+    <div class="oc-banner-copy">
+      <h1>Suivi de récolte</h1>
+      <p>Suivez en temps réel l'avancement des récoltes dans les vergers.</p>
+    </div>
+    <div class="range-filters">
+      <div class="period-chips" role="group" aria-label="Période analysée">
+        @for (option of rangeOptions; track option.value) {
+          <button type="button" [class.on]="range() === option.value" [attr.aria-pressed]="range() === option.value"
+                  (click)="setRange(option.value)">{{ option.label }}</button>
+        }
+      </div>
+      @if (range() === 'CUSTOM') {
+        <div class="custom-range">
+          <label>Du <input type="date" [value]="customFrom()" [max]="customTo()" (change)="setCustom('from', $any($event.target).value)"></label>
+          <label>au <input type="date" [value]="customTo()" [min]="customFrom()" (change)="setCustom('to', $any($event.target).value)"></label>
+        </div>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="dashboard-alert" role="alert">
+      {{ error() }}
+      <button type="button" (click)="load()">Réessayer</button>
+    </p>
+  }
+
+  <!-- ===== KPI ===== -->
+  <section class="kpis" aria-label="Indicateurs de récolte" [attr.aria-busy]="loading()">
+    <article class="kpi" title="Tournées de récolte démarrées et non clôturées sur la période">
+      <span class="kpi-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><circle cx="16" cy="15" r="4.5"/><path class="leaf" d="M12 3c3 0 5 1.6 5 4-2.7 0-5-1.4-5-4Z"/><path d="M11.3 10.6 12 6l1 4.6Z"/></svg>
+      </span>
+      <div class="kpi-copy">
+        <strong>{{ summary() ? summary()!.inProgressCount : '…' }}</strong>
+        <span>Récoltes en cours</span>
+      </div>
+    </article>
+
+    <article class="kpi" title="Tournées de récolte clôturées sur la période">
+      <span class="kpi-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path class="check" d="m7.5 12.3 3 3 6-6.3"/></svg>
+      </span>
+      <div class="kpi-copy">
+        <strong>{{ summary() ? summary()!.completedCount : '…' }}</strong>
+        <span>Récoltes terminées</span>
+      </div>
+      @if (completedTrend() !== null) {
+        <span class="kpi-trend" [class.down]="completedTrend()! < 0" title="Par rapport à la même période l’année précédente">
+          {{ completedTrend()! < 0 ? '↓' : '↑' }} {{ completedTrend()! > 0 ? '+' : '' }}{{ completedTrend() }}%
+        </span>
+      }
+    </article>
+
+    <article class="kpi amber" title="Quantités saisies par verger, et totaux des tournées clôturées sans saisie par verger">
+      <span class="kpi-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v3h6v2h-1.2l3 7a4 4 0 0 1-7.6 0l3-7H13v11h4v2H7v-2h4V8H8.8l3 7a4 4 0 0 1-7.6 0l3-7H6V6h5Zm-4.5 6.3L4.9 14h3.2Zm11 0L15.9 14h3.2Z"/></svg>
+      </span>
+      <div class="kpi-copy">
+        <strong>{{ summary() ? kg(summary()!.totalHarvestedKg) : '…' }} @if (summary()) { <small>kg</small> }</strong>
+        <span>Quantité récoltée</span>
+      </div>
+      @if (quantityTrend() !== null) {
+        <span class="kpi-trend" [class.down]="quantityTrend()! < 0" title="Par rapport à la même période l’année précédente">
+          {{ quantityTrend()! < 0 ? '↓' : '↑' }} {{ quantityTrend()! > 0 ? '+' : '' }}{{ quantityTrend() }}%
+        </span>
+      }
+    </article>
+
+    <article class="kpi" title="Vergers ayant une tournée de récolte démarrée ou terminée sur la période">
+      <span class="kpi-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-3.3 0-5.8 2.3-6 5.3A4.6 4.6 0 0 0 3 12c0 2.6 2.1 4.6 4.7 4.6h3.3V22h2v-5.4h3.3c2.6 0 4.7-2 4.7-4.6a4.6 4.6 0 0 0-3-4.2c-.2-3-2.7-5.3-6-5.3Z"/></svg>
+      </span>
+      <div class="kpi-copy">
+        <strong>
+          {{ summary() ? summary()!.orchardsWithActivity : '…' }}
+          @if (summary() && summary()!.totalOrchards > 0) { <small>/ {{ summary()!.totalOrchards }}</small> }
+        </strong>
+        <span>Vergers concernés</span>
+      </div>
+      @if (orchardCoverage() !== null) {
+        <span class="kpi-meter" role="meter" aria-label="Part des vergers concernés" aria-valuemin="0" aria-valuemax="100"
+              [attr.aria-valuenow]="orchardCoverage()"><i [style.width.%]="orchardCoverage()"></i></span>
+      }
+    </article>
+  </section>
+
+  <!-- ===== Colonne gauche ===== -->
+  <div class="column">
+    <article class="panel progress-panel">
+      <header class="panel-heading">
+        <div class="panel-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18v-2H3Zm1-4h3v-6H4Zm5 0h3V5H9Zm5 0h3V9h-3Z"/></svg>
+          <h2>Avancement des récoltes</h2>
+        </div>
+        <div class="view-toggle" role="group" aria-label="Regroupement">
+          <button type="button" [class.on]="view() === 'ORCHARD'" [attr.aria-pressed]="view() === 'ORCHARD'" (click)="setView('ORCHARD')">Par verger</button>
+          <button type="button" [class.on]="view() === 'PERIOD'" [attr.aria-pressed]="view() === 'PERIOD'" (click)="setView('PERIOD')">Par période</button>
+        </div>
+      </header>
+
+      <div class="table-scroll">
+        @if (view() === 'ORCHARD') {
+          <table class="harvest-table">
+            <thead>
+              <tr><th>Verger</th><th>Surface</th><th>Quantité récoltée</th><th>Avancement</th><th><span class="sr-only">Actions</span></th></tr>
+            </thead>
+            <tbody>
+              @for (orchard of orchards(); track orchard.orchardId) {
+                <tr>
+                  <td class="name">
+                    <span class="tree-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M12 2.5c-3.3 0-5.8 2.3-6 5.3A4.6 4.6 0 0 0 3 12c0 2.6 2.1 4.6 4.7 4.6h3.3V22h2v-5.4h3.3c2.6 0 4.7-2 4.7-4.6a4.6 4.6 0 0 0-3-4.2c-.2-3-2.7-5.3-6-5.3Z"/></svg>
+                    </span>
+                    <span class="name-copy">
+                      <strong>{{ orchard.orchardName ?? 'Verger sans nom' }}</strong>
+                      <small><span class="state" [attr.data-status]="orchard.status">{{ statusLabel(orchard.status) }}</span>@if (orchard.farmerName) { · {{ orchard.farmerName }} }</small>
+                    </span>
+                  </td>
+                  <td>{{ area(orchard.areaHa) }}</td>
+                  <td class="num">{{ kg(orchard.harvestedKg) }} kg</td>
+                  <td class="progress-cell">
+                    @if (orchard.progressPercent !== null) {
+                      <span class="progress" [title]="kg(orchard.harvestedKg) + ' kg sur ' + kg(orchard.targetKg) + ' kg estimés'">
+                        <span class="track"><i [style.width.%]="barWidth(orchard.progressPercent)"></i></span>
+                        <strong>{{ orchard.progressPercent }}%</strong>
+                      </span>
+                    } @else if (orchard.hasUnallocatedTour) {
+                      <span class="no-target" title="Une tournée a été clôturée avec un total global, sans quantité par verger">Récolte non ventilée</span>
+                    } @else {
+                      <span class="no-target">Objectif non défini</span>
+                    }
+                  </td>
+                  <td class="actions">
+                    <button type="button" class="details-btn" (click)="openDetails(orchard)" [attr.aria-label]="'Détails de ' + (orchard.orchardName ?? 'ce verger')">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6 5 2.3 10.2 1.5 12 2.3 13.8 6 19 12 19s9.7-5.2 10.5-7C21.7 10.2 18 5 12 5Z"/><circle cx="12" cy="12" r="3"/></svg>
+                      Détails
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td class="empty-cell" colspan="5">{{ loading() ? 'Chargement des vergers…' : 'Aucune tournée de récolte sur cette période.' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <table class="harvest-table">
+            <thead>
+              <tr><th>Période</th><th>Récoltes</th><th>Vergers</th><th>Quantité récoltée</th><th>Part du total</th></tr>
+            </thead>
+            <tbody>
+              @for (period of activePeriods(); track period.start) {
+                <tr>
+                  <td class="name"><strong>{{ periodLabel(period) }}</strong></td>
+                  <td>{{ period.toursCount }}</td>
+                  <td>{{ period.orchardsCount }}</td>
+                  <td class="num">{{ kg(period.harvestedKg) }} kg</td>
+                  <td class="progress-cell">
+                    <span class="progress">
+                      <span class="track"><i [style.width.%]="barWidth(sharePercent(period.harvestedKg))"></i></span>
+                      <strong>{{ sharePercent(period.harvestedKg) }}%</strong>
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td class="empty-cell" colspan="5">{{ loading() ? 'Chargement des périodes…' : 'Aucune récolte enregistrée sur cette période.' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </article>
+
+    <article class="panel evolution-panel">
+      <header class="panel-heading">
+        <div class="panel-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18v-2H3Zm1-4h3v-6H4Zm5 0h3V5H9Zm5 0h3V9h-3Z"/></svg>
+          <h2>Évolution de la quantité récoltée</h2>
+        </div>
+        <div class="evolution-tools">
+          <label class="select">
+            <span class="sr-only">Granularité</span>
+            <select [value]="data()?.granularity ?? ''" (change)="setGranularity($any($event.target).value)" [disabled]="loading()">
+              @for (option of granularityOptions; track option.value) {
+                <option [value]="option.value" [disabled]="option.value === 'DAY' && rangeDays() > 400">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+          @if (data() && evolutionTotal() > 0) {
+            <span class="total-badge">{{ kg(evolutionTotal()) }} kg</span>
+          }
+        </div>
+      </header>
+      <p class="chart-caption">Quantité cumulée sur la période (kg), selon la date de la tournée.</p>
+      @if (loading() && !data()) {
+        <p class="panel-empty">Chargement des données…</p>
+      } @else if (!evolution().length || evolutionTotal() === 0) {
+        <p class="panel-empty">Aucune quantité récoltée sur cette période.</p>
+      } @else {
+        <div class="line-chart">
+          <div class="axis left" aria-hidden="true">
+            @for (tick of chartTicks; track tick) { <span>{{ axisLabel(chartMax() * tick) }}</span> }
+          </div>
+          <div class="plot" #plot (mousemove)="hoverAt($event, plot)" (mouseleave)="hoverIndex.set(null)">
+            <svg viewBox="0 0 700 200" preserveAspectRatio="none" role="img"
+                 [attr.aria-label]="'Quantité récoltée cumulée : ' + kg(evolutionTotal()) + ' kg sur la période'">
+              <path class="grid" d="M0 10H700M0 55H700M0 100H700M0 145H700M0 190H700"/>
+              <path class="area" [attr.d]="chart().area"/>
+              <path class="line" [attr.d]="chart().line"/>
+              @if (hovered(); as point) {
+                <path class="crosshair" [attr.d]="'M' + point.x + ' 10V190'"/>
+              }
+            </svg>
+            <div class="overlay" aria-hidden="true">
+              @for (point of chart().coords; track point.period.start; let i = $index) {
+                <span class="dot" [class.on]="hoverIndex() === i" [style.left.%]="point.x / 7" [style.top.%]="point.y / 2"></span>
+              }
+            </div>
+            @if (hovered(); as point) {
+              <div class="tooltip" role="status" [style.left.%]="point.x / 7" [style.top.%]="point.y / 2" [class.flip]="point.x > 520">
+                <strong>{{ periodLabel(point.period) }}</strong>
+                <span>Récolté : {{ kg(point.period.harvestedKg) }} kg</span>
+                <span>Cumul : {{ kg(point.cumulative) }} kg</span>
+              </div>
+            }
+            <div class="axis bottom" aria-hidden="true">
+              @for (point of chart().coords; track point.period.start; let i = $index) {
+                @if (i % chart().labelEvery === 0) {
+                  <span [style.left.%]="point.x / 7">{{ periodLabel(point.period, true) }}</span>
+                }
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </article>
+  </div>
+
+  <!-- ===== Colonne droite ===== -->
+  <div class="column">
+    <article class="panel share-panel">
+      <header class="panel-heading">
+        <div class="panel-title">
+          <svg class="outline" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13A8.5 8.5 0 1 1 11 3.5"/><path d="M14 2.6A8.5 8.5 0 0 1 21.4 10H14Z" class="filled"/></svg>
+          <h2>Répartition de la récolte</h2>
+        </div>
+      </header>
+      @if (loading() && !data()) {
+        <p class="panel-empty">Chargement de la répartition…</p>
+      } @else if (!donut().segments.length) {
+        <p class="panel-empty">Aucune quantité récoltée à répartir sur cette période.</p>
+      } @else {
+        <div class="donut-layout">
+          <div class="donut" [style.background]="donut().background" role="img"
+               [attr.aria-label]="'Répartition de ' + kg(donut().total) + ' kg récoltés par verger'">
+            <div><strong>{{ kg(donut().total) }} kg</strong><span>Total</span></div>
+          </div>
+          <ul class="legend">
+            @for (segment of donut().segments; track segment.key) {
+              <li [title]="segment.label + ' : ' + kg(segment.kg) + ' kg'">
+                <i [style.background]="segment.color"></i><span>{{ segment.label }}</span><strong>{{ segment.percent }}%</strong>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </article>
+
+    <article class="panel operations-panel">
+      <header class="panel-heading">
+        <div class="panel-title">
+          <svg class="outline" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          <h2>Dernières opérations</h2>
+        </div>
+        @if (hasMoreOperations()) {
+          <button type="button" class="see-all" (click)="showAllOperations.set(!showAllOperations())" [attr.aria-expanded]="showAllOperations()">
+            {{ showAllOperations() ? 'Voir moins' : 'Voir tout' }} <span aria-hidden="true">{{ showAllOperations() ? '↑' : '→' }}</span>
+          </button>
+        }
+      </header>
+      @if (loading() && !data()) {
+        <p class="panel-empty">Chargement des opérations…</p>
+      } @else if (operations().length) {
+        <ul class="operations">
+          @for (operation of operations(); track operation.tourId) {
+            <li>
+              <span class="op-icon" [attr.data-status]="operation.status" aria-hidden="true">
+                @if (operation.status === 'COMPLETED') {
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path class="check" d="m7.5 12.3 3 3 6-6.3"/></svg>
+                } @else {
+                  <svg viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5Z"/><path class="stroke" d="M7.5 10 11 4M16.5 10 13 4"/></svg>
+                }
+              </span>
+              <div class="op-copy">
+                <strong>{{ operationTitle(operation) }}</strong>
+                <time [attr.datetime]="operation.occurredAt" [title]="(operation.occurredAt | date:'dd/MM/yyyy HH:mm') ?? ''">
+                  {{ relativeTime(operation.occurredAt) }}@if (operation.teamLeaderName) { · {{ operation.teamLeaderName }} }
+                </time>
+              </div>
+              @if (operation.quantityKg !== null) {
+                <span class="qty-badge" [title]="operation.allocatedByOrchard ? 'Somme des quantités saisies par verger' : 'Total déclaré à la clôture'">
+                  {{ operation.status === 'COMPLETED' ? '' : '+' }}{{ kg(operation.quantityKg) }} kg
+                </span>
+              } @else {
+                <span class="qty-badge muted">{{ statusLabel(operation.status) }}</span>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="panel-empty">Aucune opération de récolte sur cette période.</p>
+      }
+    </article>
+  </div>
+</main>
+
+@if (selected(); as orchard) {
+  <div class="modal-backdrop" (click)="closeDetails()"></div>
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="harvest-details-title">
+    <header class="modal-head">
+      <div>
+        <h2 id="harvest-details-title">{{ orchard.orchardName ?? 'Verger sans nom' }}</h2>
+        <p>{{ orchard.farmerName ?? 'Agriculteur non renseigné' }} · {{ area(orchard.areaHa) }}</p>
+      </div>
+      <button type="button" class="modal-close" (click)="closeDetails()" aria-label="Fermer">×</button>
+    </header>
+    <dl class="modal-stats">
+      <div><dt>Statut</dt><dd><span class="state" [attr.data-status]="orchard.status">{{ statusLabel(orchard.status) }}</span></dd></div>
+      <div><dt>Quantité récoltée</dt><dd>{{ kg(orchard.harvestedKg) }} kg</dd></div>
+      <div><dt>Quantité estimée</dt><dd>{{ orchard.targetKg !== null ? kg(orchard.targetKg) + ' kg' : 'Non définie' }}</dd></div>
+      <div><dt>Avancement</dt><dd>{{ orchard.progressPercent !== null ? orchard.progressPercent + ' %' : '—' }}</dd></div>
+    </dl>
+    @if (orchard.hasUnallocatedTour) {
+      <p class="modal-note">Une tournée de ce verger a été clôturée avec un total global, sans saisie par verger : sa quantité figure dans les totaux de la page mais pas ici.</p>
+    }
+    <h3>Passages des tournées</h3>
+    <div class="table-scroll">
+      <table class="harvest-table compact">
+        <thead><tr><th>Date</th><th>Tournée</th><th>Chef d’équipe</th><th>Estimée</th><th>Récoltée</th></tr></thead>
+        <tbody>
+          @for (stop of orchard.stops; track stop.tourId + (stop.requestId ?? '')) {
+            <tr>
+              <td>{{ stop.scheduledDate | date:'dd/MM/yyyy' }}</td>
+              <td><span class="state" [attr.data-status]="stop.tourStatus">{{ statusLabel(stop.tourStatus) }}</span></td>
+              <td>{{ stop.teamLeaderName ?? '—' }}</td>
+              <td class="num">{{ stop.estimatedKg !== null ? kg(stop.estimatedKg) + ' kg' : '—' }}</td>
+              <td class="num">{{ stop.harvestedKg !== null ? kg(stop.harvestedKg) + ' kg' : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
