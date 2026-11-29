@@ -17,4 +17,8 @@ public interface ReceiptService {
     List<ReceiptResponse> findByMillAndDay(UUID millId, LocalDate day);
     List<ReceiptResponse> findByTour(UUID tourId);
     List<ReceivableTourResponse> findReceivableTours();
+
+    /** Correction, validation, refus ou clôture de la réception d'une tournée (responsable du pressoir). */
+    ReceiptResponse updateTourReceipt(UUID tourId, oliveconnectBE.dto.PressoirDtos.ReceiptUpdateRequest request,
+                                      UUID actorId);
 }

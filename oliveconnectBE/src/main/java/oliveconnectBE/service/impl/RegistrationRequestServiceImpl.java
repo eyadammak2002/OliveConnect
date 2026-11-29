@@ -32,15 +32,18 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
     private final UserByEmailRepository userByEmailRepository;
     private final UserService userService;
     private final RegistrationDocumentStorageService documentStorageService;
+    private final NotificationService notificationService;
 
     public RegistrationRequestServiceImpl(RegistrationRequestRepository registrationRequestRepository,
                                           UserByEmailRepository userByEmailRepository,
                                           UserService userService,
-                                          RegistrationDocumentStorageService documentStorageService) {
+                                          RegistrationDocumentStorageService documentStorageService,
+                                          NotificationService notificationService) {
         this.registrationRequestRepository = registrationRequestRepository;
         this.userByEmailRepository = userByEmailRepository;
         this.userService = userService;
         this.documentStorageService = documentStorageService;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -65,6 +68,12 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
         registrationRequest.setStatus(RegistrationRequestStatus.PENDING);
         applyDetails(registrationRequest, request, documentKey);
         registrationRequestRepository.save(registrationRequest);
+        // La demande est identifiée par l'e-mail (clé primaire) : pas d'UUID à référencer.
+        notificationService.notifyRole(Role.ADMIN, "Nouvelle demande d'inscription",
+                "Nouvelle demande d'inscription reçue de " + registrationRequest.getFullName()
+                        + (registrationRequest.getFarmName() != null ? " (" + registrationRequest.getFarmName() + ")" : "")
+                        + ".",
+                "REGISTRATION_REQUEST", null);
 
         return new MessageResponse("Votre demande d'adhésion a été transmise à l'administrateur pour validation.");
     }

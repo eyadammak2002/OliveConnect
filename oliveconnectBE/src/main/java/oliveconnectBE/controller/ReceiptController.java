@@ -51,6 +51,14 @@ public class ReceiptController {
         return receiptService.findByTour(tourId);
     }
 
+    /** Correction, validation, refus ou clôture de la réception d'une tournée. */
+    @PatchMapping("/by-tour/{tourId}")
+    public ReceiptResponse updateTourReceipt(@PathVariable UUID tourId,
+                                             @Valid @RequestBody oliveconnectBE.dto.PressoirDtos.ReceiptUpdateRequest request,
+                                             Authentication authentication) {
+        return receiptService.updateTourReceipt(tourId, request, currentUserId(authentication));
+    }
+
     /** Tournées démarrées ou terminées avec leurs bennes : alimente le formulaire de réception. */
     @GetMapping("/receivable-tours")
     @PreAuthorize(ResourceRoles.MILL_READ)

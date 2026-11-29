@@ -1,5 +1,6 @@
 package oliveconnectBE.service.impl;
 
+import oliveconnectBE.events.BusinessEventTracker;
 import oliveconnectBE.dao.OrchardRepository;
 import oliveconnectBE.dao.UserRepository;
 import oliveconnectBE.entities.User;
@@ -26,12 +27,14 @@ public class OrchardServiceImpl implements OrchardService {
     private final OrchardRepository orchardRepository;
     private final OliveVarietyService oliveVarietyService;
     private final UserRepository userRepository;
+    private final BusinessEventTracker tracker;
 
     public OrchardServiceImpl(OrchardRepository orchardRepository, OliveVarietyService oliveVarietyService,
-                              UserRepository userRepository) {
+                              UserRepository userRepository, BusinessEventTracker tracker) {
         this.orchardRepository = orchardRepository;
         this.oliveVarietyService = oliveVarietyService;
         this.userRepository = userRepository;
+        this.tracker = tracker;
     }
 
     @Override
@@ -79,23 +82,30 @@ public class OrchardServiceImpl implements OrchardService {
         orchard.setFarmerName(userRepository.findById(farmerId).map(User::getFullName).orElse(null));
         orchard.setCreatedAt(now);
         orchard.setUpdatedAt(now);
-        return toResponse(orchardRepository.save(orchard));
+        Orchard saved = orchardRepository.save(orchard);
+        tracker.orchardSaved(null, saved);
+        return toResponse(saved);
     }
 
     @Override
     public OrchardResponse update(UUID farmerId, UUID orchardId, OrchardRequest request) {
         Orchard orchard = getOwned(farmerId, orchardId);
+        Orchard before = tracker.isTracking() ? orchardRepository.findById(orchard.getKey()).orElse(null) : null;
         apply(orchard, request, orchard.getOliveVarieties());
         if (orchard.getFarmerName() == null) {
             orchard.setFarmerName(userRepository.findById(farmerId).map(User::getFullName).orElse(null));
         }
         orchard.setUpdatedAt(Instant.now());
-        return toResponse(orchardRepository.save(orchard));
+        Orchard saved = orchardRepository.save(orchard);
+        tracker.orchardSaved(before, saved);
+        return toResponse(saved);
     }
 
     @Override
     public void delete(UUID farmerId, UUID orchardId) {
-        orchardRepository.delete(getOwned(farmerId, orchardId));
+        Orchard orchard = getOwned(farmerId, orchardId);
+        orchardRepository.delete(orchard);
+        tracker.orchardSaved(orchard, null);
     }
 
     private Orchard getOwned(UUID farmerId, UUID orchardId) {

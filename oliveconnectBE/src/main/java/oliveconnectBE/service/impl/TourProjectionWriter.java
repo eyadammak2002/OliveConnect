@@ -8,6 +8,7 @@ import oliveconnectBE.entities.TourAll;
 import oliveconnectBE.entities.TourAllKey;
 import oliveconnectBE.entities.TourByTeamLeader;
 import oliveconnectBE.entities.TourByTeamLeaderKey;
+import oliveconnectBE.events.BusinessEventTracker;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -25,12 +26,14 @@ public class TourProjectionWriter {
     private final TourRepository tourRepository;
     private final TourAllRepository tourAllRepository;
     private final TourByTeamLeaderRepository teamLeaderRepository;
+    private final BusinessEventTracker tracker;
 
     public TourProjectionWriter(TourRepository tourRepository, TourAllRepository tourAllRepository,
-                                TourByTeamLeaderRepository teamLeaderRepository) {
+                                TourByTeamLeaderRepository teamLeaderRepository, BusinessEventTracker tracker) {
         this.tourRepository = tourRepository;
         this.tourAllRepository = tourAllRepository;
         this.teamLeaderRepository = teamLeaderRepository;
+        this.tracker = tracker;
     }
 
     /**
@@ -39,12 +42,16 @@ public class TourProjectionWriter {
      * et l'ancienne ligne doit être supprimée.
      */
     public Tour save(Tour tour, Tour previous) {
+        // État avant écriture, relu en base : sert à détecter les transitions (statut, étapes, quantités…).
+        Tour before = tracker.isTracking() && tour.getId() != null
+                ? tourRepository.findById(tour.getId()).orElse(null) : null;
         if (previous != null) {
             deleteProjections(previous);
         }
         Tour saved = tourRepository.save(tour);
         tourAllRepository.save(toAll(saved));
         teamLeaderRepository.save(toTeamLeader(saved));
+        tracker.tourSaved(before, saved);
         return saved;
     }
 

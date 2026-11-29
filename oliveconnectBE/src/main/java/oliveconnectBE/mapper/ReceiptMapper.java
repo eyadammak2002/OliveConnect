@@ -1,5 +1,7 @@
 package oliveconnectBE.mapper;
 
+import oliveconnectBE.entities.enums.ReceiptStatus;
+
 import oliveconnectBE.dto.ReceiptRequest;
 import oliveconnectBE.dto.ReceiptResponse;
 import oliveconnectBE.entities.ReceiptByMillDay;
@@ -26,6 +28,8 @@ public class ReceiptMapper {
         row.setAcidityPercent(r.acidityPercent());
         row.setNotes(r.notes() == null || r.notes().isBlank() ? null : r.notes().trim());
         row.setReceivedBy(receivedBy);
+        row.setStatus(ReceiptStatus.RECEIVED);
+        row.setUpdatedAt(receivedAt);
         return row;
     }
 
@@ -39,6 +43,8 @@ public class ReceiptMapper {
         row.setAcidityPercent(r.acidityPercent());
         row.setNotes(r.notes() == null || r.notes().isBlank() ? null : r.notes().trim());
         row.setReceivedBy(receivedBy);
+        row.setStatus(ReceiptStatus.RECEIVED);
+        row.setUpdatedAt(receivedAt);
         return row;
     }
 
@@ -46,13 +52,13 @@ public class ReceiptMapper {
         ReceiptByMillDayKey k = e.getKey();
         return new ReceiptResponse(k.getReceiptId(), k.getMillId(), e.getTourId(), e.getBenneReference(),
                 e.getWeightKg(), e.getQuality(), e.getAcidityPercent(), e.getNotes(),
-                e.getReceivedBy(), k.getReceivedAt());
+                e.getReceivedBy(), k.getReceivedAt(), e.effectiveStatus(), e.getStatusReason(), e.getUpdatedAt());
     }
 
     public ReceiptResponse toResponse(ReceiptByTour e) {
         ReceiptByTourKey k = e.getKey();
         return new ReceiptResponse(k.getReceiptId(), e.getMillId(), k.getTourId(), e.getBenneReference(),
                 e.getWeightKg(), e.getQuality(), e.getAcidityPercent(), e.getNotes(),
-                e.getReceivedBy(), k.getReceivedAt());
+                e.getReceivedBy(), k.getReceivedAt(), e.effectiveStatus(), e.getStatusReason(), e.getUpdatedAt());
     }
 }

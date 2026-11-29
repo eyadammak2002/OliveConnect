@@ -43,7 +43,7 @@ export class UsersPage implements OnInit {
   readonly statusFilters: { value: StatusFilter; label: string }[] = [
     { value: 'ALL', label: 'Tous les statuts' },
     { value: 'ACTIVE', label: 'Actifs' },
-    { value: 'PENDING', label: 'En attente d’activation' },
+    { value: 'PENDING', label: 'Invitations en attente' },
   ];
   /** Ordre et couleurs de la légende « Répartition par rôle ». */
   private readonly roleSegments: { label: string; roles: string[]; color: string }[] = [
@@ -134,6 +134,18 @@ export class UsersPage implements OnInit {
     return counts.map((count) => ({ count, height: 18 + count / max * 82 }));
   });
   readonly weekCount = computed(() => this.weekBars().reduce((sum, bar) => sum + bar.count, 0));
+  /** Dates des événements connus : comptes créés + demandes d’adhésion reçues. */
+  private readonly activityDates = computed(() => [
+    ...this.users().map((user) => user.createdAt),
+    ...this.registrationRequests().map((request) => request.requestedAt),
+  ].filter((date) => !!date));
+  readonly todayActivity = computed(() => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    return this.activityDates().filter((date) => new Date(date) >= start).length;
+  });
+  readonly activitySpark = computed(() => this.sparkline(
+    this.activityDates().map((date) => ({ createdAt: date } as User))));
   readonly roleDistribution = computed(() => {
     const total = this.users().length;
     let accumulated = 0;

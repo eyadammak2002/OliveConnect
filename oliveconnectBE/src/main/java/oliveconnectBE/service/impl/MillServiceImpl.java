@@ -1,5 +1,6 @@
 package oliveconnectBE.service.impl;
 
+import oliveconnectBE.events.BusinessEventTracker;
 import oliveconnectBE.dao.MillRepository;
 import oliveconnectBE.dao.ReceiptByMillDayRepository;
 import oliveconnectBE.dto.MillCapacityRequest;
@@ -30,11 +31,13 @@ public class MillServiceImpl implements MillService {
     private final ReceiptByMillDayRepository receiptRepository;
     private final MillMapper mapper;
     private final PressoirLinkService pressoirLinks;
+    private final BusinessEventTracker tracker;
 
     public MillServiceImpl(MillRepository millRepository, ReceiptByMillDayRepository receiptRepository,
                            MillMapper mapper,
-                           PressoirLinkService pressoirLinks) {
+                           PressoirLinkService pressoirLinks, BusinessEventTracker tracker) {
         this.pressoirLinks = pressoirLinks;
+        this.tracker = tracker;
         this.millRepository = millRepository;
         this.receiptRepository = receiptRepository;
         this.mapper = mapper;
@@ -56,6 +59,17 @@ public class MillServiceImpl implements MillService {
         return mapper.toResponse(saved);
     }
 
+    private static Mill snapshot(Mill mill) {
+        Mill copy = new Mill();
+        copy.setId(mill.getId());
+        copy.setName(mill.getName());
+        copy.setLocation(mill.getLocation());
+        copy.setDailyCapacityKg(mill.getDailyCapacityKg());
+        copy.setAvailableCapacityKg(mill.getAvailableCapacityKg());
+        copy.setActive(mill.isActive());
+        return copy;
+    }
+
     @Override
     public List<MillResponse> findAll() {
         return millRepository.findAll().stream()
@@ -72,6 +86,7 @@ public class MillServiceImpl implements MillService {
     @Override
     public MillResponse update(UUID id, MillRequest request) {
         Mill mill = getOrThrow(id);
+        Mill before = snapshot(mill);
         mapper.apply(request, mill);
         // La capacité disponible ne peut pas dépasser la nouvelle capacité nominale.
         if (mill.getAvailableCapacityKg() > mill.getDailyCapacityKg()) {
@@ -80,6 +95,7 @@ public class MillServiceImpl implements MillService {
         }
         Mill saved = millRepository.save(mill);
         pressoirLinks.upsertResourceFor(saved);
+        tracker.millSaved(before, saved);
         return mapper.toResponse(saved);
     }
 
@@ -95,9 +111,12 @@ public class MillServiceImpl implements MillService {
             throw new IllegalArgumentException("La capacité disponible ne peut pas dépasser la capacité journalière ("
                     + mill.getDailyCapacityKg() + " kg).");
         }
+        Mill before = snapshot(mill);
         mill.setAvailableCapacityKg(request.availableCapacityKg());
         mill.setCapacityUpdatedAt(Instant.now());
-        return mapper.toResponse(millRepository.save(mill));
+        Mill saved = millRepository.save(mill);
+        tracker.millSaved(before, saved);
+        return mapper.toResponse(saved);
     }
 
     @Override
