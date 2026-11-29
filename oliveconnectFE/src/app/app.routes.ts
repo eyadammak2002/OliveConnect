@@ -59,6 +59,13 @@ export const routes: Routes = [
     data: { roles: ['TEAM_LEADER'] },
     loadChildren: () => import('./pages/team-leader/team-leader.routes').then((m) => m.TEAM_LEADER_ROUTES),
   },
+  {
+    path: 'harvest-monitoring',
+    loadComponent: () => import('./pages/harvest-monitoring/harvest-monitoring-page')
+      .then((module) => module.HarvestMonitoringPage),
+    canActivate: [authGuard],
+    data: { roles: ['ADMIN'] },
+  },
   { path: 'users', component: UsersPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
   {
     path: 'notifications',
