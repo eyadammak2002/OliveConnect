@@ -44,23 +44,25 @@ const norm = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').t
         <div class="tl-table-wrap stack">
           <table class="tl-table">
             <thead><tr>
-              <th>Verger</th><th>Agriculteur</th><th>Localisation</th><th class="num">Surface (ha)</th><th>Variété</th><th>Maturité</th>
+              <th>Verger</th><th>Agriculteur</th><th class="num">Surface (ha)</th><th>Variété</th><th>Maturité</th>
               <th class="num">Estimé (kg)</th><th class="num">Récolté (kg)</th><th>Progression</th><th>Statut</th><th>Actions</th>
             </tr></thead>
             <tbody>
               @for (o of rows(); track o.id) {
                 <tr>
                   <td><strong>{{ o.name }}</strong><small>{{ tourRef(o.tourId) }}</small></td>
-                  <td>{{ o.farmer }}</td><td>{{ o.location }}</td>
-                  <td class="num">{{ o.areaHa | number: '1.0-1' : 'fr' }}</td><td>{{ o.variety }}</td>
-                  <td><span [class]="'tl-pill ' + o.maturity">{{ o.maturity }}</span></td>
+                  <td>{{ o.farmer }}</td>
+                  <td class="num">{{ o.areaHa !== null ? (o.areaHa | number: '1.0-1' : 'fr') : '—' }}</td><td>{{ o.variety }}</td>
+                  <td><span class="tl-pill">{{ o.maturity }}</span></td>
                   <td class="num">{{ o.estimatedKg | number: '1.0-0' : 'fr' }}</td>
                   <td class="num">{{ o.harvestedKg | number: '1.0-0' : 'fr' }}</td>
                   <td style="min-width:130px"><tl-progress [value]="progress(o)" /></td>
                   <td><tl-status [status]="o.status" [label]="label[o.status]" /></td>
                   <td><div class="btn-row" style="flex-wrap:nowrap">
-                    <button class="btn sm primary" type="button" (click)="store.harvestModal.set({ orchardId: o.id })">Récolte</button>
-                    <button class="btn sm" type="button" aria-label="Signaler un problème" title="Signaler un problème" (click)="store.alertModal.set({ orchardId: o.id })"><tl-icon name="alert" [size]="15" /></button>
+                    @if (canHarvest(o)) { <button class="btn sm primary" type="button" (click)="store.harvestModal.set({ orchardId: o.id })">Récolte</button> }
+                    @if (store.tourOf(o.tourId)?.status !== 'COMPLETED') {
+                      <button class="btn sm" type="button" aria-label="Signaler un incident" title="Signaler un incident" (click)="store.alertModal.set({ orchardId: o.id })"><tl-icon name="alert" [size]="15" /></button>
+                    }
                   </div></td>
                 </tr>
               }
@@ -70,20 +72,20 @@ const norm = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').t
         <div class="tl-mobile-list">
           @for (o of rows(); track o.id) {
             <div class="o-item">
-              <div class="o-top"><div><h3>{{ o.name }}</h3><small style="color:var(--tl-soft)">{{ o.farmer }} · {{ o.location }}</small></div><tl-status [status]="o.status" [label]="label[o.status]" /></div>
+              <div class="o-top"><div><h3>{{ o.name }}</h3><small class="muted">{{ o.farmer }}</small></div><tl-status [status]="o.status" [label]="label[o.status]" /></div>
               <div class="o-facts">
-                <span>Surface<b>{{ o.areaHa }} ha</b></span><span>Variété<b>{{ o.variety }}</b></span><span>Maturité<b>{{ o.maturity }}</b></span>
+                <span>Surface<b>{{ o.areaHa !== null ? o.areaHa + ' ha' : '—' }}</b></span><span>Variété<b>{{ o.variety }}</b></span><span>Maturité<b>{{ o.maturity }}</b></span>
                 <span>Estimé<b>{{ o.estimatedKg | number: '1.0-0' : 'fr' }} kg</b></span><span>Récolté<b>{{ o.harvestedKg | number: '1.0-0' : 'fr' }} kg</b></span>
               </div>
               <tl-progress [value]="progress(o)" />
               <div class="btn-row">
-                <button class="btn sm primary" type="button" (click)="store.harvestModal.set({ orchardId: o.id })">Enregistrer une récolte</button>
-                <button class="btn sm" type="button" (click)="store.alertModal.set({ orchardId: o.id })">Problème</button>
+                @if (canHarvest(o)) { <button class="btn sm primary" type="button" (click)="store.harvestModal.set({ orchardId: o.id })">Enregistrer une récolte</button> }
+                @if (store.tourOf(o.tourId)?.status !== 'COMPLETED') { <button class="btn sm" type="button" (click)="store.alertModal.set({ orchardId: o.id })">Incident</button> }
               </div>
             </div>
           }
         </div>
-        <p style="margin-top:10px;color:var(--tl-soft);font-size:12.5px">{{ rows().length }} verger(s) — {{ totalKg() | number: '1.0-0' : 'fr' }} kg récoltés sur {{ totalEst() | number: '1.0-0' : 'fr' }} kg estimés.</p>
+        <p class="table-note">{{ rows().length }} verger(s) — {{ totalKg() | number: '1.0-0' : 'fr' }} kg récoltés sur {{ totalEst() | number: '1.0-0' : 'fr' }} kg estimés.</p>
       }
     </article>`,
 })
@@ -91,8 +93,8 @@ export class HarvestsPage {
   protected readonly store = inject(TeamLeaderStore);
   protected readonly label = ORCHARD_STATUS_LABEL;
   protected readonly progress = progressOf;
-  protected readonly statuses: OrchardStatus[] = ['TO_HARVEST', 'IN_PROGRESS', 'PARTIAL', 'HARVESTED', 'INCIDENT'];
-  protected readonly maturities: Maturity[] = ['Faible', 'Moyenne', 'Optimale', 'Avancée'];
+  protected readonly statuses: OrchardStatus[] = ['TO_HARVEST', 'IN_PROGRESS', 'PARTIAL', 'HARVESTED'];
+  protected readonly maturities: Maturity[] = ['Faible', 'Optimale', 'Avancée', 'Non renseignée'];
   protected readonly status = signal('');
   protected readonly maturity = signal('');
   protected readonly tourId = signal('');
@@ -111,6 +113,10 @@ export class HarvestsPage {
   });
   protected readonly totalKg = computed(() => this.rows().reduce((s, o) => s + o.harvestedKg, 0));
   protected readonly totalEst = computed(() => this.rows().reduce((s, o) => s + o.estimatedKg, 0));
+
+  protected canHarvest(o: FieldOrchard): boolean {
+    return this.store.tourOf(o.tourId)?.status === 'IN_PROGRESS' && o.status !== 'HARVESTED';
+  }
 
   protected tourRef(id: string): string {
     return this.store.tourOf(id)?.reference ?? '';

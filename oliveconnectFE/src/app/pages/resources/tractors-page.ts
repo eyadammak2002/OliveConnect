@@ -15,7 +15,7 @@ type AvailabilityFilter = 'all' | 'available' | 'unavailable';
   selector: 'app-tractors-page',
   imports: [ReactiveFormsModule],
   templateUrl: './tractors-page.html',
-  styleUrl: './tractors-page.css',
+  styleUrl: './resources-shared.css',
 })
 export class TractorsPage implements OnInit {
   private fb = inject(FormBuilder);

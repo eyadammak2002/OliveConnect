@@ -1,5 +1,7 @@
 package oliveconnectBE.service.interfaces;
 
+import oliveconnectBE.dto.FieldIncidentRequest;
+import oliveconnectBE.dto.StopHarvestRequest;
 import oliveconnectBE.dto.TourCompletionRequest;
 import oliveconnectBE.dto.TourCreateRequest;
 import oliveconnectBE.dto.TourResponse;
@@ -18,4 +20,6 @@ public interface TourService {
     TourResponse start(UUID teamLeaderId, UUID tourId);
     TourResponse complete(UUID teamLeaderId, UUID tourId, TourCompletionRequest request);
     List<TeamLeaderResponse> findTeamLeaders();
+    TourResponse recordStopHarvest(UUID teamLeaderId, UUID tourId, UUID requestId, StopHarvestRequest request);
+    void reportIncident(UUID teamLeaderId, UUID tourId, FieldIncidentRequest request);
 }

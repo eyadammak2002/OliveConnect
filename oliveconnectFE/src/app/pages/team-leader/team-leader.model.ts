@@ -1,8 +1,12 @@
-export type FieldTourStatus = 'PENDING' | 'IN_PROGRESS' | 'SUSPENDED' | 'COMPLETED' | 'INCIDENT';
-export type OrchardStatus = 'TO_HARVEST' | 'IN_PROGRESS' | 'PARTIAL' | 'HARVESTED' | 'INCIDENT';
-export type Maturity = 'Faible' | 'Moyenne' | 'Optimale' | 'Avancée' | 'Non renseignée';
-export type Availability = 'Disponible' | 'Affecté' | 'Indisponible';
-export type Presence = 'PRESENT' | 'ABSENT' | 'UNKNOWN';
+/**
+ * Modèle de l'espace Chef d'équipe, construit uniquement à partir des données de l'API :
+ * - tournées et étapes : GET /api/tours/my ;
+ * - détails des vergers : GET /api/orchards/map ;
+ * - incidents transmis : notifications de type FIELD_INCIDENT_SENT.
+ */
+export type FieldTourStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
+export type OrchardStatus = 'TO_HARVEST' | 'IN_PROGRESS' | 'PARTIAL' | 'HARVESTED';
+export type Maturity = 'Faible' | 'Optimale' | 'Avancée' | 'Non renseignée';
 export type AlertType =
   | 'Conditions météorologiques défavorables'
   | 'Pluie'
@@ -10,17 +14,18 @@ export type AlertType =
   | 'Manque de main-d’œuvre'
   | 'Problème de maturité'
   | 'Problème d’accès au verger';
-export type AlertPriority = 'Basse' | 'Moyenne' | 'Haute';
-export type AlertState = 'Nouvelle' | 'Transmise' | 'En traitement' | 'Résolue';
-export type DataSource = 'demo' | 'api';
-export type TourAction = 'start' | 'pause' | 'resume' | 'complete';
+export type AlertPriority = 'LOW' | 'MEDIUM' | 'HIGH';
+export type TourAction = 'start' | 'complete';
+export type ResourceKind = 'WORKER' | 'TRACTOR' | 'BENNE' | 'EQUIPMENT' | 'PRESSOIR';
 
+/** Une étape de tournée = une demande de récolte sur un verger. */
 export interface FieldOrchard {
+  /** Identifiant de la demande (étape de la tournée). */
   id: string;
+  orchardId: string;
   name: string;
   farmer: string;
-  location: string;
-  areaHa: number;
+  areaHa: number | null;
   variety: string;
   maturity: Maturity;
   estimatedKg: number;
@@ -31,6 +36,7 @@ export interface FieldOrchard {
   lng: number;
 }
 
+/** Conservé pour la carte (aucun point de collecte n'est fourni par l'API pour l'instant). */
 export interface CollectionPoint {
   id: string;
   name: string;
@@ -38,98 +44,69 @@ export interface CollectionPoint {
   lng: number;
 }
 
+export interface TourResource {
+  id: string;
+  name: string;
+  kind: ResourceKind;
+}
+
 export interface FieldTour {
   id: string;
   reference: string;
-  /** ISO datetime de début prévu. */
   startsAt: string;
+  updatedAt: string;
   orchardIds: string[];
   status: FieldTourStatus;
   dailyTargetKg: number;
-  /** Chef d'équipe auquel la tournée est affectée. */
-  assignedTo: string;
+  /** Quantité déclarée à la clôture (null tant que la tournée n'est pas terminée). */
+  closedKg: number | null;
+  pressoirName: string | null;
+  resources: TourResource[];
+  notes: string | null;
 }
 
-export interface CrewMember {
-  id: string;
-  firstName: string;
-  lastName: string;
-  role: string;
-  availability: Availability;
-  presence: Presence;
-  hoursWorked: number;
-  tourId: string;
-  issue?: string;
-}
-
+/** Incident transmis au responsable de collecte (lu depuis les notifications). */
 export interface FieldAlert {
   id: string;
-  type: AlertType;
-  orchardId: string;
+  type: string;
+  message: string;
   at: string;
-  description: string;
-  priority: AlertPriority;
-  state: AlertState;
+  tourId: string | null;
 }
 
-export interface HarvestOperation {
+/** Quantité enregistrée sur une étape (historique). */
+export interface HarvestRecord {
   id: string;
   at: string;
   tourId: string;
   tourRef: string;
-  orchardId: string;
   orchardName: string;
+  farmer: string;
   quantityKg: number;
-  workers: number;
-  equipment: string[];
-  observations: string;
-  statusAfter: OrchardStatus;
-  author: string;
-}
-
-export interface TlNotification {
-  id: string;
-  kind: 'tour-assigned' | 'tour-changed' | 'tour-cancelled' | 'alert' | 'priority' | 'receipt';
-  title: string;
-  message: string;
-  at: string;
-  read: boolean;
-}
-
-export interface TeamLeaderDataset {
-  orchards: FieldOrchard[];
-  tours: FieldTour[];
-  crew: CrewMember[];
-  alerts: FieldAlert[];
-  operations: HarvestOperation[];
-  notifications: TlNotification[];
-  collectionPoints: CollectionPoint[];
+  estimatedKg: number;
+  status: OrchardStatus;
 }
 
 export interface HarvestFormValue {
   orchardId: string;
-  at: string;
+  /** Quantité ajoutée lors de cette saisie (kg). */
   quantityKg: number;
-  workers: number;
-  equipment: string[];
-  observations: string;
-  statusAfter: OrchardStatus;
+  statusAfter: 'PARTIAL' | 'HARVESTED';
 }
 
 export interface AlertFormValue {
   type: AlertType;
+  /** Étape (demande) concernée, facultative. */
   orchardId: string;
+  tourId: string;
   description: string;
   priority: AlertPriority;
-  flagOrchard: boolean;
 }
 
 export const TOUR_STATUS_LABEL: Record<FieldTourStatus, string> = {
-  PENDING: 'En attente',
+  PENDING: 'Planifiée',
   IN_PROGRESS: 'En cours',
-  SUSPENDED: 'Suspendue',
   COMPLETED: 'Terminée',
-  INCIDENT: 'Problème signalé',
 };
 
 export const ORCHARD_STATUS_LABEL: Record<OrchardStatus, string> = {
@@ -137,7 +114,12 @@ export const ORCHARD_STATUS_LABEL: Record<OrchardStatus, string> = {
   IN_PROGRESS: 'En cours de récolte',
   PARTIAL: 'Récolté partiellement',
   HARVESTED: 'Récolté',
-  INCIDENT: 'Problème signalé',
+};
+
+export const PRIORITY_LABEL: Record<AlertPriority, string> = { LOW: 'Basse', MEDIUM: 'Moyenne', HIGH: 'Haute' };
+
+export const RESOURCE_LABEL: Record<ResourceKind, string> = {
+  WORKER: 'Ouvriers', TRACTOR: 'Tracteurs', BENNE: 'Bennes', EQUIPMENT: 'Matériel', PRESSOIR: 'Pressoir',
 };
 
 /** Couleur sémantique partagée (pastilles, marqueurs). */
@@ -145,11 +127,9 @@ export const STATUS_TONE: Record<FieldTourStatus | OrchardStatus, string> = {
   PENDING: 'grey',
   TO_HARVEST: 'grey',
   IN_PROGRESS: 'blue',
-  SUSPENDED: 'orange',
   PARTIAL: 'orange',
   COMPLETED: 'green',
   HARVESTED: 'green',
-  INCIDENT: 'red',
 };
 
 export const ALERT_TYPES: AlertType[] = [
@@ -161,13 +141,9 @@ export const ALERT_TYPES: AlertType[] = [
   'Problème d’accès au verger',
 ];
 
-export const EQUIPMENTS = ['Peignes vibrants', 'Filets de récolte', 'Gaules', 'Échelles', 'Caisses ajourées', 'Bâches', 'Tracteur', 'Benne'];
-
-/** Transitions autorisées pour une tournée. */
+/** Transitions autorisées par l'API (PATCH /start et /complete). */
 export const TOUR_TRANSITIONS: Record<TourAction, { from: FieldTourStatus[]; to: FieldTourStatus }> = {
   start: { from: ['PENDING'], to: 'IN_PROGRESS' },
-  pause: { from: ['IN_PROGRESS'], to: 'SUSPENDED' },
-  resume: { from: ['SUSPENDED', 'INCIDENT'], to: 'IN_PROGRESS' },
   complete: { from: ['IN_PROGRESS'], to: 'COMPLETED' },
 };
 

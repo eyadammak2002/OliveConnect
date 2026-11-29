@@ -1,9 +1,9 @@
-<main class="tours-page" [class.page]="!isManager()" [class.light]="isManager()">
-  @if (isManager()) {
+<main class="tours-page" [class.page]="isLeader()" [class.light]="!isLeader()">
+  @if (!isLeader()) {
     <header class="oc-banner">
       <div class="oc-banner-copy">
-        <h1>Planification des tournées</h1>
-        <p>Choisissez une date, composez la tournée et vérifiez capacités et météo avant validation.</p>
+        <h1>{{ isManager() ? 'Planification des tournées' : 'Calendrier des tournées' }}</h1>
+        <p>{{ isManager() ? 'Choisissez une date, composez la tournée et vérifiez capacités et météo avant validation.' : 'Suivi des tournées planifiées et des ressources mobilisées.' }}</p>
       </div>
     </header>
   } @else {

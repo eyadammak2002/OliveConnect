@@ -255,7 +255,7 @@
             {{ currentUser()?.role === 'FARMER' ? 'Gestion de mon exploitation' : (isAdminPage() ? (isAdminDashboard() ? 'Aperçu global de la coopérative' : 'Gestion des comptes et des accès') : 'Administration de la coopérative') }}
           </span>
         </div>
-        @if (isFarmerDashboard()) {
+        @if (isFarmerDashboard() && !isOrchardMapPage()) {
           <label class="dashboard-search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
             <input type="search" placeholder="Search orchards, harvests..." aria-label="Search orchards and harvests">

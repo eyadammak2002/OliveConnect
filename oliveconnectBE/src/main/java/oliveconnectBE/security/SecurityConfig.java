@@ -70,8 +70,10 @@ public class SecurityConfig {
                             "/api/tours/planning-context").hasRole("COLLECTION_MANAGER")
                         .requestMatchers(HttpMethod.POST, "/api/tours/optimize-route").hasRole("COLLECTION_MANAGER")
                         .requestMatchers(HttpMethod.GET, "/api/tours").hasAnyRole("COLLECTION_MANAGER", "LOGISTICS_MANAGER", "ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/tours/*/start", "/api/tours/*/complete")
+                        .requestMatchers(HttpMethod.PATCH, "/api/tours/*/start", "/api/tours/*/complete",
+                            "/api/tours/*/stops/*/harvest")
                         .hasRole("TEAM_LEADER")
+                        .requestMatchers(HttpMethod.POST, "/api/tours/*/incidents").hasRole("TEAM_LEADER")
                         .requestMatchers("/api/tours/**").denyAll()
                     .requestMatchers(HttpMethod.GET, "/api/olive-varieties/active").hasRole("FARMER")
                     .requestMatchers("/api/olive-varieties/**").hasRole("ADMIN")

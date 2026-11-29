@@ -19,6 +19,7 @@ import { TlIcon, TlProgress, TlStatus, TlStatusFlow } from './ui';
               <span><tl-icon name="calendar" [size]="15" />{{ t.startsAt | date: 'EEEE d MMMM' : '' : 'fr' }}</span>
               <span><tl-icon name="clock" [size]="15" />{{ t.startsAt | date: 'HH:mm' }}</span>
               <span><tl-icon name="trees" [size]="15" />{{ orchards().length }} verger(s)</span>
+              @if (t.pressoirName) { <span><tl-icon name="truck" [size]="15" />{{ t.pressoirName }}</span> }
             </div>
           </div>
           <button class="btn sm" type="button" (click)="store.tourDetailId.set(t.id)"><tl-icon name="eye" [size]="15" /> Détails</button>
@@ -53,20 +54,14 @@ import { TlIcon, TlProgress, TlStatus, TlStatusFlow } from './ui';
           @if (can('start')) {
             <button class="btn primary" type="button" [disabled]="store.busy()" (click)="run('start')"><tl-icon name="play" [size]="16" /> Démarrer la tournée</button>
           }
-          @if (can('resume')) {
-            <button class="btn primary" type="button" [disabled]="store.busy()" (click)="run('resume')"><tl-icon name="resume" [size]="16" /> Reprendre la tournée</button>
-          }
           @if (t.status === 'IN_PROGRESS' && showHarvest()) {
             <button class="btn primary" type="button" (click)="store.harvestModal.set({})"><tl-icon name="scale" [size]="16" /> Enregistrer une récolte</button>
-          }
-          @if (can('pause')) {
-            <button class="btn" type="button" [disabled]="store.busy()" (click)="run('pause')"><tl-icon name="pause" [size]="16" /> Pause</button>
           }
           @if (can('complete')) {
             <button class="btn danger" type="button" [disabled]="store.busy()" (click)="run('complete')"><tl-icon name="circle-check" [size]="16" /> Terminer</button>
           }
           @if (showHarvest() && t.status !== 'COMPLETED') {
-            <button class="btn" type="button" (click)="store.alertModal.set({})"><tl-icon name="alert" [size]="16" /> Signaler un problème</button>
+            <button class="btn" type="button" (click)="store.alertModal.set({ tourId: t.id })"><tl-icon name="alert" [size]="16" /> Signaler un incident</button>
           }
         </div>
       </article>

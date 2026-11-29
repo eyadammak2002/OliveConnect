@@ -13,7 +13,7 @@ type AvailabilityFilter = 'all' | 'available' | 'unavailable';
   selector: 'app-workers-page',
   imports: [ReactiveFormsModule],
   templateUrl: './workers-page.html',
-  styleUrl: './workers-page.css',
+  styleUrl: './resources-shared.css',
 })
 export class WorkersPage implements OnInit {
   private fb = inject(FormBuilder);

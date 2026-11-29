@@ -257,3 +257,6 @@ td strong { color: #142219; }
 @media (prefers-reduced-motion: reduce) {
   .btn, .bar-fill { transition: none; }
 }
+
+/* Les étiquettes de qualité gardent leur style propre (sans le point des statuts de resources-shared.css). */
+.badge.q::before { display: none; }
