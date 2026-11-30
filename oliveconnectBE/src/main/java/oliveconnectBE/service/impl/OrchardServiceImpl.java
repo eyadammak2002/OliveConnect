@@ -59,8 +59,16 @@ public class OrchardServiceImpl implements OrchardService {
                         orchard.getArea(),
                         orchard.getOliveVarieties(),
                         orchard.getOliveTreeCount(),
-                        orchard.getMaturityStatus()))
+                        orchard.getMaturityStatus(),
+                        orchard.getOrchardStatus(),
+                        approximate(orchard.getLatitude()),
+                        approximate(orchard.getLongitude())))
                 .toList();
+    }
+
+    /** Arrondi à 2 décimales (~1 km) pour ne pas exposer la position exacte d'une parcelle. */
+    private static Double approximate(Double coordinate) {
+        return coordinate == null ? null : Math.round(coordinate * 100.0) / 100.0;
     }
 
     @Override
