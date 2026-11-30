@@ -129,18 +129,20 @@
           {{ locatedOrchards().length }} marqueur(s)
         </span>
       </div>
-      <div #mapElement class="map-canvas" role="application" aria-label="Carte Leaflet des oliveraies"></div>
-      @if (loading()) {
-        <p class="map-overlay">Chargement de la carte…</p>
-      } @else if (locatedOrchards().length === 0) {
-        <p class="map-overlay">Aucune coordonnée enregistrée pour les résultats affichés.</p>
-      }
-      <div class="map-legend" aria-label="Légende des statuts">
-        <span><i class="legend-dot completed"></i> Récolte terminée</span>
-        <span><i class="legend-dot optimal"></i> Maturité optimale</span>
-        <span><i class="legend-dot urgent"></i> Alerte urgente</span>
-        <span><i class="legend-dot planned"></i> Récolte planifiée</span>
-        <span><i class="legend-dot pending"></i> En attente / sans demande</span>
+      <div class="oc-map-frame map-frame">
+        <div #mapElement class="map-canvas" role="application" aria-label="Carte satellite des oliveraies"></div>
+        @if (loading()) {
+          <p class="map-overlay">Chargement de la carte…</p>
+        } @else if (locatedOrchards().length === 0) {
+          <p class="map-overlay">Aucune coordonnée enregistrée pour les résultats affichés.</p>
+        }
+        <div class="oc-map-legend" aria-label="Légende des statuts">
+          <span><i [style.background]="markerColors.COMPLETED"></i>Récolte terminée</span>
+          <span><i [style.background]="markerColors.OPTIMAL"></i>Maturité optimale</span>
+          <span><i [style.background]="markerColors.URGENT"></i>Alerte urgente</span>
+          <span><i [style.background]="markerColors.PLANNED"></i>Récolte planifiée</span>
+          <span><i [style.background]="markerColors.PENDING"></i>En attente / sans demande</span>
+        </div>
       </div>
     </section>
 

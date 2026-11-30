@@ -82,12 +82,7 @@ select, input[type="time"], .field input { box-sizing: border-box; width: 100%; 
 .inline-fields .field:first-child { width: 130px; }
 .inline-fields .grow { flex: 1; }
 .panel-map { position: sticky; top: 16px; display: grid; gap: 6px; }
-.map { height: 460px; border: 1px solid #dfe7dc; border-radius: 8px; z-index: 0; }
-
-/* Marqueurs Leaflet (divIcon, styles globaux au composant) */
-:host ::ng-deep .route-pin { display: grid; width: 28px; height: 28px; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #164d32; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); color: #fff; font: 700 13px/1 system-ui, sans-serif; }
-:host ::ng-deep .route-pin.urgent { background: #dc2626; }
-:host ::ng-deep .route-pin.pressoir { width: 30px; height: 30px; border-radius: 6px; background: #7c3aed; }
+.map { height: 460px; } /* cadre, fond satellite, contrôles et marqueurs : src/styles/olive-map.css */
 
 /* ---------------- Barre de contrôle ---------------- */
 .control-bar { display: grid; gap: 12px; margin-top: 18px; border: 1px solid #dfe7dc; border-radius: 8px; padding: 14px 16px; background: #fbfcfa; }
