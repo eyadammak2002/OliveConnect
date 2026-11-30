@@ -7,6 +7,8 @@ import { AuthService } from '../../services/auth.service';
 import { TeamLeaderStore } from './team-leader.store';
 import { AlertDialog, HarvestDialog, TourDetailDialog } from './shared/dialogs';
 import { TlIcon } from './shared/ui';
+import { NotificationItem } from '../../models/notification.model';
+import { NotificationsService } from '../../services/notifications.service';
 
 registerLocaleData(localeFr, 'fr');
 
@@ -71,10 +73,19 @@ registerLocaleData(localeFr, 'fr');
                   </header>
                   <div class="tl-notif-list">
                     @for (n of store.notifications().slice(0, 20); track n.id) {
-                      <div class="tl-notif" [class.unread]="!n.isRead">
-                        <span class="ic"><tl-icon [name]="n.type.startsWith('FIELD_INCIDENT') ? 'alert' : 'route'" [size]="16" /></span>
-                        <span><b>{{ n.title }}</b><p>{{ n.message }}</p><time>{{ n.createdAt | date: 'dd/MM HH:mm' }}</time></span>
-                      </div>
+                      @if (notifLink(n); as link) {
+                        <a class="tl-notif linked" [class.unread]="!n.isRead || freshIds().has(n.id)" [attr.href]="link"
+                           (click)="openNotif($event, n)"
+                           [attr.aria-label]="n.title + ' — ouvrir'">
+                          <span class="ic"><tl-icon [name]="n.type.startsWith('FIELD_INCIDENT') ? 'alert' : 'route'" [size]="16" /></span>
+                          <span><b>{{ n.title }}</b><p>{{ n.message }}</p><time>{{ n.createdAt | date: 'dd/MM HH:mm' }}</time></span>
+                        </a>
+                      } @else {
+                        <div class="tl-notif" [class.unread]="!n.isRead || freshIds().has(n.id)">
+                          <span class="ic"><tl-icon [name]="n.type.startsWith('FIELD_INCIDENT') ? 'alert' : 'route'" [size]="16" /></span>
+                          <span><b>{{ n.title }}</b><p>{{ n.message }}</p><time>{{ n.createdAt | date: 'dd/MM HH:mm' }}</time></span>
+                        </div>
+                      }
                     } @empty {
                       <p class="tl-notif-empty">Aucune notification.</p>
                     }
@@ -122,11 +133,14 @@ registerLocaleData(localeFr, 'fr');
 })
 export class TeamLeaderLayout {
   protected readonly store = inject(TeamLeaderStore);
+  private readonly notificationsApi = inject(NotificationsService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   protected readonly menuOpen = signal(false);
   protected readonly notifsOpen = signal(false);
+  /** Notifications non lues au moment de l'ouverture du panneau (restent surlignées jusqu'à sa fermeture). */
+  protected readonly freshIds = signal<ReadonlySet<string>>(new Set());
   protected readonly nav = [
     { path: 'overview', label: 'Vue d’ensemble', icon: 'dashboard' },
     { path: 'tours', label: 'Mes tournées', icon: 'route' },
@@ -144,11 +158,34 @@ export class TeamLeaderLayout {
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
       this.menuOpen.set(false);
       this.notifsOpen.set(false);
+      this.freshIds.set(new Set());
     });
   }
 
+  /**
+   * Ouvrir la cloche vaut lecture : les notifications sont marquées lues côté serveur et le badge
+   * retombe à zéro. Les nouvelles restent surlignées tant que le panneau est ouvert.
+   */
+  /** Page de l'espace chef d'équipe liée à une notification (fournie par le serveur et vérifiée), ou null. */
+  protected notifLink(n: NotificationItem): string | null {
+    return this.notificationsApi.linkFor(n);
+  }
+
+  protected openNotif(event: Event, n: NotificationItem): void {
+    event.preventDefault();
+    this.notifsOpen.set(false);
+    this.notificationsApi.open(n);
+  }
+
   protected toggleNotifs(): void {
-    this.notifsOpen.update((v) => !v);
+    const opening = !this.notifsOpen();
+    this.notifsOpen.set(opening);
+    if (!opening) {
+      this.freshIds.set(new Set());
+      return;
+    }
+    this.freshIds.set(new Set(this.store.notifications().filter((n) => !n.isRead).map((n) => n.id)));
+    if (this.store.unreadCount() > 0) this.store.markAllNotificationsRead();
   }
 
   protected logout(): void {

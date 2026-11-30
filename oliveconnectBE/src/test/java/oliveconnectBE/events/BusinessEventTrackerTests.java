@@ -15,6 +15,8 @@ import oliveconnectBE.entities.enums.HarvestRequestStatus;
 import oliveconnectBE.entities.enums.HarvestRequestType;
 import oliveconnectBE.entities.enums.IncidentPriority;
 import oliveconnectBE.entities.enums.IncidentStatus;
+import oliveconnectBE.entities.enums.NotificationDirection;
+import oliveconnectBE.entities.enums.NotificationPriority;
 import oliveconnectBE.entities.enums.ReceiptQuality;
 import oliveconnectBE.entities.enums.ResourceCategory;
 import oliveconnectBE.entities.enums.Role;
@@ -38,6 +40,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
@@ -97,8 +100,8 @@ class BusinessEventTrackerTests {
 
         String message = cmMessage("TOUR_STARTED");
         assertTrue(message.contains("a démarré"));
-        verify(notifications).notifyRoles(argThat(r -> r.contains(Role.LOGISTICS_MANAGER) && r.contains(Role.ADMIN)),
-                anyString(), anyString(), eq("TOUR_STARTED"), eq(tourId), any(), any());
+        verify(notifications).notifyRoles(argThat(r -> r.contains(Role.LOGISTICS_MANAGER) && !r.contains(Role.ADMIN)),
+                anyString(), anyString(), eq("TOUR_STARTED"), eq(tourId), any(), any(), any());
     }
 
     @Test
@@ -122,7 +125,7 @@ class BusinessEventTrackerTests {
         assertTrue(bilan.contains("Hichem Gharbi"), bilan);
         assertTrue(bilan.contains("Pressoir Sfax Sud"), bilan);
         assertTrue(bilan.contains("en attente de réception"), bilan);
-        verify(notifications).notifyUser(eq(leaderId), anyString(), anyString(), eq("TOUR_COMPLETED"), eq(tourId), any(), any());
+        verify(notifications).notifyUser(eq(leaderId), anyString(), anyString(), eq("TOUR_COMPLETED"), eq(tourId), any(), any(), any());
     }
 
     @Test
@@ -189,7 +192,7 @@ class BusinessEventTrackerTests {
         assertTrue(cmMessage("INCIDENT_REPORTED").contains("Panne"));
         // Incident de matériel : la logistique est aussi prévenue.
         verify(notifications).notifyRoles(argThat(r -> r.contains(Role.LOGISTICS_MANAGER)), anyString(), anyString(),
-                eq("INCIDENT_REPORTED"), any(), any(), any());
+                eq("INCIDENT_REPORTED"), any(), any(), any(), any());
     }
 
     @Test
@@ -204,8 +207,8 @@ class BusinessEventTrackerTests {
 
         String message = cmMessage("INCIDENT_RESOLVED");
         assertTrue(message.contains("Ouvert → Résolu"), message);
-        verify(notifications).notifyUser(eq(before.getReportedBy()), anyString(), anyString(), eq("INCIDENT_RESOLVED"), any(), any(), any());
-        verify(notifications).notifyUser(eq(before.getFarmerId()), anyString(), anyString(), eq("INCIDENT_RESOLVED"), any(), any(), any());
+        verify(notifications).notifyUser(eq(before.getReportedBy()), anyString(), anyString(), eq("INCIDENT_RESOLVED"), any(), any(), any(), any());
+        verify(notifications).notifyUser(eq(before.getFarmerId()), anyString(), anyString(), eq("INCIDENT_RESOLVED"), any(), any(), any(), any());
     }
 
     // ------------------------------------------------------------------------------------------- réception
@@ -250,7 +253,7 @@ class BusinessEventTrackerTests {
         tracker.resourceSaved(tractor(id, Resource.STATUS_AVAILABLE), tractor(id, Resource.STATUS_MAINTENANCE));
 
         verify(store).save(argThat(e -> "RESOURCE_UNAVAILABLE".equals(e.getEventType())));
-        verify(notifications, never()).notifyRoles(anySet(), anyString(), anyString(), anyString(), any(), any(), any());
+        verify(notifications, never()).notifyRoles(anySet(), anyString(), anyString(), anyString(), any(), any(), any(), any());
     }
 
     // ------------------------------------------------------------------------------------------- demandes
@@ -283,7 +286,7 @@ class BusinessEventTrackerTests {
         ArgumentCaptor<String> title = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
         verify(notifications).notifyRoles(argThat(r -> r.contains(Role.COLLECTION_MANAGER)), title.capture(),
-                message.capture(), eq("HARVEST_REQUEST_CREATED"), eq(created.getKey().getId()), any(), any());
+                message.capture(), eq("HARVEST_REQUEST_CREATED"), eq(created.getKey().getId()), any(), any(), any());
         assertEquals("Demande de récolte URGENTE", title.getValue());
         assertTrue(message.getValue().contains("Amira Ben Salem"));
         assertTrue(message.getValue().contains("Verger Nord"));
@@ -300,7 +303,7 @@ class BusinessEventTrackerTests {
         tracker.requestSaved(before, after);
 
         verify(store, never()).save(any());
-        verify(notifications, never()).notifyRoles(anySet(), anyString(), anyString(), anyString(), any(), any(), any());
+        verify(notifications, never()).notifyRoles(anySet(), anyString(), anyString(), anyString(), any(), any(), any(), any());
     }
 
     // ------------------------------------------------------------------------------------------- anti-doublon
@@ -318,8 +321,8 @@ class BusinessEventTrackerTests {
         flusher.complete(true);
 
         verify(notifications, times(1)).notifyRoles(argThat(r -> r.contains(Role.COLLECTION_MANAGER)),
-                anyString(), anyString(), anyString(), any(), any(), any());
-        verify(notifications).notifyRoles(anySet(), anyString(), anyString(), eq("TOUR_STARTED"), eq(tourId), any(), any());
+                anyString(), anyString(), anyString(), any(), any(), any(), any());
+        verify(notifications).notifyRoles(anySet(), anyString(), anyString(), eq("TOUR_STARTED"), eq(tourId), any(), any(), any());
         // Toutes les transitions restent historisées (1 tournée + 2 demandes).
         verify(store, times(3)).save(any());
     }
@@ -335,10 +338,10 @@ class BusinessEventTrackerTests {
         flusher.complete(true);
 
         verify(notifications, times(1)).notifyRoles(argThat(r -> r.contains(Role.COLLECTION_MANAGER)),
-                anyString(), anyString(), anyString(), any(), any(), any());
+                anyString(), anyString(), anyString(), any(), any(), any(), any());
         // La clôture reste notifiée à la logistique et à l'administrateur.
         verify(notifications).notifyRoles(argThat(r -> !r.contains(Role.COLLECTION_MANAGER) && r.contains(Role.LOGISTICS_MANAGER)),
-                anyString(), anyString(), eq("TOUR_COMPLETED"), eq(tourId), any(), any());
+                anyString(), anyString(), eq("TOUR_COMPLETED"), eq(tourId), any(), any(), any());
     }
 
     @Test
@@ -348,7 +351,7 @@ class BusinessEventTrackerTests {
         flusher.complete(false);
 
         verify(store, never()).save(any());
-        verify(notifications, never()).notifyRoles(anySet(), anyString(), anyString(), anyString(), any(), any(), any());
+        verify(notifications, never()).notifyRoles(anySet(), anyString(), anyString(), anyString(), any(), any(), any(), any());
     }
 
     @Test
@@ -380,7 +383,7 @@ class BusinessEventTrackerTests {
         for (String type : List.of("TOUR_PLANNED", "TOUR_RESCHEDULED", "TOUR_STARTED", "TOUR_COMPLETED", "TOUR_CANCELLED")) {
             verify(notifications).notifyRoles(argThat((Set<Role> r) -> r.contains(Role.MILL_MANAGER)
                             && r.contains(Role.COLLECTION_MANAGER)), anyString(), anyString(), eq(type), eq(tourId),
-                    eq("TOUR"), eq(tourId));
+                    eq("TOUR"), eq(tourId), any());
         }
     }
 
@@ -393,7 +396,7 @@ class BusinessEventTrackerTests {
         tracker.tourSaved(before, after);
 
         verify(notifications).notifyRoles(argThat((Set<Role> r) -> r.contains(Role.MILL_MANAGER)), anyString(),
-                anyString(), eq("HARVEST_QUANTITY_UPDATED"), eq(tourId), eq("ORCHARD"), any());
+                anyString(), eq("HARVEST_QUANTITY_UPDATED"), eq(tourId), eq("ORCHARD"), any(), any());
     }
 
     @Test
@@ -405,7 +408,7 @@ class BusinessEventTrackerTests {
         tracker.tourSaved(tour(TourStatus.PLANNED), after);
 
         verify(notifications).notifyRoles(argThat((Set<Role> r) -> r.contains(Role.COLLECTION_MANAGER)
-                && !r.contains(Role.MILL_MANAGER)), anyString(), anyString(), eq("TOUR_RESOURCES_CHANGED"), any(), any(), any());
+                && !r.contains(Role.MILL_MANAGER)), anyString(), anyString(), eq("TOUR_RESOURCES_CHANGED"), any(), any(), any(), any());
     }
 
     @Test
@@ -420,9 +423,9 @@ class BusinessEventTrackerTests {
         String message = cmMessage("RECEIPT_VALIDATED");
         assertTrue(message.contains("Réceptionnée → Validée"), message);
         verify(notifications).notifyRoles(argThat((Set<Role> r) -> r.contains(Role.MILL_MANAGER)), anyString(), anyString(),
-                eq("RECEIPT_VALIDATED"), eq(tourId), eq("RECEIPT"), eq(after.getKey().getReceiptId()));
-        verify(notifications).notifyUser(eq(leaderId), anyString(), anyString(), eq("RECEIPT_VALIDATED"), eq(tourId), any(), any());
-        verify(notifications).notifyUser(eq(farmer), anyString(), anyString(), eq("RECEIPT_VALIDATED"), eq(tourId), any(), any());
+                eq("RECEIPT_VALIDATED"), eq(tourId), eq("RECEIPT"), eq(after.getKey().getReceiptId()), any());
+        verify(notifications).notifyUser(eq(leaderId), anyString(), anyString(), eq("RECEIPT_VALIDATED"), eq(tourId), any(), any(), any());
+        verify(notifications).notifyUser(eq(farmer), anyString(), anyString(), eq("RECEIPT_VALIDATED"), eq(tourId), any(), any(), any());
     }
 
     @Test
@@ -477,7 +480,7 @@ class BusinessEventTrackerTests {
 
         verify(notifications).notifyRoles(argThat((Set<Role> r) -> r.contains(Role.MILL_MANAGER)
                         && r.contains(Role.COLLECTION_MANAGER)), anyString(), anyString(), eq("MILL_CAPACITY_UPDATED"),
-                eq(after.getId()), eq("MILL"), eq(after.getId()));
+                eq(after.getId()), eq("MILL"), eq(after.getId()), any());
     }
 
     @Test
@@ -494,16 +497,118 @@ class BusinessEventTrackerTests {
         tracker.incidentSaved(null, incident(IncidentStatus.OPEN, "Olives abîmées à l'arrivée"));
 
         verify(notifications).notifyRoles(argThat((Set<Role> r) -> r.contains(Role.MILL_MANAGER)), anyString(),
-                anyString(), eq("INCIDENT_REPORTED"), any(), eq("INCIDENT"), any());
+                anyString(), eq("INCIDENT_REPORTED"), any(), eq("INCIDENT"), any(), any());
+    }
+
+    // ------------------------------------------------------------------------------------------- Forward / Backward
+
+    @Test
+    void rejectionIsBackwardAndCarriesReasonTransitionAndRejectingActor() {
+        actAs(Role.COLLECTION_MANAGER);
+        HarvestRequest before = request(HarvestRequestStatus.PENDING);
+        HarvestRequest after = request(HarvestRequestStatus.CANCELLED);
+        after.setKey(before.getKey());
+        after.setRejectionReason("Verger inaccessible après les pluies");
+
+        tracker.requestSaved(before, after);
+
+        NotificationDetails details = cmDetails("HARVEST_REQUEST_REJECTED");
+        assertEquals("PENDING", details.previousStatus());
+        assertEquals("CANCELLED", details.newStatus());
+        assertEquals("Verger inaccessible après les pluies", details.reason());
+        assertNotNull(details.senderId(), "l'acteur qui a refusé est l'expéditeur");
+        assertEquals(NotificationDirection.BACKWARD, NotificationCatalog.of("HARVEST_REQUEST_REJECTED").direction());
+    }
+
+    @Test
+    void urgentRequestIsNotifiedWithUrgentPriority() {
+        actAs(Role.FARMER);
+        HarvestRequest created = request(HarvestRequestStatus.PENDING);
+        created.setRequestType(HarvestRequestType.URGENT);
+
+        tracker.requestSaved(null, created);
+
+        assertEquals(NotificationPriority.URGENT, cmDetails("HARVEST_REQUEST_CREATED").priority());
+    }
+
+    @Test
+    void cancellingAScheduledRequestAlsoWarnsLogistics() {
+        actAs(Role.FARMER);
+        HarvestRequest before = scheduled(UUID.randomUUID(), TourStatus.PLANNED);
+        HarvestRequest after = scheduled(before.getKey().getId(), TourStatus.PLANNED);
+        after.setStatus(HarvestRequestStatus.CANCELLED);
+
+        tracker.requestSaved(before, after);
+
+        verify(notifications).notifyRoles(argThat((Set<Role> r) -> r.contains(Role.COLLECTION_MANAGER)
+                        && r.contains(Role.LOGISTICS_MANAGER)), anyString(), anyString(),
+                eq("HARVEST_REQUEST_CANCELLED"), any(), any(), any(), any());
+    }
+
+    @Test
+    void reopeningAResolvedIncidentIsABackwardNotificationToItsAssignee() {
+        actAs(Role.COLLECTION_MANAGER);
+        UUID assignee = UUID.randomUUID();
+        Incident before = incident(IncidentStatus.RESOLVED, "Pluie");
+        before.setAssigneeId(assignee);
+        Incident after = before.copy();
+        after.setStatus(IncidentStatus.IN_PROGRESS);
+
+        tracker.incidentSaved(before, after);
+
+        verify(notifications).notifyUser(eq(assignee), eq("Incident rouvert"), anyString(), eq("INCIDENT_REOPENED"),
+                any(), any(), any(), any());
+        assertEquals(NotificationDirection.BACKWARD, NotificationCatalog.of("INCIDENT_REOPENED").direction());
+    }
+
+    @Test
+    void highPriorityIncidentIsNotifiedAsUrgent() {
+        tracker.incidentSaved(null, incident(IncidentStatus.OPEN, "Pluie"));
+
+        assertEquals(NotificationPriority.URGENT, cmDetails("INCIDENT_REPORTED").priority());
+    }
+
+    @Test
+    void unavailableResourceOfAPlannedTourWarnsLogisticsAndCollectionManager() {
+        actAs(Role.ADMIN);
+        UUID tractorId = UUID.randomUUID();
+        TourAll planned = new TourAll();
+        planned.setKey(new TourAllKey("ALL", Instant.now().plusSeconds(3600), tourId));
+        planned.setStatus(TourStatus.PLANNED);
+        planned.setAssignedResources(List.of(new ResourceSnapshot(tractorId, "Tracteur 01", ResourceCategory.TRACTOR)));
+        when(toursAll.findByScope("ALL")).thenReturn(List.of(planned));
+
+        tracker.resourceSaved(tractor(tractorId, Resource.STATUS_AVAILABLE), tractor(tractorId, Resource.STATUS_MAINTENANCE));
+
+        verify(notifications).notifyRoles(argThat((Set<Role> r) -> r.contains(Role.COLLECTION_MANAGER)
+                        && r.contains(Role.LOGISTICS_MANAGER)), anyString(), anyString(),
+                eq("RESOURCE_UNAVAILABLE"), eq(tourId), any(), any(), any());
+    }
+
+    @Test
+    void operationalTourEventsAreNotSentToTheAdministrator() {
+        actAs(Role.COLLECTION_MANAGER);
+        tracker.tourSaved(tour(TourStatus.PLANNED), tour(TourStatus.CANCELLED));
+
+        verify(notifications).notifyRoles(argThat((Set<Role> r) -> !r.contains(Role.ADMIN)), anyString(), anyString(),
+                eq("TOUR_CANCELLED"), eq(tourId), any(), any(), any());
     }
 
     // ------------------------------------------------------------------------------------------- outils
+
+    /** Contexte (expéditeur, transition, motif, priorité) de la notification du type donné au responsable de collecte. */
+    private NotificationDetails cmDetails(String type) {
+        ArgumentCaptor<NotificationDetails> details = ArgumentCaptor.forClass(NotificationDetails.class);
+        verify(notifications).notifyRoles(argThat((Set<Role> r) -> r.contains(Role.COLLECTION_MANAGER)), anyString(),
+                anyString(), eq(type), any(), any(), any(), details.capture());
+        return details.getValue();
+    }
 
     /** Vérifie qu'une notification du type donné a été adressée au responsable de collecte et renvoie son texte. */
     private String cmMessage(String type) {
         ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
         verify(notifications).notifyRoles(argThat((Set<Role> r) -> r.contains(Role.COLLECTION_MANAGER)), anyString(),
-                message.capture(), eq(type), any(), any(), any());
+                message.capture(), eq(type), any(), any(), any(), any());
         return message.getValue();
     }
 

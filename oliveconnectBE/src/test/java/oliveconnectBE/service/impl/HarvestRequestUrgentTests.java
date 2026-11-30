@@ -54,13 +54,15 @@ class HarvestRequestUrgentTests {
     @Mock private TourProjectionWriter tourProjectionWriter;
     @Mock private NotificationService notificationService;
     @Mock private BusinessEventTracker tracker;
+    @Mock private oliveconnectBE.dao.ReceiptByTourRepository receiptByTourRepository;
 
     private HarvestRequestServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new HarvestRequestServiceImpl(harvestRequestRepository, lookupRepository, queueRepository,
-                orchardRepository, userRepository, tourRepository, tourProjectionWriter, notificationService, tracker);
+                orchardRepository, userRepository, tourRepository, tourProjectionWriter, notificationService, tracker,
+                receiptByTourRepository);
     }
 
     @Test

@@ -49,13 +49,15 @@ public class BusinessEventDispatcher {
             }
             if (event.isSilenced()) continue;
             String entityType = event.getEntityType().name();
+            // Auteur, transition avant → après et motif de l'événement accompagnent chaque notification.
+            NotificationDetails details = event.notificationDetails();
             if (!event.getNotifyRoles().isEmpty()) {
                 notifications.notifyRoles(event.getNotifyRoles(), event.getTitle(), event.getDescription(),
-                        event.getEventType(), event.getReferenceId(), entityType, event.getEntityId());
+                        event.getEventType(), event.getReferenceId(), entityType, event.getEntityId(), details);
             }
             for (UUID user : event.getNotifyUsers()) {
                 notifications.notifyUser(user, event.getTitle(), event.getDescription(), event.getEventType(),
-                        event.getReferenceId(), entityType, event.getEntityId());
+                        event.getReferenceId(), entityType, event.getEntityId(), details);
             }
         }
     }

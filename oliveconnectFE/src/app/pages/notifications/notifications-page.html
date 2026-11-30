@@ -70,22 +70,37 @@
 
       <div class="notification-list">
         @for (notification of notifications.items(); track notification.id) {
-          <article class="notification-row" [class.unread]="!notification.isRead">
-            <span class="notification-mark" aria-hidden="true"></span>
-            <div class="notification-content">
-              <div class="notification-meta">
-                <span class="type-badge" [attr.data-category]="typeCategory(notification.type)">{{ typeLabel(notification.type) }}</span>
-                <time [attr.datetime]="notification.createdAt">{{ notification.createdAt | date:'dd/MM/yyyy, HH:mm' }}</time>
-              </div>
-              <h3>{{ notification.title }}</h3>
-              <p>{{ notification.message }}</p>
-            </div>
-            @if (!notification.isRead) {
-              <span class="unread-label">Non lue</span>
-            }
-          </article>
+          @if (route(notification); as link) {
+            <a class="notification-row linked" [class.unread]="!notification.isRead" [attr.href]="link"
+               (click)="open($event, notification)"
+               [attr.aria-label]="notification.title + ' — ouvrir la page liée'">
+              <ng-container *ngTemplateOutlet="rowContent; context: { $implicit: notification }" />
+            </a>
+          } @else {
+            <article class="notification-row" [class.unread]="!notification.isRead">
+              <ng-container *ngTemplateOutlet="rowContent; context: { $implicit: notification }" />
+            </article>
+          }
         }
       </div>
     }
   </section>
 </section>
+
+<ng-template #rowContent let-notification>
+  <span class="notification-mark" aria-hidden="true"></span>
+  <div class="notification-content">
+    <div class="notification-meta">
+      <span class="type-badge" [attr.data-category]="typeCategory(notification.type)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="typeIcon(notification.type)"/></svg>
+        {{ typeLabel(notification.type) }}
+      </span>
+      <time [attr.datetime]="notification.createdAt">{{ notification.createdAt | date:'dd/MM/yyyy, HH:mm' }}</time>
+    </div>
+    <h3>{{ notification.title }}</h3>
+    <p>{{ notification.message }}</p>
+  </div>
+  @if (!notification.isRead) {
+    <span class="unread-label">Non lue</span>
+  }
+</ng-template>

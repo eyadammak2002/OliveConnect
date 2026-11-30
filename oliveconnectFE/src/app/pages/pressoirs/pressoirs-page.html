@@ -3,18 +3,18 @@
     <div class="oc-banner-copy">
       <span class="oc-banner-pill"><span></span> Espace pressoir</span>
       <h1>Liste des pressoirs</h1>
-      <p>Capacité de chaque pressoir et tournées qui lui sont affectées. Enregistrez la réception dès l’arrivée des bennes.</p>
+      <p>Capacité de chaque pressoir, livraisons attendues et réceptions : enregistrez la pesée, validez ou refusez-la, puis clôturez.</p>
     </div>
   </header>
 
   @if (error()) { <div class="pr-alert" role="alert">{{ error() }} <button type="button" (click)="load()">Réessayer</button></div> }
-  @if (success()) { <div class="pr-alert success" role="status">{{ success() }}</div> }
+  @if (success()) { <div class="pr-alert success" role="status">{{ success() }} <button type="button" (click)="success.set(null)" aria-label="Masquer">×</button></div> }
 
   @if (loading()) {
     <p class="pr-empty">Chargement des pressoirs…</p>
   } @else {
     @for (p of pressoirs(); track p.id) {
-      <article class="pr-card">
+      <article class="pr-card" [id]="'pressoir-' + p.id" [class.focused]="isFocused('pressoir', p.id)">
         <header class="pr-card-head">
           <div>
             <h2>{{ p.name }}</h2>
@@ -29,25 +29,34 @@
         </header>
         <div class="pr-table-wrap">
           <table>
-            <thead><tr><th>Tournée</th><th>Date</th><th>Chef d’équipe</th><th class="num">Tonnage estimé</th><th class="num">Reçu</th><th class="num">Remplissage bennes</th><th>Statut</th><th></th></tr></thead>
+            <thead><tr><th>Livraison</th><th>Date</th><th>Chef d’équipe</th><th class="num">Tonnage estimé</th><th class="num">Reçu</th><th class="num">Remplissage bennes</th><th>Statut</th><th></th></tr></thead>
             <tbody>
               @for (t of p.tours; track t.tourId) {
-                <tr>
+                <tr [id]="'tour-' + t.tourId" [class.focused]="isFocused('tour', t.tourId)">
                   <td class="mono">TRN-{{ t.tourId.slice(0, 8).toUpperCase() }}</td>
                   <td>{{ t.scheduledDate | date:'dd/MM/yyyy HH:mm' }}</td>
                   <td>{{ t.teamLeaderName }}</td>
                   <td class="num">{{ t.estimatedKg / 1000 | number:'1.1-2' }} t</td>
                   <td class="num">{{ t.received ? (t.receivedKg | number:'1.0-0') + ' kg' : '—' }}</td>
                   <td class="num">{{ t.benneFillRate !== null ? (t.benneFillRate | percent:'1.0-0') : '—' }}</td>
-                  <td><span class="pr-status" [attr.data-status]="t.received ? 'RECEIVED' : t.status">{{ statusLabel(t) }}</span></td>
+                  <td>
+                    <span class="pr-status" [attr.data-status]="t.received ? (t.receiptStatus ?? 'RECEIVED') : t.status">{{ statusLabel(t) }}</span>
+                    @if (t.receiptStatus === 'REFUSED' && t.receiptStatusReason) { <small class="pr-reason">Motif : {{ t.receiptStatusReason }}</small> }
+                  </td>
                   <td class="actions">
                     @if (canReceiveTour(t)) {
-                      <button type="button" class="pr-receive" (click)="openReception(p, t)">Réception effectuée avec succès</button>
+                      <button type="button" class="pr-receive" (click)="openReception(p, t)">Enregistrer la réception</button>
                     }
+                    @let a = receiptActions(t);
+                    @if (a.validate) { <button type="button" class="pr-mini ok" (click)="validateReceipt(t)" [disabled]="saving()">Valider</button> }
+                    @if (a.edit) { <button type="button" class="pr-mini" (click)="openReceiptEdit(p, t, 'UPDATE')" [disabled]="saving()">Corriger</button> }
+                    @if (a.refuse) { <button type="button" class="pr-mini danger" (click)="openReceiptEdit(p, t, 'REFUSE')" [disabled]="saving()">Refuser</button> }
+                    @if (a.close) { <button type="button" class="pr-mini" (click)="closeReceipt(t)" [disabled]="saving()">Clôturer</button> }
+                    @if (canReportIncident(t)) { <button type="button" class="pr-mini ghost" (click)="openIncident(p, t)">Signaler un incident</button> }
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="8" class="pr-empty-cell">Aucune tournée n’est affectée à ce pressoir.</td></tr>
+                <tr><td colspan="8" class="pr-empty-cell">Aucune livraison n’est affectée à ce pressoir.</td></tr>
               }
             </tbody>
           </table>
@@ -56,6 +65,39 @@
     } @empty {
       <p class="pr-empty">Aucun pressoir enregistré.</p>
     }
+
+    <article class="pr-card" aria-labelledby="pr-incidents-title">
+      <header class="pr-card-head light">
+        <h2 id="pr-incidents-title">Incidents de livraison et de réception</h2>
+        <small>{{ deliveryIncidents().length }} incident(s)</small>
+      </header>
+      <ul class="pr-incidents">
+        @for (i of deliveryIncidents(); track i.id) {
+          <li [id]="'incident-' + i.id" [class.focused]="isFocused('incident', i.id)" [attr.data-priority]="i.priority">
+            <div class="pr-incident-head">
+              <strong>{{ i.type }}</strong>
+              <span class="pr-incident-status" [attr.data-status]="i.status">{{ incidentStatusLabel(i.status) }}</span>
+            </div>
+            <p>{{ i.description }}</p>
+            <small>TRN-{{ i.tourId.slice(0, 8).toUpperCase() }} · priorité {{ priorityLabel(i.priority) }} · signalé par {{ i.reportedByName ?? '—' }} le {{ i.createdAt | date:'dd/MM/yyyy HH:mm' }}@if (i.assigneeName) { · suivi par {{ i.assigneeName }} }</small>
+            @if (i.resolutionNote) { <small>Note : {{ i.resolutionNote }}</small> }
+            @if (canReceive() && i.status !== 'CLOSED') {
+              <div class="pr-incident-actions">
+                @if (i.status === 'OPEN') { <button type="button" class="pr-mini" (click)="changeIncidentStatus(i, 'IN_PROGRESS')" [disabled]="saving()">Prendre en charge</button> }
+                @if (i.status !== 'RESOLVED') {
+                  <input #note type="text" maxlength="1000" placeholder="Note de résolution" aria-label="Note de résolution">
+                  <button type="button" class="pr-mini ok" (click)="changeIncidentStatus(i, 'RESOLVED', note.value)" [disabled]="saving()">Résoudre</button>
+                } @else {
+                  <button type="button" class="pr-mini" (click)="changeIncidentStatus(i, 'CLOSED')" [disabled]="saving()">Clôturer</button>
+                }
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="pr-empty">Aucun incident sur les livraisons.</li>
+        }
+      </ul>
+    </article>
   }
 
   @if (draft(); as d) {
@@ -99,7 +141,93 @@
           @if (modalError()) { <p class="pr-modal-error full" role="alert">{{ modalError() }}</p> }
           <div class="pr-actions full">
             <button type="button" class="pr-btn ghost" (click)="closeReception()" [disabled]="saving()">Annuler</button>
-            <button type="submit" class="pr-btn primary" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Valider la réception' }}</button>
+            <button type="submit" class="pr-btn primary" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer la réception' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (receiptDraft(); as r) {
+    <div class="pr-modal-layer" (click)="closeReceiptDraft()">
+      <section class="pr-modal" role="dialog" aria-modal="true" aria-labelledby="pr-receipt-title" (click)="$event.stopPropagation()" (keydown.escape)="closeReceiptDraft()">
+        <header>
+          <div>
+            <span class="pr-kicker">{{ r.mode === 'REFUSE' ? 'Refus de la réception' : 'Correction de la réception' }}</span>
+            <h2 id="pr-receipt-title">TRN-{{ r.tour.tourId.slice(0, 8).toUpperCase() }} · {{ r.pressoir.name }}</h2>
+            <p>Reçu actuellement : {{ r.tour.receivedKg | number:'1.0-0' }} kg</p>
+          </div>
+          <button type="button" class="pr-close" (click)="closeReceiptDraft()" aria-label="Fermer">×</button>
+        </header>
+        <form class="pr-form" (ngSubmit)="submitReceiptDraft()" novalidate>
+          @if (r.mode === 'REFUSE') {
+            <label class="pr-field full">
+              <span>Motif du refus *</span>
+              <textarea name="reason" rows="3" maxlength="500" [ngModel]="r.reason" (ngModelChange)="patchReceipt({ reason: $event })" placeholder="Olives fermentées, corps étrangers, écart de poids…"></textarea>
+            </label>
+          } @else {
+            <label class="pr-field">
+              <span>Poids réceptionné (kg) *</span>
+              <input type="number" name="weight" min="1" step="1" [ngModel]="r.weightKg" (ngModelChange)="patchReceipt({ weightKg: $event })" />
+              <small>La différence est reportée sur la capacité disponible du pressoir.</small>
+            </label>
+            <label class="pr-field">
+              <span>Qualité</span>
+              <select name="quality" [ngModel]="r.quality" (ngModelChange)="patchReceipt({ quality: $event })">
+                @for (q of qualities; track q.value) { <option [value]="q.value">{{ q.label }}</option> }
+              </select>
+            </label>
+            <label class="pr-field">
+              <span>Taux d’acidité (%)</span>
+              <input type="number" name="acidity" min="0" max="100" step="0.1" [ngModel]="r.acidityPercent" (ngModelChange)="patchReceipt({ acidityPercent: $event })" />
+            </label>
+            <label class="pr-field full">
+              <span>Commentaire</span>
+              <textarea name="notes" rows="2" maxlength="500" [ngModel]="r.notes" (ngModelChange)="patchReceipt({ notes: $event })" placeholder="Raison de la correction"></textarea>
+            </label>
+          }
+          @if (modalError()) { <p class="pr-modal-error full" role="alert">{{ modalError() }}</p> }
+          <div class="pr-actions full">
+            <button type="button" class="pr-btn ghost" (click)="closeReceiptDraft()" [disabled]="saving()">Annuler</button>
+            <button type="submit" class="pr-btn primary" [class.danger]="r.mode === 'REFUSE'" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : (r.mode === 'REFUSE' ? 'Refuser la réception' : 'Enregistrer la correction') }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (incidentDraft(); as d) {
+    <div class="pr-modal-layer" (click)="closeIncident()">
+      <section class="pr-modal" role="dialog" aria-modal="true" aria-labelledby="pr-incident-title" (click)="$event.stopPropagation()" (keydown.escape)="closeIncident()">
+        <header>
+          <div>
+            <span class="pr-kicker">Incident de livraison</span>
+            <h2 id="pr-incident-title">TRN-{{ d.tour.tourId.slice(0, 8).toUpperCase() }} · {{ d.pressoir.name }}</h2>
+            <p>Le responsable de collecte et le chef d’équipe seront prévenus.</p>
+          </div>
+          <button type="button" class="pr-close" (click)="closeIncident()" aria-label="Fermer">×</button>
+        </header>
+        <form class="pr-form" (ngSubmit)="submitIncident()" novalidate>
+          <label class="pr-field">
+            <span>Type *</span>
+            <select name="type" [ngModel]="d.type" (ngModelChange)="patchIncident({ type: $event })">
+              @for (t of incidentTypes; track t) { <option [value]="t">{{ t }}</option> }
+            </select>
+          </label>
+          <label class="pr-field">
+            <span>Priorité *</span>
+            <select name="priority" [ngModel]="d.priority" (ngModelChange)="patchIncident({ priority: $event })">
+              <option value="HIGH">Haute</option><option value="MEDIUM">Moyenne</option><option value="LOW">Basse</option>
+            </select>
+          </label>
+          <label class="pr-field full">
+            <span>Description *</span>
+            <textarea name="description" rows="3" maxlength="1000" [ngModel]="d.description" (ngModelChange)="patchIncident({ description: $event })" placeholder="Constat à l’arrivée des bennes…"></textarea>
+          </label>
+          @if (modalError()) { <p class="pr-modal-error full" role="alert">{{ modalError() }}</p> }
+          <div class="pr-actions full">
+            <button type="button" class="pr-btn ghost" (click)="closeIncident()" [disabled]="saving()">Annuler</button>
+            <button type="submit" class="pr-btn primary" [disabled]="saving()">{{ saving() ? 'Envoi…' : 'Signaler' }}</button>
           </div>
         </form>
       </section>

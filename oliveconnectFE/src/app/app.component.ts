@@ -7,6 +7,7 @@ import { AuthService } from './services/auth.service';
 import { NotificationsService } from './services/notifications.service';
 import { HeaderSearchService } from './services/header-search.service';
 import { roleHomeRoute } from './services/role-home-route';
+import { NotificationItem } from './models/notification.model';
 
 @Component({
   selector: 'app-root',
@@ -58,6 +59,18 @@ export class AppComponent {
   logout(): void {
     this.authService.logout();
     void this.router.navigateByUrl('/login');
+  }
+
+  /** Page liée à une notification (fournie par le serveur, vérifiée pour le rôle connecté). */
+  notificationLink(item: NotificationItem): string | null {
+    return this.notifications.linkFor(item);
+  }
+
+  /** Clic : marque comme lue, actualise le compteur et ouvre la fiche exacte. */
+  openNotification(event: Event, item: NotificationItem): void {
+    event.preventDefault();
+    this.notificationsOpen.set(false);
+    this.notifications.open(item);
   }
 
   toggleNotifications(): void {
