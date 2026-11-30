@@ -1,98 +1,373 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal,
+} from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
+import * as L from 'leaflet';
 import { PublicService } from '../../services/public.service';
-import { PublicOrchard } from '../../models/public-orchard.model';
+import { PublicOrchard, PublicOrchardStatus, PublicStats } from '../../models/public-orchard.model';
+import { MaturityStatus } from '../../models/orchard.model';
+
+type MaturityFilter = 'ALL' | MaturityStatus;
+type StatusFilter = 'ALL' | Exclude<PublicOrchardStatus, 'INACTIVE'>;
+
+interface MaturityStyle { label: string; color: string; }
+
+interface ShowcaseCard {
+  key: string;
+  tag: string;
+  title: string;
+  highlight: string;
+  text: string;
+  action: string;
+  target: string;
+}
+
+/** Couleurs des marqueurs (vert = faible, rouge = optimale), pour les niveaux fournis par l'API. */
+const MATURITY: Record<MaturityStatus, MaturityStyle> = {
+  NOT_READY: { label: 'Maturité faible', color: '#4f9a3a' },
+  OPTIMAL: { label: 'Maturité optimale', color: '#d64541' },
+  URGENT: { label: 'Récolte urgente', color: '#8e2c48' },
+  UNKNOWN: { label: 'Maturité non évaluée', color: '#9aa59c' },
+};
+
+const STATUS_LABEL: Record<PublicOrchardStatus, string> = {
+  ACTIVE: 'En attente de récolte',
+  HARVESTING: 'Récolte en cours',
+  INACTIVE: 'Inactif',
+};
+
+/** Variétés tunisiennes proposées dans le filtre, complétées par celles réellement déclarées. */
+const REFERENCE_VARIETIES = ['Chemlali', 'Koroneiki', 'Oueslati'];
+const SFAX: L.LatLngTuple = [34.74, 10.76];
 
 @Component({
   selector: 'app-public-home-page',
   imports: [DecimalPipe, RouterLink],
   templateUrl: './public-home-page.html',
-  styleUrl: './public-home-page.css',
+  styleUrls: ['./public-home-page.css', './public-showcase.css'],
 })
-export class PublicHomePage implements OnInit, OnDestroy {
+export class PublicHomePage implements OnInit, AfterViewInit, OnDestroy {
   private readonly publicService = inject(PublicService);
-  private readonly route = inject(ActivatedRoute);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  readonly orchards = signal<PublicOrchard[]>([]);
-  readonly search = signal('');
-  readonly statusFilter = signal<'ALL' | 'URGENT'>('ALL');
-  readonly loading = signal(true);
-  readonly error = signal<string | null>(null);
+  @ViewChild('mapElement', { static: true }) private mapElement!: ElementRef<HTMLDivElement>;
 
-  /** Carrousel du Hero : index des images 1.jpeg, 2.jpeg, 3.jpeg */
-  readonly heroSlides = [0, 1, 2];
   readonly currentYear = new Date().getFullYear();
-  readonly newsletterMessage = signal('');
-  readonly activeSlide = signal(0);
-  private static readonly SLIDE_DELAY_MS = 5000;
-  private slideTimer?: ReturnType<typeof setInterval>;
+  readonly maturityLegend = (['NOT_READY', 'OPTIMAL', 'URGENT', 'UNKNOWN'] as MaturityStatus[])
+    .map((key) => ({ key, ...MATURITY[key] }));
 
-  readonly filteredOrchards = computed(() => {
-    const query = this.search().trim().toLocaleLowerCase('fr');
-    const status = this.statusFilter();
-    return this.orchards().filter((orchard) =>
-      (status === 'ALL' || orchard.maturityStatus === 'URGENT') &&
-      (!query || [orchard.name, orchard.governorate, orchard.delegation, orchard.oliveVarieties]
-        .some((value) => value?.toLocaleLowerCase('fr').includes(query))));
+  // ---------- Bannière : 3 images qui se succèdent (1.jpeg, 2.jpeg, 3.jpeg)
+  readonly heroSlides = [0, 1, 2];
+  readonly activeSlide = signal(0);
+
+  // ---------- Galerie sous « Découvrez nos vergers » (o1, o2, o3)
+  readonly gallery: ShowcaseCard[] = [
+    {
+      key: 'o1', tag: 'Notre coopérative', title: 'Une agriculture', highlight: 'durable pour demain',
+      text: 'Ensemble, cultivons une filière oléicole plus forte et plus responsable.',
+      action: 'Découvrir notre mission', target: 'engagement',
+    },
+    {
+      key: 'o3', tag: 'Nos vergers', title: 'Nos vergers à Sfax', highlight: '',
+      text: 'Une richesse agricole au cœur de notre région', action: 'Voir la carte des vergers', target: 'map-title',
+    },
+    {
+      key: 'o2', tag: 'Qualité', title: 'De l’olivier', highlight: 'à l’huile d’exception',
+      text: 'Un savoir-faire local au service de la qualité.', action: 'En savoir plus', target: 'fonctionnement',
+    },
+  ];
+  /** Les 3 cartes visibles, décalées d'un cran à chaque défilement. */
+  readonly showcaseCards = computed(() =>
+    this.gallery.map((_, i) => this.gallery[(i + this.activePhoto()) % this.gallery.length]));
+  readonly activePhoto = signal(0);
+
+  // ---------- Navigation
+  readonly scrolled = signal(false);
+  readonly menuOpen = signal(false);
+
+  // ---------- Données
+  readonly orchards = signal<PublicOrchard[]>([]);
+  readonly orchardsLoading = signal(true);
+  readonly orchardsError = signal<string | null>(null);
+  readonly stats = signal<PublicStats | null>(null);
+  readonly statsLoading = signal(true);
+  readonly statsError = signal(false);
+
+  // ---------- Filtres de la carte
+  readonly varietyFilter = signal('ALL');
+  readonly maturityFilter = signal<MaturityFilter>('ALL');
+  readonly statusFilter = signal<StatusFilter>('ALL');
+
+  readonly varietyOptions = computed(() => {
+    const names = new Map<string, string>();
+    for (const name of [...REFERENCE_VARIETIES, ...(this.stats()?.varieties ?? [])]) {
+      names.set(name.toLocaleLowerCase('fr'), name);
+    }
+    return [...names.values()];
   });
 
-  readonly governorateCount = computed(() =>
-    new Set(this.orchards().map((orchard) => orchard.governorate)).size);
+  readonly filteredOrchards = computed(() => {
+    const variety = this.varietyFilter().toLocaleLowerCase('fr');
+    const maturity = this.maturityFilter();
+    const status = this.statusFilter();
+    return this.orchards().filter((orchard) =>
+      (variety === 'all' || (orchard.oliveVarieties ?? '').toLocaleLowerCase('fr').includes(variety))
+      && (maturity === 'ALL' || orchard.maturityStatus === maturity)
+      && (status === 'ALL' || orchard.orchardStatus === status));
+  });
 
-  readonly totalArea = computed(() =>
-    this.orchards().reduce((total, orchard) => total + Number(orchard.area), 0));
+  readonly locatedOrchards = computed(() =>
+    this.filteredOrchards().filter((o) => o.approxLatitude != null && o.approxLongitude != null));
+
+  readonly hasFilters = computed(() =>
+    this.varietyFilter() !== 'ALL' || this.maturityFilter() !== 'ALL' || this.statusFilter() !== 'ALL');
+
+  // ---------- Chiffres animés
+  readonly shownOrchards = signal(0);
+  readonly shownMills = signal(0);
+  readonly shownVarieties = signal(0);
+  readonly shownHarvest = signal(0);
+
+  /** Récolte de la campagne en tonnes si ≥ 1 t, sinon en kg. */
+  readonly harvestUnit = computed(() => ((this.stats()?.harvestedKgSeason ?? 0) >= 1000 ? 't' : 'kg'));
+  readonly seasonLabel = computed(() => {
+    const start = this.stats()?.seasonStart;
+    if (!start) return 'Campagne en cours';
+    const year = Number(start.slice(0, 4));
+    return `Campagne ${year}–${year + 1}`;
+  });
+
+  private map?: L.Map;
+  private markerLayer?: L.LayerGroup;
+  private observer?: IntersectionObserver;
+  private countFrame?: number;
+  private heroTimer?: ReturnType<typeof setInterval>;
+  private galleryTimer?: ReturnType<typeof setInterval>;
+  private galleryPaused = false;
+  private static readonly HERO_DELAY_MS = 6000;
+  private static readonly GALLERY_DELAY_MS = 5000;
+
+  constructor() {
+    effect(() => this.renderMarkers(this.locatedOrchards()));
+    effect(() => {
+      const stats = this.stats();
+      if (stats) this.animateCounts(stats);
+    });
+  }
 
   ngOnInit(): void {
-    this.startSlideTimer();
-    this.search.set(this.route.snapshot.queryParamMap.get('search') ?? '');
+    this.startHeroTimer();
+    this.startGalleryTimer();
     this.publicService.findOrchards().subscribe({
       next: (orchards) => {
         this.orchards.set(orchards);
-        this.loading.set(false);
+        this.orchardsLoading.set(false);
       },
       error: () => {
-        this.error.set('Les informations publiques sont momentanément indisponibles.');
-        this.loading.set(false);
+        this.orchardsError.set('Les vergers publics sont momentanément indisponibles.');
+        this.orchardsLoading.set(false);
+      },
+    });
+    this.publicService.stats().subscribe({
+      next: (stats) => {
+        this.stats.set(stats);
+        this.statsLoading.set(false);
+      },
+      error: () => {
+        this.statsError.set(true);
+        this.statsLoading.set(false);
       },
     });
   }
 
+  ngAfterViewInit(): void {
+    this.initMap();
+    this.initReveal();
+    this.onScroll();
+  }
+
   ngOnDestroy(): void {
-    clearInterval(this.slideTimer);
+    this.observer?.disconnect();
+    clearInterval(this.heroTimer);
+    clearInterval(this.galleryTimer);
+    if (this.countFrame) cancelAnimationFrame(this.countFrame);
+    this.map?.remove();
   }
 
-  /** Changement manuel : affiche l'image choisie et relance le compte à rebours de 5 s */
-  /** Newsletter : pas encore de backend, on confirme seulement la saisie. */
-  subscribeNewsletter(event: Event, input: HTMLInputElement): void {
+  // ------------------------------------------------------------------ navigation
+
+  @HostListener('window:scroll')
+  onScroll(): void {
+    this.scrolled.set(window.scrollY > 12);
+  }
+
+  @HostListener('window:keydown.escape')
+  closeMenu(): void {
+    this.menuOpen.set(false);
+  }
+
+  /** Défilement fluide vers une section de la page (ancres de la navbar). */
+  goTo(event: Event, id: string): void {
     event.preventDefault();
-    if (!input.checkValidity()) {
-      this.newsletterMessage.set('Veuillez saisir une adresse email valide.');
-      return;
-    }
-    this.newsletterMessage.set("L'inscription à la newsletter sera bientôt disponible.");
-    input.value = '';
+    this.menuOpen.set(false);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   }
 
+  // ------------------------------------------------------------------ bannière et galerie
+
+  /** Changement manuel d'image : relance le compte à rebours. */
   goToSlide(index: number): void {
     this.activeSlide.set(index);
-    this.startSlideTimer();
+    this.startHeroTimer();
   }
 
-  private startSlideTimer(): void {
-    clearInterval(this.slideTimer);
-    this.slideTimer = setInterval(
+  goToPhoto(index: number): void {
+    const count = this.gallery.length;
+    this.activePhoto.set((index + count) % count);
+    this.startGalleryTimer();
+  }
+
+  /** La galerie s'arrête au survol pour laisser le temps de regarder l'image. */
+  pauseGallery(paused: boolean): void {
+    this.galleryPaused = paused;
+  }
+
+  private startHeroTimer(): void {
+    clearInterval(this.heroTimer);
+    this.heroTimer = setInterval(
       () => this.activeSlide.update((i) => (i + 1) % this.heroSlides.length),
-      PublicHomePage.SLIDE_DELAY_MS,
+      PublicHomePage.HERO_DELAY_MS,
     );
   }
 
-  maturityLabel(status: string): string {
-    return {
-      UNKNOWN: 'Maturité non évaluée',
-      NOT_READY: 'Pas encore mûr',
-      OPTIMAL: 'Maturité optimale',
-      URGENT: 'Récolte urgente',
-    }[status] ?? status;
+  private startGalleryTimer(): void {
+    clearInterval(this.galleryTimer);
+    this.galleryTimer = setInterval(() => {
+      if (!this.galleryPaused) this.activePhoto.update((i) => (i + 1) % this.gallery.length);
+    }, PublicHomePage.GALLERY_DELAY_MS);
+  }
+
+  resetFilters(): void {
+    this.varietyFilter.set('ALL');
+    this.maturityFilter.set('ALL');
+    this.statusFilter.set('ALL');
+  }
+
+  maturityLabel(status: MaturityStatus): string {
+    return MATURITY[status]?.label ?? status;
+  }
+
+  markerColor(status: MaturityStatus): string {
+    return (MATURITY[status] ?? MATURITY.UNKNOWN).color;
+  }
+
+  statusLabel(status: PublicOrchardStatus | null): string {
+    return status ? STATUS_LABEL[status] : 'Non renseigné';
+  }
+
+  // ------------------------------------------------------------------ carte
+
+  private initMap(): void {
+    this.map = L.map(this.mapElement.nativeElement, { scrollWheelZoom: false, zoomControl: true })
+      .setView(SFAX, 9);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap',
+    }).addTo(this.map);
+    this.markerLayer = L.layerGroup().addTo(this.map);
+    this.renderMarkers(this.locatedOrchards());
+    // La carte est dans une section animée : recalcule sa taille une fois affichée.
+    setTimeout(() => this.map?.invalidateSize(), 400);
+  }
+
+  private renderMarkers(orchards: PublicOrchard[]): void {
+    if (!this.map || !this.markerLayer) return;
+    this.markerLayer.clearLayers();
+    const points: L.LatLngTuple[] = [];
+    for (const orchard of orchards) {
+      const point: L.LatLngTuple = [orchard.approxLatitude!, orchard.approxLongitude!];
+      points.push(point);
+      const style = MATURITY[orchard.maturityStatus] ?? MATURITY.UNKNOWN;
+      L.circleMarker(point, {
+        radius: 9, color: '#fff', weight: 2.5, fillColor: style.color, fillOpacity: .95,
+      })
+        .bindPopup(this.popupHtml(orchard, style), { className: 'oc-public-popup', maxWidth: 260 })
+        .addTo(this.markerLayer);
+    }
+    if (points.length > 1) {
+      this.map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 12 });
+    } else if (points.length === 1) {
+      this.map.setView(points[0], 11);
+    } else {
+      this.map.setView(SFAX, 9);
+    }
+  }
+
+  /** Infobulle publique : uniquement des informations non personnelles. */
+  private popupHtml(orchard: PublicOrchard, style: MaturityStyle): string {
+    const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+    const area = Number(orchard.area).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+    return `
+      <div class="pp">
+        <strong class="pp-title">${esc(orchard.name)}</strong>
+        <span class="pp-zone">${esc(orchard.delegation)} · ${esc(orchard.governorate)}</span>
+        <dl>
+          <dt>Superficie</dt><dd>${esc(area)} ha</dd>
+          <dt>Variété</dt><dd>${esc(orchard.oliveVarieties || 'Non renseignée')}</dd>
+          <dt>Maturité</dt><dd><i style="background:${style.color}"></i>${esc(style.label)}</dd>
+          <dt>Statut</dt><dd>${esc(this.statusLabel(orchard.orchardStatus))}</dd>
+        </dl>
+      </div>`;
+  }
+
+  // ------------------------------------------------------------------ animations
+
+  private animateCounts(stats: PublicStats): void {
+    const harvest = stats.harvestedKgSeason ?? 0;
+    const targets = {
+      orchards: stats.orchardCount,
+      mills: stats.millCount,
+      varieties: stats.varieties.length,
+      harvest: harvest >= 1000 ? harvest / 1000 : harvest,
+    };
+    const apply = (ratio: number) => {
+      this.shownOrchards.set(Math.round(targets.orchards * ratio));
+      this.shownMills.set(Math.round(targets.mills * ratio));
+      this.shownVarieties.set(Math.round(targets.varieties * ratio));
+      this.shownHarvest.set(targets.harvest * ratio);
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      apply(1);
+      return;
+    }
+    const start = performance.now();
+    const duration = 1200;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      apply(1 - Math.pow(1 - t, 3));
+      if (t < 1) this.countFrame = requestAnimationFrame(step);
+    };
+    this.countFrame = requestAnimationFrame(step);
+  }
+
+  /** Apparition progressive des sections marquées data-reveal. */
+  private initReveal(): void {
+    const elements = this.host.nativeElement.querySelectorAll<HTMLElement>('[data-reveal]');
+    if (!('IntersectionObserver' in window)) {
+      elements.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+    this.observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          this.observer?.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.12 });
+    elements.forEach((el) => this.observer!.observe(el));
   }
 }

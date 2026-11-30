@@ -9,7 +9,7 @@ import { AuthService } from '../../services/auth.service';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './registration-request-page.html',
-  styleUrl: './registration-request-page.css',
+  styleUrls: ['./auth-light.css', './registration-request-page.css'],
 })
 export class RegistrationRequestPage {
   private readonly fb = inject(FormBuilder);
