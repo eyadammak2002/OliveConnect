@@ -71,10 +71,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9"/><path d="M12 13c-3 0-5-2-5-5 3 0 5 2 5 5Zm0 0c3 0 5-2 5-5-3 0-5 2-5 5Z"/><path d="M12 9c-1.6-1-2.4-2.6-2-4.6 1.8.6 2.4 2.4 2 4.6Zm0 0c1.6-1 2.4-2.6 2-4.6-1.8.6-2.4 2.4-2 4.6Z"/></svg>
           <span>Suivi des récoltes</span>
         </a>
-        <span class="nav-soon" title="Module bientôt disponible pour l’administrateur">
+        <a routerLink="/collection-supervision" routerLinkActive="active" (click)="menuOpen.set(false)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>
           <span>Supervision des collectes</span>
-        </span>
+        </a>
         <a routerLink="/mill" routerLinkActive="active" (click)="menuOpen.set(false)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M4 21V10l5 3V10l5 3V5h3v16"/><path d="M8 17h1m4 0h1"/></svg>
           <span>Suivi des pressoirs</span>

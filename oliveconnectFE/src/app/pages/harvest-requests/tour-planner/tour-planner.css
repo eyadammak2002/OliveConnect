@@ -127,7 +127,7 @@ select, input[type="time"], .field input { box-sizing: border-box; width: 100%; 
 :host { --forest: #164d32; --olive: #6e963f; --pale: #e8f0e3; --text: #26372c; --muted: #6b7a6e; --line: #e6ebe2; --pad: clamp(16px, 1.6vw, 24px); }
 .planner { overflow: hidden; margin: 0; padding: 0 0 22px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgba(22, 77, 50, .04), 0 4px 14px rgba(22, 77, 50, .04); color: var(--text); }
 .planner > * { margin-right: var(--pad); margin-left: var(--pad); }
-.planner > .section-heading { margin: 0 0 18px; padding: 14px var(--pad); background: var(--forest); }
+.planner > .section-heading { margin: 0 0 18px; padding: 14px var(--pad); background: var(--olive-section-gradient); }
 .planner > .section-heading .eyebrow { color: #cfe3c0; font-size: 11.5px; letter-spacing: .06em; }
 .planner > .section-heading h2 { margin: 2px 0 0; color: #fff; font-family: var(--font-body); font-size: 15.5px; font-weight: 700; }
 .muted, .calendar-weekday, .calendar-legend, legend small, .request-body small, .stop-name small, .chip small { color: var(--muted); }

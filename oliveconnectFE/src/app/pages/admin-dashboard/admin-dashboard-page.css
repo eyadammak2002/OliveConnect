@@ -138,7 +138,7 @@ a.kpi:hover { border-color: #cfdcc6; box-shadow: 0 6px 18px rgba(22, 77, 50, .07
 
 /* ---------- Gestion des utilisateurs ---------- */
 .users-panel { padding: 0; }
-.users-panel .panel-heading { padding: 14px clamp(16px, 1.6vw, 24px); background: var(--forest); }
+.users-panel .panel-heading { padding: 14px clamp(16px, 1.6vw, 24px); background: var(--olive-section-gradient); }
 .users-panel .panel-title h2 { color: #fff; }
 .users-panel .panel-title svg { fill: #cfe3c0; }
 .table-tools { display: flex; flex-wrap: wrap; gap: 6px; }

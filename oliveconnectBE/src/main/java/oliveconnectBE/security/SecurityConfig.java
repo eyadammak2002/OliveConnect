@@ -80,6 +80,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/tours/**").denyAll()
                         .requestMatchers(HttpMethod.GET, "/api/harvest-monitoring").hasRole("ADMIN")
                         .requestMatchers("/api/harvest-monitoring/**").denyAll()
+                        .requestMatchers(HttpMethod.GET, "/api/collection-supervision").hasRole("ADMIN")
+                        .requestMatchers("/api/collection-supervision/**").denyAll()
                     .requestMatchers(HttpMethod.GET, "/api/olive-varieties/active").hasRole("FARMER")
                     .requestMatchers("/api/olive-varieties/**").hasRole("ADMIN")
                     .requestMatchers("/api/users/invitations", "/api/users/**").hasRole("ADMIN")
