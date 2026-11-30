@@ -100,7 +100,7 @@
 
 /* ---------- Liste des utilisateurs (section pleine largeur) ---------- */
 .users-card { overflow: hidden; }
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px var(--pad); background: var(--forest); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px var(--pad); background: var(--olive-section-gradient); }
 .toolbar-title { display: flex; align-items: center; gap: 9px; }
 .toolbar-title svg { width: 17px; height: 17px; fill: #cfe3c0; }
 .toolbar-title h2 { color: #fff; }

@@ -65,7 +65,7 @@
 .grid { display: grid; grid-template-columns: minmax(280px, clamp(300px, 26vw, 380px)) minmax(0, 1fr); align-items: start; gap: var(--gap); }
 .form-card { position: sticky; top: 84px; padding: 0 var(--pad) 22px; }
 /* En-tête vert forêt de la fiche */
-.form-card > .section-kicker:first-child { margin: 0 calc(-1 * var(--pad)) 16px; padding: 12px var(--pad); background: var(--forest); color: #cfe3c0; }
+.form-card > .section-kicker:first-child { margin: 0 calc(-1 * var(--pad)) 16px; padding: 12px var(--pad); background: var(--olive-section-gradient); color: #cfe3c0; }
 .form-card .card-sub { margin-bottom: 18px; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .field label { color: var(--text); font-size: 13px; font-weight: 600; }
@@ -115,7 +115,7 @@
 
 /* ---------- Tableau ---------- */
 .table-card { min-width: 0; }
-.table-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px var(--pad); background: var(--forest); }
+.table-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px var(--pad); background: var(--olive-section-gradient); }
 .table-head .section-kicker { color: #cfe3c0; }
 .table-head h2 { color: #fff; }
 .filters { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .14); }

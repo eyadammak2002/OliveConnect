@@ -11,7 +11,7 @@
 .cm-kpi strong { color: var(--text); font-size: 26px; font-weight: 700; line-height: 1.15; }
 .cm-kpi small { color: var(--muted); font-size: 12px; }
 .cm-card { overflow: hidden; }
-.cm-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px var(--pad); background: var(--forest); }
+.cm-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px var(--pad); background: var(--olive-section-gradient); }
 .cm-tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .14); }
 .cm-tabs button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #f2f7ec; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
 .cm-tabs button.on { background: #fff; color: var(--forest); }

@@ -66,6 +66,13 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { roles: ['ADMIN'] },
   },
+  {
+    path: 'collection-supervision',
+    loadComponent: () => import('./pages/collection-supervision/collection-supervision-page')
+      .then((module) => module.CollectionSupervisionPage),
+    canActivate: [authGuard],
+    data: { roles: ['ADMIN'] },
+  },
   { path: 'users', component: UsersPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
   {
     path: 'notifications',
