@@ -1,10 +1,16 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { NotificationsService } from '../../services/notifications.service';
+import { NotificationItem } from '../../models/notification.model';
+import {
+  notificationCategory,
+  notificationIcon,
+  notificationLabel,
+} from '../../models/notification-display';
 
 @Component({
   selector: 'app-notifications-page',
-  imports: [DatePipe],
+  imports: [DatePipe, NgTemplateOutlet],
   templateUrl: './notifications-page.html',
   styleUrl: './notifications-page.css',
 })
@@ -46,16 +52,25 @@ export class NotificationsPage {
 
   /** Catégorie visuelle du badge, déduite du type renvoyé par l'API. */
   typeCategory(type: string): string {
-    if (type.startsWith('HARVEST_REQUEST')) return type.endsWith('CANCELLED') ? 'cancelled' : 'harvest';
-    return 'default';
+    return notificationCategory(type);
   }
 
   typeLabel(type: string): string {
-    const labels: Record<string, string> = {
-      HARVEST_REQUEST_CREATED: 'Nouvelle demande',
-      HARVEST_REQUEST_UPDATED: 'Demande modifiée',
-      HARVEST_REQUEST_CANCELLED: 'Demande annulée',
-    };
-    return labels[type] ?? 'Notification';
+    return notificationLabel(type);
+  }
+
+  typeIcon(type: string): string {
+    return notificationIcon(type);
+  }
+
+  /** Page liée à la notification (fournie par le serveur, vérifiée pour le rôle connecté). */
+  route(notification: NotificationItem): string | null {
+    return this.notifications.linkFor(notification);
+  }
+
+  /** Clic : marque comme lue, actualise le compteur et ouvre la fiche exacte. */
+  open(event: Event, notification: NotificationItem): void {
+    event.preventDefault();
+    this.notifications.open(notification);
   }
 }

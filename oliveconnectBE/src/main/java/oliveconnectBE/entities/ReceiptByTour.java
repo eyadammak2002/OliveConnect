@@ -47,6 +47,16 @@ public class ReceiptByTour {
 
     /** Statut effectif (les réceptions antérieures au cycle de vie sont « réceptionnées »). */
     public ReceiptStatus effectiveStatus() { return status == null ? ReceiptStatus.RECEIVED : status; }
+
+    /**
+     * Livraison acceptée par le pressoir : réception validée, ou clôturée après validation.
+     * Un refus exige toujours un motif, qu'une validation efface : une réception clôturée sans motif était validée.
+     */
+    public boolean deliveryValidated() {
+        ReceiptStatus current = effectiveStatus();
+        return current == ReceiptStatus.VALIDATED
+                || (current == ReceiptStatus.CLOSED && (statusReason == null || statusReason.isBlank()));
+    }
     public ReceiptStatus getStatus() { return status; }
     public void setStatus(ReceiptStatus status) { this.status = status; }
     public String getStatusReason() { return statusReason; }

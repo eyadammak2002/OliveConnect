@@ -22,6 +22,7 @@ import oliveconnectBE.entities.enums.HarvestRequestStatus;
 import oliveconnectBE.entities.enums.ResourceCategory;
 import oliveconnectBE.entities.enums.Role;
 import oliveconnectBE.entities.enums.TourStatus;
+import oliveconnectBE.events.NotificationDetails;
 import oliveconnectBE.entities.udt.ResourceSnapshot;
 import oliveconnectBE.entities.udt.TourStop;
 import oliveconnectBE.exception.ResourceNotFoundException;
@@ -140,14 +141,22 @@ public class TourServiceImpl implements TourService {
         projectionWriter.save(tour, null);
 
         String message = "La tournée prévue le " + day(tour) + " a été annulée.";
-        notifyFarmersOnce(rows, "Tournée annulée",
-                message + " Votre demande reste validée et pourra être replanifiée.", "TOUR_CANCELLED", tour.getId());
-        notifications.notifyUser(tour.getTeamLeaderId(), "Tournée annulée", message, "TOUR_CANCELLED", tour.getId());
+        // Notification BACKWARD : la tournée planifiée revient en arrière, chaque acteur reprend sa part.
+        NotificationDetails cancelled = NotificationDetails.transition(TourStatus.PLANNED, TourStatus.CANCELLED);
+        rows.stream()
+                .map(row -> row.getKey().getFarmerId())
+                .filter(Objects::nonNull)
+                .distinct()
+                .forEach(farmerId -> notifications.notifyUser(farmerId, "Tournée annulée",
+                        message + " Votre demande reste validée et pourra être replanifiée.", "TOUR_CANCELLED",
+                        tour.getId(), cancelled));
+        notifications.notifyUser(tour.getTeamLeaderId(), "Tournée annulée", message, "TOUR_CANCELLED", tour.getId(),
+                cancelled);
         // Le pressoir est prévenu par le suivi des changements (TOUR_CANCELLED).
         notifications.notifyRole(Role.LOGISTICS_MANAGER, "Tournée annulée",
                 "La tournée prévue le " + day(tour) + pressoirSuffix(tour)
                         + " a été annulée. Les ressources réservées sont libérées.",
-                "TOUR_CANCELLED", tour.getId());
+                "TOUR_CANCELLED", tour.getId(), cancelled);
     }
 
     @Override

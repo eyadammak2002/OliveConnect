@@ -301,10 +301,17 @@
                 <p class="notification-empty">Aucune notification récente.</p>
               } @else {
                 @for (item of notificationState.items().slice(0, 5); track item.id) {
-                  <article class="popover-item">
-                    <span class="popover-dot" [class.unread]="!item.isRead" aria-hidden="true"></span>
-                    <div><strong>{{ item.title }}</strong><p>{{ item.message }}</p></div>
-                  </article>
+                  @if (notificationLink(item); as link) {
+                    <a class="popover-item linked" [attr.href]="link" (click)="openNotification($event, item)">
+                      <span class="popover-dot" [class.unread]="!item.isRead" aria-hidden="true"></span>
+                      <div><strong>{{ item.title }}</strong><p>{{ item.message }}</p></div>
+                    </a>
+                  } @else {
+                    <article class="popover-item">
+                      <span class="popover-dot" [class.unread]="!item.isRead" aria-hidden="true"></span>
+                      <div><strong>{{ item.title }}</strong><p>{{ item.message }}</p></div>
+                    </article>
+                  }
                 }
                 <a class="notification-history-link" routerLink="/notifications" (click)="notificationsOpen.set(false)">Ouvrir l’historique</a>
               }

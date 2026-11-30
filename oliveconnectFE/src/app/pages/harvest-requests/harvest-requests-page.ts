@@ -158,7 +158,9 @@ export class HarvestRequestsPage implements OnInit {
     if (request.status === 'SCHEDULED') current = 2;
     if (request.tourStatus === 'IN_PROGRESS') current = 3;
     if (request.status === 'COMPLETED' || request.tourStatus === 'COMPLETED') current = 4;
-    // Étapes franchies en vert, étape courante lumineuse (y compris « Livrée » une fois la tournée terminée).
+    // Réception validée par le pressoir : « Livrée au pressoir » est franchie, toutes les étapes sont cochées.
+    if (current === 4 && request.receiptValidated) current = PIPELINE_LABELS.length;
+    // Étapes franchies en vert, étape courante lumineuse (« Livrée » reste en cours tant que le pressoir n'a pas validé).
     return PIPELINE_LABELS.map((label, i) => ({ label, state: i < current ? 'done' : i === current ? 'active' : 'todo' }));
   }
 

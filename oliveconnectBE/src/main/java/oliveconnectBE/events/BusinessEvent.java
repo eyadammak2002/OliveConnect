@@ -1,5 +1,7 @@
 package oliveconnectBE.events;
 
+import oliveconnectBE.entities.enums.NotificationDirection;
+import oliveconnectBE.entities.enums.NotificationPriority;
 import oliveconnectBE.entities.enums.Role;
 
 import java.time.Instant;
@@ -32,6 +34,11 @@ public class BusinessEvent {
     /** Événement dérivé d'une action sur cette tournée : pas de notification si la tournée a son propre événement. */
     private UUID derivedFromTourId;
     private boolean silenced;
+    /** Motif d'un retour (refus, annulation…), repris dans la notification. */
+    private String reason;
+    /** Surcharges ponctuelles du catalogue (ex. demande urgente, pressoir mis hors service). */
+    private NotificationPriority priority;
+    private NotificationDirection direction;
     private final Map<String, String> metadata = new LinkedHashMap<>();
     private final Set<UUID> relatedIds = new LinkedHashSet<>();
     private final Set<Role> notifyRoles = EnumSet.noneOf(Role.class);
@@ -99,6 +106,26 @@ public class BusinessEvent {
         return this;
     }
 
+    public BusinessEvent reason(String value) {
+        this.reason = value == null || value.isBlank() ? null : value.trim();
+        return this;
+    }
+
+    public BusinessEvent priority(NotificationPriority value) {
+        this.priority = value;
+        return this;
+    }
+
+    public BusinessEvent direction(NotificationDirection value) {
+        this.direction = value;
+        return this;
+    }
+
+    /** Contexte de la notification : auteur, transition de statut, motif et surcharges du catalogue. */
+    public NotificationDetails notificationDetails() {
+        return new NotificationDetails(actorId, actorName, oldStatus, newStatus, reason, direction, priority, null);
+    }
+
     public void silence() { this.silenced = true; }
 
     void actor(UUID id, String role, String name) {
@@ -127,6 +154,9 @@ public class BusinessEvent {
     public UUID getReferenceId() { return referenceId; }
     public UUID getDerivedFromTourId() { return derivedFromTourId; }
     public boolean isSilenced() { return silenced; }
+    public String getReason() { return reason; }
+    public NotificationPriority getPriority() { return priority; }
+    public NotificationDirection getDirection() { return direction; }
     public Map<String, String> getMetadata() { return metadata; }
     public Set<UUID> getRelatedIds() { return relatedIds; }
     public Set<Role> getNotifyRoles() { return notifyRoles; }

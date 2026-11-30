@@ -169,6 +169,17 @@ public class CassandraModelMigration implements ApplicationRunner {
         addColumn("notifications", "target_route", "text");
         addColumn("notifications", "entity_type", "text");
         addColumn("notifications", "entity_id", "uuid");
+        // Notifications Forward / Backward : expéditeur, sens, priorité, transition, motif et action attendue.
+        addColumn("notifications", "sender_id", "uuid");
+        addColumn("notifications", "sender_name", "text");
+        addColumn("notifications", "direction", "text");
+        addColumn("notifications", "priority", "text");
+        addColumn("notifications", "action", "text");
+        addColumn("notifications", "previous_status", "text");
+        addColumn("notifications", "new_status", "text");
+        addColumn("notifications", "reason", "text");
+        addColumn("notifications", "expected_action", "text");
+        addColumn("notifications", "read_at", "timestamp");
     }
 
     private void addColumn(String table, String name, String type) {

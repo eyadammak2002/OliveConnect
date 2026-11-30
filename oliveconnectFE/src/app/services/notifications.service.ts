@@ -1,15 +1,18 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { Route, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { Observable, tap } from 'rxjs';
 import { NotificationItem } from '../models/notification.model';
 import { AuthService } from './auth.service';
+import { notificationRoute } from '../models/notification-display';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly apiUrl = 'http://localhost:8080/api/notifications/me';
   private client: Client | null = null;
 
@@ -71,6 +74,53 @@ export class NotificationsService {
         this.unreadCount.set(0);
       }),
     );
+  }
+
+  /** Marque une notification comme lue en base et met à jour le compteur avec la valeur du serveur. */
+  markRead(id: string): Observable<number> {
+    return this.http.patch<number>(`${this.apiUrl}/${id}/read`, {}).pipe(
+      tap((remaining) => {
+        this.items.update((items) => items.map((item) => (item.id === id ? { ...item, isRead: true } : item)));
+        this.unreadCount.set(remaining);
+      }),
+    );
+  }
+
+  /** Page à ouvrir pour une notification, si le rôle connecté y a accès (sinon null). */
+  linkFor(item: NotificationItem): string | null {
+    const role = this.authService.currentUser()?.role ?? null;
+    const target = item.targetRoute || notificationRoute(item.type, role);
+    return target && this.isAllowed(target, role) ? target : null;
+  }
+
+  /**
+   * Clic sur une notification : 1) la marque comme lue en base, 2) actualise le compteur,
+   * 3) ouvre la fiche exacte de l'objet, 4) uniquement si la page est autorisée au rôle connecté.
+   */
+  open(item: NotificationItem): void {
+    const target = this.linkFor(item);
+    const navigate = () => void this.router.navigateByUrl(target ?? '/notifications');
+    if (item.isRead) {
+      navigate();
+      return;
+    }
+    this.markRead(item.id).subscribe({ next: navigate, error: navigate });
+  }
+
+  /** Vérifie la page cible avec les rôles déclarés dans la configuration des routes (comme authGuard). */
+  private isAllowed(url: string, role: string | null): boolean {
+    const path = url.split('?')[0].replace(/^\//, '');
+    const route = this.findRoute(this.router.config, path);
+    if (!route) return false;
+    const roles = route.data?.['roles'] as string[] | undefined;
+    return !roles || (role !== null && roles.includes(role));
+  }
+
+  private findRoute(routes: Route[], path: string): Route | undefined {
+    const exact = routes.find((r) => r.path === path);
+    if (exact) return exact;
+    // Routes à enfants (ex. team-leader/tours) : le contrôle de rôle est porté par le parent.
+    return routes.find((r) => r.path && r.path !== '**' && path.startsWith(r.path + '/'));
   }
 
   private receive(notification: NotificationItem): void {

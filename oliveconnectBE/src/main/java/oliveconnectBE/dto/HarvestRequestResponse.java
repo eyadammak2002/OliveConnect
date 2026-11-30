@@ -26,5 +26,7 @@ public record HarvestRequestResponse(
         String rejectionReason,
         UUID farmerId,
         String farmerName,
-        Integer preferredHour) {
+        Integer preferredHour,
+        /* Vrai quand le pressoir a validé la réception de la tournée qui a collecté cette demande. */
+        boolean receiptValidated) {
 }

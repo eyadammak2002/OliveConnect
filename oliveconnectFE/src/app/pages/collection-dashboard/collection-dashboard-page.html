@@ -3,18 +3,106 @@
     <div class="oc-banner-copy">
       <span class="oc-banner-pill"><span></span> Responsable de collecte</span>
       <h1>Tableau de bord</h1>
-      <p>Suivi en temps réel de toutes les tournées et de toutes les demandes de récolte.</p>
+      <p>Cycle de vie complet des demandes, tournées, récoltes, incidents et livraisons, en temps réel.</p>
     </div>
   </header>
 
   @if (error()) { <div class="cm-alert" role="alert">{{ error() }} <button type="button" (click)="load()">Réessayer</button></div> }
 
   <section class="cm-kpis" aria-label="Indicateurs">
-    <article class="cm-kpi"><span>Demandes en attente</span><strong>{{ kpis().pending }}</strong><small>dont {{ kpis().urgent }} urgente(s)</small></article>
-    <article class="cm-kpi"><span>Tournées planifiées</span><strong>{{ kpis().planned }}</strong><small>à venir</small></article>
-    <article class="cm-kpi"><span>Tournées en cours</span><strong>{{ kpis().running }}</strong><small>sur le terrain</small></article>
-    <article class="cm-kpi"><span>Tournées terminées</span><strong>{{ kpis().completed }}</strong><small>livrées au pressoir</small></article>
+    @let s = summary();
+    <article class="cm-kpi"><span>Demandes nouvelles</span><strong>{{ s?.newRequests ?? '—' }}</strong><small>dont {{ s?.urgentRequests ?? 0 }} urgente(s)</small></article>
+    <article class="cm-kpi"><span>Demandes modifiées</span><strong>{{ s?.modifiedRequests7d ?? '—' }}</strong><small>sur 7 jours</small></article>
+    <article class="cm-kpi"><span>Demandes annulées</span><strong>{{ s?.cancelledRequests7d ?? '—' }}</strong><small>par les agriculteurs, 7 jours</small></article>
+    <article class="cm-kpi"><span>Tournées planifiées</span><strong>{{ s?.toursPlanned ?? '—' }}</strong><small>à venir</small></article>
+    <article class="cm-kpi accent-blue"><span>Tournées en cours</span><strong>{{ s?.toursInProgress ?? '—' }}</strong><small>{{ s?.orchardsInProgressTours ?? 0 }} verger(s) sur le terrain</small></article>
+    <article class="cm-kpi"><span>Tournées terminées</span><strong>{{ s?.toursCompleted ?? '—' }}</strong><small>récolte clôturée</small></article>
+    <article class="cm-kpi"><span>Quantité récoltée</span><strong>{{ s ? (s.harvestedKg | number:'1.0-0') + ' kg' : '—' }}</strong><small>tournées en cours et terminées</small></article>
+    <article class="cm-kpi"><span>Vergers terminés</span><strong>{{ s?.orchardsCompleted ?? '—' }}</strong><small>étapes récoltées</small></article>
+    <article class="cm-kpi" [class.accent-red]="(s?.openIncidents ?? 0) > 0"><span>Incidents ouverts</span><strong>{{ s?.openIncidents ?? '—' }}</strong><small>ouverts ou pris en charge</small></article>
+    <article class="cm-kpi" [class.accent-amber]="(s?.deliveriesPending ?? 0) > 0"><span>Livraisons en attente</span><strong>{{ s?.deliveriesPending ?? '—' }}</strong><small>tournées terminées non réceptionnées</small></article>
+    <article class="cm-kpi"><span>Livraisons réceptionnées</span><strong>{{ s?.deliveriesReceived ?? '—' }}</strong><small>pesées au pressoir</small></article>
   </section>
+
+  <div class="cm-columns">
+    <article class="cm-panel" aria-labelledby="activity-title">
+      <header class="cm-panel-head">
+        <h2 id="activity-title">Activité récente</h2>
+        <span class="cm-updated-dark">@if (lastUpdate()) { Mis à jour à {{ lastUpdate() | date:'HH:mm:ss' }} } <button type="button" (click)="load()" aria-label="Actualiser">↻</button></span>
+      </header>
+      <ol class="cm-feed">
+        @for (e of events(); track e.eventId) {
+          <li>
+            <span class="cm-feed-icon" [attr.data-category]="eventCategory(e.eventType)" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path [attr.d]="eventIcon(e.eventType)"/></svg>
+            </span>
+            <div class="cm-feed-body">
+              <div class="cm-feed-meta">
+                <span class="cm-feed-type" [attr.data-category]="eventCategory(e.eventType)">{{ eventLabel(e.eventType) }}</span>
+                <time [attr.datetime]="e.createdAt" [title]="e.createdAt | date:'dd/MM/yyyy HH:mm'">{{ relative(e.createdAt) }}</time>
+              </div>
+              <strong>{{ e.title }}</strong>
+              <p>{{ e.description }}</p>
+              <div class="cm-feed-actions">
+                @if (actorLabel(e)) { <small>par {{ actorLabel(e) }}</small> }
+                <button type="button" (click)="openTimeline(e)">Chronologie</button>
+                @if (eventLink(e); as link) { <a [routerLink]="link">Ouvrir →</a> }
+              </div>
+            </div>
+          </li>
+        } @empty {
+          <li class="cm-empty">{{ loading() ? 'Chargement…' : 'Aucune activité enregistrée pour le moment.' }}</li>
+        }
+      </ol>
+    </article>
+
+    <article class="cm-panel" aria-labelledby="incidents-title">
+      <header class="cm-panel-head">
+        <h2 id="incidents-title">Incidents terrain</h2>
+        <label class="cm-toggle"><input type="checkbox" [checked]="showClosedIncidents()" (change)="showClosedIncidents.set(!showClosedIncidents())"> Afficher résolus / clôturés</label>
+      </header>
+      @if (incidentError()) { <p class="cm-alert small" role="alert">{{ incidentError() }}</p> }
+      <ul class="cm-incidents">
+        @for (i of visibleIncidents(); track i.id) {
+          <li [id]="'incident-' + i.id" [attr.data-priority]="i.priority" [class.busy]="savingIncident() === i.id" [class.focused]="i.id === focusIncident()">
+            <div class="cm-incident-head">
+              <strong>{{ i.type }}</strong>
+              <span class="cm-incident-status" [attr.data-status]="i.status">{{ incidentStatusLabel(i.status) }}</span>
+            </div>
+            <p>{{ i.description }}</p>
+            <small>Tournée du {{ i.tourDate | date:'dd/MM/yyyy' }}@if (i.orchardName) { · {{ i.orchardName }} } · signalé par {{ i.reportedByName ?? '—' }} {{ relative(i.createdAt) }}</small>
+            @if (i.resolutionNote) { <small class="cm-note-line">Note : {{ i.resolutionNote }}</small> }
+            <div class="cm-incident-controls">
+              <label>Statut
+                <select [value]="i.status" (change)="updateIncident(i, { status: $any($event.target).value })" [disabled]="savingIncident() === i.id">
+                  @for (st of incidentStatuses; track st) { <option [value]="st">{{ incidentStatusLabel(st) }}</option> }
+                </select>
+              </label>
+              <label>Priorité
+                <select [value]="i.priority" (change)="updateIncident(i, { priority: $any($event.target).value })" [disabled]="savingIncident() === i.id">
+                  @for (p of priorities; track p) { <option [value]="p">{{ priorityLabel(p) }}</option> }
+                </select>
+              </label>
+              <label>Responsable
+                <select [value]="i.assigneeId ?? ''" (change)="$any($event.target).value && updateIncident(i, { assigneeId: $any($event.target).value })" [disabled]="savingIncident() === i.id">
+                  <option value="">— Non assigné —</option>
+                  @for (a of assignees(); track a.id) { <option [value]="a.id">{{ a.fullName }}</option> }
+                </select>
+              </label>
+            </div>
+            @if (i.status === 'OPEN' || i.status === 'IN_PROGRESS') {
+              <div class="cm-resolve">
+                <input #note type="text" maxlength="1000" placeholder="Note de résolution (facultative)" aria-label="Note de résolution">
+                <button type="button" (click)="resolve(i, note.value)" [disabled]="savingIncident() === i.id">Marquer résolu</button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="cm-empty">Aucun incident {{ showClosedIncidents() ? '' : 'ouvert' }}.</li>
+        }
+      </ul>
+    </article>
+  </div>
 
   <article class="cm-card">
     <header class="cm-card-head">
@@ -28,8 +116,8 @@
     @if (tab() === 'tours') {
       <div class="cm-filters" role="group" aria-label="Filtrer par statut">
         <button type="button" [class.on]="tourFilter() === ''" (click)="tourFilter.set('')">Toutes ({{ countTours('') }})</button>
-        @for (s of tourStatuses; track s) {
-          <button type="button" [class.on]="tourFilter() === s" (click)="tourFilter.set(s)">{{ tourLabel(s) }} ({{ countTours(s) }})</button>
+        @for (st of tourStatuses; track st) {
+          <button type="button" [class.on]="tourFilter() === st" (click)="tourFilter.set(st)">{{ tourLabel(st) }} ({{ countTours(st) }})</button>
         }
       </div>
       <div class="cm-table-wrap">
@@ -57,8 +145,8 @@
     } @else {
       <div class="cm-filters" role="group" aria-label="Filtrer par statut">
         <button type="button" [class.on]="requestFilter() === ''" (click)="requestFilter.set('')">Toutes ({{ countRequests('') }})</button>
-        @for (s of requestStatuses; track s) {
-          <button type="button" [class.on]="requestFilter() === s" (click)="requestFilter.set(s)">{{ requestLabel(s) }} ({{ countRequests(s) }})</button>
+        @for (st of requestStatuses; track st) {
+          <button type="button" [class.on]="requestFilter() === st" (click)="requestFilter.set(st)">{{ requestLabel(st) }} ({{ countRequests(st) }})</button>
         }
       </div>
       <div class="cm-table-wrap">
@@ -85,3 +173,38 @@
     }
   </article>
 </section>
+
+@if (timelineFor(); as selected) {
+  <div class="cm-drawer-backdrop" (click)="closeTimeline()" aria-hidden="true"></div>
+  <aside class="cm-drawer" role="dialog" aria-modal="true" aria-labelledby="timeline-title">
+    <header>
+      <div>
+        <span class="cm-kicker">{{ entityLabel(selected.entityType) }}</span>
+        <h2 id="timeline-title">Chronologie</h2>
+      </div>
+      <button type="button" (click)="closeTimeline()" aria-label="Fermer">✕</button>
+    </header>
+    @if (timelineLoading()) {
+      <p class="cm-empty">Chargement de l’historique…</p>
+    } @else {
+      <ol class="cm-timeline">
+        @for (e of timeline(); track e.eventId) {
+          <li>
+            <time>{{ e.createdAt | date:'dd/MM/yyyy HH:mm' }}</time>
+            <strong>{{ e.title }}</strong>
+            @if (e.oldStatus || e.newStatus) {
+              <span class="cm-transition">{{ e.oldStatus ?? '∅' }} → {{ e.newStatus ?? '∅' }}</span>
+            }
+            <p>{{ e.description }}</p>
+            @if (actorLabel(e)) { <small>par {{ actorLabel(e) }}</small> }
+          </li>
+        } @empty {
+          <li class="cm-empty">Aucun événement enregistré pour cet objet.</li>
+        }
+      </ol>
+    }
+    @if (eventLink(selected); as link) {
+      <a class="cm-drawer-link" [routerLink]="link" (click)="closeTimeline()">Ouvrir la page concernée →</a>
+    }
+  </aside>
+}

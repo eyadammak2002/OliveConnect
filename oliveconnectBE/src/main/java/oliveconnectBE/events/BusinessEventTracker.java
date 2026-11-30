@@ -16,6 +16,8 @@ import oliveconnectBE.entities.enums.HarvestRequestStatus;
 import oliveconnectBE.entities.enums.HarvestRequestType;
 import oliveconnectBE.entities.enums.IncidentPriority;
 import oliveconnectBE.entities.enums.IncidentStatus;
+import oliveconnectBE.entities.enums.NotificationDirection;
+import oliveconnectBE.entities.enums.NotificationPriority;
 import oliveconnectBE.entities.enums.ReceiptQuality;
 import oliveconnectBE.entities.enums.ResourceCategory;
 import oliveconnectBE.entities.enums.Role;
@@ -85,7 +87,7 @@ public class BusinessEventTracker {
                     .text("Tournée planifiée", label(a) + " planifiée : " + stops(a).size() + " verger(s), "
                             + kg(estimatedKg(a)) + " estimés, " + resourceCount(a) + " ressource(s)"
                             + pressoir(a) + ".")
-                    .notifyRoles(CM, Role.ADMIN, Role.MILL_MANAGER));
+                    .notifyRoles(CM, Role.MILL_MANAGER));
             return out;
         }
         if (b.getStatus() != a.getStatus()) {
@@ -113,19 +115,19 @@ public class BusinessEventTracker {
             return tourEvent(a, "TOUR_STARTED", b.getStatus(), to)
                     .text("Tournée démarrée", label(a) + " a démarré : " + stops(a).size() + " verger(s) à récolter"
                             + pressoir(a) + ". Ressources engagées : " + resourceNames(a) + ".")
-                    .notifyRoles(CM, Role.ADMIN, Role.LOGISTICS_MANAGER, Role.MILL_MANAGER);
+                    .notifyRoles(CM, Role.LOGISTICS_MANAGER, Role.MILL_MANAGER);
         }
         if (to == TourStatus.COMPLETED) return tourCompleted(b, a);
         if (to == TourStatus.CANCELLED) {
             return tourEvent(a, "TOUR_CANCELLED", b.getStatus(), to)
                     .text("Tournée annulée", label(a) + " a été annulée (" + stops(a).size()
                             + " verger(s) remis en attente de planification).")
-                    .notifyRoles(CM, Role.ADMIN, Role.MILL_MANAGER);
+                    .notifyRoles(CM, Role.MILL_MANAGER);
         }
         return tourEvent(a, "TOUR_STATUS_CHANGED", b.getStatus(), to)
                 .text("Statut de tournée modifié", label(a) + " : " + tourStatus(b.getStatus()) + " → "
                         + tourStatus(to) + ".")
-                .notifyRoles(CM, Role.ADMIN, Role.MILL_MANAGER);
+                .notifyRoles(CM, Role.MILL_MANAGER);
     }
 
     /** Clôture : bilan complet pour le responsable de collecte, confirmation au chef d'équipe. */
@@ -149,7 +151,7 @@ public class BusinessEventTracker {
                 .meta("harvestedKg", Math.round(harvested))
                 .meta("incidents", incidentCount)
                 .meta("deliveryStatus", received > 0 ? "RECEIVED" : "PENDING")
-                .notifyRoles(CM, Role.LOGISTICS_MANAGER, Role.ADMIN, Role.MILL_MANAGER)
+                .notifyRoles(CM, Role.LOGISTICS_MANAGER, Role.MILL_MANAGER)
                 .notifyUsers(a.getTeamLeaderId());
     }
 
@@ -282,6 +284,8 @@ public class BusinessEventTracker {
                                     + (a.getPreferredDate() == null ? "—" : DAY.format(a.getPreferredDate()))
                                     + (urgent && a.getUrgencyReason() != null ? ". Motif : " + a.getUrgencyReason() : "")
                                     + ".")
+                    // Une demande urgente passe avant les demandes planifiées (sans contourner la validation).
+                    .priority(urgent ? NotificationPriority.URGENT : null)
                     .notifyRoles(CM));
             return out;
         }
@@ -319,13 +323,19 @@ public class BusinessEventTracker {
         }
         if (to == HarvestRequestStatus.CANCELLED) {
             boolean byFarmer = Role.FARMER.name().equals(actorRole);
-            return requestEvent(a, byFarmer ? "HARVEST_REQUEST_CANCELLED" : "HARVEST_REQUEST_REJECTED", b.getStatus(), to)
+            BusinessEvent event = requestEvent(a, byFarmer ? "HARVEST_REQUEST_CANCELLED" : "HARVEST_REQUEST_REJECTED",
+                    b.getStatus(), to)
                     .text(byFarmer ? "Demande annulée par l'agriculteur" : "Demande refusée",
                             "Demande du verger " + orchard + (byFarmer ? " annulée par l'agriculteur"
                                     + (tourId != null ? " (retirée de sa tournée)" : "") : " refusée")
                                     + (!byFarmer && a.getRejectionReason() != null ? ". Motif : " + a.getRejectionReason() : "")
                                     + ".")
+                    .reason(byFarmer ? null : a.getRejectionReason())
                     .notifyRoles(CM);
+            // Annulation d'une récolte déjà planifiée : la logistique libère les ressources (le chef d'équipe est
+            // prévenu par le service des demandes tant que sa tournée est planifiée).
+            if (byFarmer && tourId != null) event.notifyRoles(Role.LOGISTICS_MANAGER);
+            return event;
         }
         String type = switch (to) {
             case SCHEDULED -> "HARVEST_REQUEST_SCHEDULED";
@@ -400,14 +410,21 @@ public class BusinessEventTracker {
                     .text("Verger supprimé", "Verger " + name + " supprimé par l'agriculteur.");
         }
         if (b.getMaturityStatus() != a.getMaturityStatus()) {
+            String to = String.valueOf(a.getMaturityStatus());
+            boolean ready = "OPTIMAL".equals(to) || "URGENT".equals(to);
+            // Maturité optimale ou urgente : le responsable de collecte doit planifier rapidement.
             return orchardEvent(a, "ORCHARD_MATURITY_CHANGED", b.getMaturityStatus(), a.getMaturityStatus())
-                    .text("Maturité du verger modifiée", "Verger " + name + " : maturité "
-                            + maturity(b.getMaturityStatus()) + " → " + maturity(a.getMaturityStatus()) + ".");
+                    .text(ready ? "Maturité optimale signalée" : "Maturité du verger modifiée", "Verger " + name
+                            + " : maturité " + maturity(b.getMaturityStatus()) + " → " + maturity(a.getMaturityStatus()) + ".")
+                    .priority(ready ? NotificationPriority.HIGH : null)
+                    .notifyUsers(a.getKey().getFarmerId());
         }
         if (b.getOrchardStatus() != a.getOrchardStatus()) {
+            // L'agriculteur est prévenu quand un autre acteur change l'état de son verger (jamais de sa propre action).
             return orchardEvent(a, "ORCHARD_STATUS_CHANGED", b.getOrchardStatus(), a.getOrchardStatus())
                     .text("État du verger modifié", "Verger " + name + " : " + b.getOrchardStatus() + " → "
-                            + a.getOrchardStatus() + ".");
+                            + a.getOrchardStatus() + ".")
+                    .notifyUsers(a.getKey().getFarmerId());
         }
         List<String> changes = new ArrayList<>();
         if (!Objects.equals(b.getName(), a.getName())) changes.add("nom");
@@ -462,6 +479,7 @@ public class BusinessEventTracker {
             BusinessEvent created = incidentEvent(a, "INCIDENT_REPORTED", null, a.getStatus())
                     .text("Incident terrain : " + nz(a.getType()), subject + " · priorité " + priority(a.getPriority())
                             + " · signalé par " + nz(a.getReportedByName()) + " — " + nz(a.getDescription()))
+                    .priority(notificationPriority(a.getPriority()))
                     .notifyRoles(CM, Role.MILL_MANAGER)
                     .notifyUsers(a.getAssigneeId());
             if (logistics) created.notifyRoles(Role.LOGISTICS_MANAGER);
@@ -478,11 +496,13 @@ public class BusinessEventTracker {
         if (changes.isEmpty()) return null;
 
         String type;
+        boolean wasDone = b.getStatus() == IncidentStatus.RESOLVED || b.getStatus() == IncidentStatus.CLOSED;
         if (b.getStatus() != a.getStatus()) {
             type = switch (a.getStatus()) {
                 case RESOLVED -> "INCIDENT_RESOLVED";
                 case CLOSED -> "INCIDENT_CLOSED";
-                default -> "INCIDENT_STATUS_CHANGED";
+                // Retour d'un incident résolu ou clôturé vers « ouvert » / « pris en charge » : notification BACKWARD.
+                default -> wasDone ? "INCIDENT_REOPENED" : "INCIDENT_STATUS_CHANGED";
             };
         } else if (!Objects.equals(b.getAssigneeId(), a.getAssigneeId())) {
             type = "INCIDENT_ASSIGNED";
@@ -492,7 +512,8 @@ public class BusinessEventTracker {
             type = "INCIDENT_UPDATED";
         }
         BusinessEvent event = incidentEvent(a, type, b.getStatus(), a.getStatus())
-                .text("Incident mis à jour : " + incidentStatus(a.getStatus()), subject + " · " + String.join(" ; ", changes) + ".")
+                .text("INCIDENT_REOPENED".equals(type) ? "Incident rouvert"
+                        : "Incident mis à jour : " + incidentStatus(a.getStatus()), subject + " · " + String.join(" ; ", changes) + ".")
                 .notifyRoles(CM, Role.MILL_MANAGER)
                 .notifyUsers(a.getReportedBy(), a.getFarmerId(), a.getAssigneeId());
         if (logistics) event.notifyRoles(Role.LOGISTICS_MANAGER);
@@ -505,6 +526,16 @@ public class BusinessEventTracker {
                 .related(i.getTourId(), i.getRequestId())
                 .meta("tourId", i.getTourId())
                 .meta("priority", i.getPriority());
+    }
+
+    /** Priorité de notification d'un nouvel incident, d'après sa priorité métier. */
+    private static NotificationPriority notificationPriority(IncidentPriority p) {
+        if (p == null) return null;
+        return switch (p) {
+            case HIGH -> NotificationPriority.URGENT;
+            case MEDIUM -> NotificationPriority.HIGH;
+            case LOW -> NotificationPriority.NORMAL;
+        };
     }
 
     static boolean concernsLogistics(String incidentType) {
@@ -595,6 +626,7 @@ public class BusinessEventTracker {
         return BusinessEvent.of(BusinessEntityType.RECEIPT, a.getKey().getReceiptId(), type)
                 .transition(b.effectiveStatus(), a.effectiveStatus())
                 .text(title, subject + " : " + String.join(" ; ", changes) + ".")
+                .reason("RECEIPT_REFUSED".equals(type) ? a.getStatusReason() : null)
                 .reference(ctx.tourId())
                 .related(ctx.tourId(), ctx.millId())
                 .related(ctx.requestIds() == null ? List.of() : ctx.requestIds())
@@ -634,9 +666,13 @@ public class BusinessEventTracker {
                 changes.add("informations mises à jour");
             }
             if (changes.isEmpty()) return;
+            // Pressoir mis hors service : retour vers le responsable de collecte, qui doit réorienter les livraisons.
+            boolean wentOffline = before.isActive() && !after.isActive();
             publisher.publish(BusinessEvent.of(BusinessEntityType.MILL, after.getId(), type)
                     .transition(before.isActive() ? "ACTIVE" : "INACTIVE", after.isActive() ? "ACTIVE" : "INACTIVE")
                     .text("Pressoir mis à jour", "Pressoir « " + nz(after.getName()) + " » : " + String.join(" ; ", changes) + ".")
+                    .direction(wentOffline ? NotificationDirection.BACKWARD : null)
+                    .priority(wentOffline ? NotificationPriority.HIGH : null)
                     .notifyRoles(CM, Role.MILL_MANAGER));
         });
     }
@@ -685,6 +721,8 @@ public class BusinessEventTracker {
                     .reference(affected.get(0).getKey().getTourId())
                     .related(affected.stream().map(t -> t.getKey().getTourId()).toList())
                     .notifyRoles(CM);
+            // Ressource devenue indisponible alors qu'une tournée l'utilise : la logistique doit la remplacer.
+            if ("RESOURCE_UNAVAILABLE".equals(event.getEventType())) event.notifyRoles(Role.LOGISTICS_MANAGER);
         }
         return event;
     }
