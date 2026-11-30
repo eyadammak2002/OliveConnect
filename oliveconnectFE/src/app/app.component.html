@@ -204,7 +204,15 @@
               <ellipse cx="178" cy="90" rx="7" ry="9.5" transform="rotate(-25 178 90)"/><ellipse cx="102" cy="128" rx="6.5" ry="9" transform="rotate(-30 102 128)"/>
             </g>
           </svg>
-          @if (isOrchardMapPage()) {
+          @if (currentUser()?.role === 'FARMER') {
+            <section class="assistant-card">
+              <span class="assistant-icon" aria-hidden="true">✦</span>
+              <strong>AI farm assistant</strong>
+              <p>Good morning! Need a hand planning your harvest? I’m here to help.</p>
+              <a routerLink="/diagnosis" (click)="menuOpen.set(false)">Ask your assistant <span>→</span></a>
+              <span class="assistant-leaf" aria-hidden="true">♧</span>
+            </section>
+          } @else if (isOrchardMapPage()) {
             <div class="sidebar-quote">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C9 4 4 9.5 4 16c0 1.4.3 2.7.8 4C7 12 12 9 15 8 11 11 8 14.5 6.5 20.3c1.1.4 2.3.7 3.5.7C16.5 21 20 15 20 4Z"/></svg>
               <p>Ensemble pour une<br>agriculture durable</p>
