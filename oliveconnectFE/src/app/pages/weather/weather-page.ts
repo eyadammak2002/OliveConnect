@@ -3,6 +3,8 @@ import { DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
+import { CloudRain, CloudSun, Droplets, Thermometer, TriangleAlert, Wind } from 'lucide-angular';
+import { OC_MAP_COLORS, OC_POPUP_OPTIONS, createOliveMap, ocMarkerIcon, ocPopup } from '../../components/olive-map/olive-map';
 import { Orchard } from '../../models/orchard.model';
 import { OrchardWeather, WeatherBundle } from '../../models/weather.model';
 import { AuthService } from '../../services/auth.service';
@@ -25,7 +27,8 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private map?: L.Map;
   private markers?: L.LayerGroup;
-  private readonly markerById = new Map<string, L.CircleMarker>();
+  private readonly markerById = new Map<string, L.Marker>();
+  readonly mapColors = { normal: OC_MAP_COLORS.green, alert: OC_MAP_COLORS.orange };
 
   readonly orchards = signal<Orchard[]>([]);
   readonly locatedOrchards = computed(() => this.orchards().filter((orchard) =>
@@ -84,12 +87,11 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.map = L.map(this.mapElement.nativeElement, { scrollWheelZoom: false })
-      .setView([34.7406, 10.7603], 8);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(this.map);
+    this.map = createOliveMap(this.mapElement.nativeElement, {
+      center: [34.7406, 10.7603],
+      zoom: 8,
+      recenter: { title: 'Recentrer sur vos vergers', onClick: () => this.fitToMarkers() },
+    });
     this.markers = L.layerGroup().addTo(this.map);
     this.renderMarkers();
   }
@@ -207,31 +209,44 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
     if (!this.map || !this.markers) return;
     this.markers.clearLayers();
     this.markerById.clear();
-    const located = this.mapOrchards();
-    for (const orchard of located) {
-      const color = orchard.alerts.some((alert) => alert.severity === 'high' || alert.severity === 'critical')
-        ? '#d97745' : '#658c4f';
-      const marker = L.circleMarker([orchard.latitude, orchard.longitude], {
-        radius: 10,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: color,
-        fillOpacity: 0.95,
+    for (const orchard of this.mapOrchards()) {
+      const highAlerts = orchard.alerts.filter((alert) => alert.severity === 'high' || alert.severity === 'critical');
+      const color = highAlerts.length ? this.mapColors.alert : this.mapColors.normal;
+      const icon = highAlerts.length ? TriangleAlert : CloudSun;
+      const marker = L.marker([orchard.latitude, orchard.longitude], {
+        icon: ocMarkerIcon({ color, icon, size: 32 }),
+        title: orchard.orchardName,
+        alt: orchard.orchardName,
+        riseOnHover: true,
       });
-      const popup = document.createElement('div');
-      const title = document.createElement('strong');
-      title.textContent = orchard.orchardName;
-      const weather = document.createElement('div');
-      weather.textContent = `${Math.round(orchard.current.temperature)}° · ${orchard.current.condition}`;
-      popup.append(title, weather);
-      marker.bindPopup(popup).addTo(this.markers);
+      const current = orchard.current;
+      marker.bindPopup(() => ocPopup({
+        kicker: 'Verger',
+        title: orchard.orchardName,
+        subtitle: orchard.location || undefined,
+        color,
+        icon,
+        highlight: { icon: Thermometer, value: `${Math.round(current.temperature)}°`, label: current.condition },
+        rows: [
+          { icon: Droplets, label: 'Humidité', value: `${Math.round(current.humidity)} %` },
+          { icon: Wind, label: 'Vent', value: `${Math.round(current.windSpeed)} km/h` },
+          { icon: CloudRain, label: 'Risque de pluie', value: `${Math.round(current.precipitationProbability)} %` },
+        ],
+        footer: highAlerts.length ? highAlerts.map((alert) => this.alertLabel(alert.type)).join(' · ') : undefined,
+      }), OC_POPUP_OPTIONS).addTo(this.markers);
       this.markerById.set(orchard.orchardId, marker);
     }
+    this.fitToMarkers();
+  }
+
+  private fitToMarkers(): void {
+    if (!this.map) return;
+    const located = this.mapOrchards();
     if (located.length === 1) {
-      this.map.setView([located[0].latitude, located[0].longitude], 13);
+      this.map.setView([located[0].latitude, located[0].longitude], 14);
     } else if (located.length > 1) {
       this.map.fitBounds(L.latLngBounds(located.map((orchard) =>
-        [orchard.latitude, orchard.longitude] as L.LatLngTuple)), { padding: [28, 28], maxZoom: 13 });
+        [orchard.latitude, orchard.longitude] as L.LatLngTuple)), { padding: [36, 36], maxZoom: 14 });
     }
   }
 }

@@ -4,6 +4,7 @@ import localeFr from '@angular/common/locales/fr';
 import { FormsModule } from '@angular/forms';
 import { Subscription, finalize } from 'rxjs';
 import * as L from 'leaflet';
+import { OC_MAP_COLORS, createOliveMap, ocMarkerIcon } from '../../../components/olive-map/olive-map';
 import { TourService } from '../../../services/tour.service';
 import {
   AvailableResource, CalendarDaySummary, OptimizedRoute, PlanningContext, PlanningRequest, PressoirCapacity, ResourceCategory, Tour,
@@ -72,11 +73,11 @@ export class TourPlanner implements OnInit, OnDestroy {
 
   @ViewChild('mapElement') set mapElement(element: ElementRef<HTMLDivElement> | undefined) {
     if (element && !this.map) {
-      this.map = L.map(element.nativeElement, { scrollWheelZoom: false }).setView([34.7406, 10.7603], 9);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
-        attribution: '&copy; OpenStreetMap contributors',
-      }).addTo(this.map);
+      this.map = createOliveMap(element.nativeElement, {
+        center: [34.7406, 10.7603],
+        zoom: 9,
+        recenter: { title: 'Recentrer sur l’itinéraire', onClick: () => this.fitRoute() },
+      });
       this.mapLayer = L.layerGroup().addTo(this.map);
       setTimeout(() => { this.map?.invalidateSize(); this.renderMap(); });
     } else if (!element && this.map) {
@@ -374,6 +375,9 @@ export class TourPlanner implements OnInit, OnDestroy {
     this.error.set(null);
   }
 
+  /** Points de l'itinéraire affiché (vergers dans l'ordre, puis pressoir), pour le recentrage. */
+  private routePath: L.LatLngExpression[] = [];
+
   private renderMap(): void {
     if (!this.map || !this.mapLayer) return;
     this.mapLayer.clearLayers();
@@ -382,13 +386,10 @@ export class TourPlanner implements OnInit, OnDestroy {
       if (request.latitude === null || request.longitude === null) return;
       const position: L.LatLngExpression = [request.latitude, request.longitude];
       path.push(position);
+      const urgent = request.requestType === 'URGENT';
       L.marker(position, {
-        icon: L.divIcon({
-          className: '',
-          html: `<span class="route-pin${request.requestType === 'URGENT' ? ' urgent' : ''}">${index + 1}</span>`,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
-        }),
+        icon: ocMarkerIcon({ color: urgent ? OC_MAP_COLORS.red : OC_MAP_COLORS.forest, text: String(index + 1), size: 32 }),
+        riseOnHover: true,
       }).bindTooltip(`${index + 1}. ${request.orchardName ?? 'Verger'} — ${request.estimatedQuantityKg ?? 0} kg`)
         .addTo(this.mapLayer!);
     });
@@ -397,13 +398,23 @@ export class TourPlanner implements OnInit, OnDestroy {
       const position: L.LatLngExpression = [pressoir.latitude, pressoir.longitude];
       path.push(position);
       L.marker(position, {
-        icon: L.divIcon({ className: '', html: '<span class="route-pin pressoir">P</span>', iconSize: [30, 30], iconAnchor: [15, 15] }),
+        icon: ocMarkerIcon({ color: OC_MAP_COLORS.violet, text: 'P', size: 34, shape: 'square' }),
+        riseOnHover: true,
       }).bindTooltip(pressoir.pressoirName).addTo(this.mapLayer);
     }
     if (path.length > 1) {
-      L.polyline(path, { color: '#31563c', weight: 3, dashArray: '6 6' }).addTo(this.mapLayer);
+      // Liseré blanc sous le tracé : reste lisible sur l'imagerie satellite.
+      L.polyline(path, { color: '#ffffff', weight: 6, opacity: .85, interactive: false }).addTo(this.mapLayer);
+      L.polyline(path, { color: OC_MAP_COLORS.forest, weight: 3, dashArray: '6 6', interactive: false }).addTo(this.mapLayer);
     }
-    if (path.length) this.map.fitBounds(L.latLngBounds(path), { padding: [32, 32], maxZoom: 13 });
+    this.routePath = path;
+    this.fitRoute();
+  }
+
+  private fitRoute(): void {
+    if (this.map && this.routePath.length) {
+      this.map.fitBounds(L.latLngBounds(this.routePath), { padding: [40, 40], maxZoom: 15 });
+    }
   }
 
   private ratio(value: number, capacity: number): number {

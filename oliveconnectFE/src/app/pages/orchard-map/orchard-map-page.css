@@ -142,21 +142,11 @@
 .map-heading p { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
 .marker-count { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--sage-soft); color: var(--forest); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .marker-count svg { width: 15px; height: 15px; fill: currentColor; }
-.map-canvas { flex: 1 1 auto; height: clamp(360px, 52vh, 620px); border: 1px solid var(--line); border-radius: 14px; background: #e9efe3; }
-.map-overlay { position: absolute; z-index: 500; top: 92px; left: 32px; max-width: min(420px, calc(100% - 64px)); margin: 0; padding: 10px 14px; border-radius: 10px; background: rgba(255, 255, 255, .97); box-shadow: 0 4px 14px rgba(20, 40, 25, .14); color: #405344; font-size: 13.5px; }
-.map-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 12px 2px 0; color: #44554a; font-size: 12.5px; }
-.map-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
-.legend-dot.completed { background: #2e7d32; }
-.legend-dot.optimal { background: #e28b22; }
-.legend-dot.urgent { background: #c0392b; }
-.legend-dot.planned { background: #2474b5; }
-.legend-dot.pending { background: #7b8288; }
+/* Cadre, fond satellite, contrôles, marqueurs, popups et légende : style commun (src/styles/olive-map.css). */
+.map-frame { display: flex; flex: 1 1 auto; flex-direction: column; }
+.map-canvas { flex: 1 1 auto; height: clamp(360px, 52vh, 620px); }
+.map-overlay { position: absolute; z-index: 500; top: 12px; left: 12px; max-width: min(420px, calc(100% - 150px)); margin: 0; padding: 10px 14px; border-radius: 10px; background: rgba(255, 255, 255, .97); box-shadow: 0 4px 14px rgba(20, 40, 25, .14); color: #405344; font-size: 13.5px; }
 
-/* Contrôles Leaflet aux couleurs OliveConnect */
-.map-canvas ::ng-deep .leaflet-bar { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 12px rgba(20, 40, 25, .12); }
-.map-canvas ::ng-deep .leaflet-bar a { width: 34px; height: 34px; border-bottom-color: var(--line); background: #fff; color: var(--forest); font-size: 18px; line-height: 34px; }
-.map-canvas ::ng-deep .leaflet-bar a:hover { background: var(--sage-soft); }
 
 .map-details {
   position: relative;
@@ -223,7 +213,6 @@
   .map-filter-card { grid-template-columns: 1fr; }
   .map-heading { flex-direction: column; }
   .map-canvas { height: 340px; }
-  .map-overlay { top: 120px; left: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .map-button, .navigation-button { transition: none; }

@@ -213,12 +213,17 @@
         <section class="content-card location-section">
           <div class="section-heading">
             <div><span class="eyebrow">VOS PARCELLES</span><h2>Carte météo</h2></div>
-            <span class="section-note">OpenStreetMap</span>
+            <span class="section-note">Satellite</span>
           </div>
           @if (mapError()) { <p class="map-error">{{ mapError() }}</p> }
           @else if (!mapOrchards().length) { <p class="map-error">Aucun verger GPS disponible.</p> }
-          <div #mapElement class="weather-map" aria-label="Carte interactive des prévisions météo de vos vergers"></div>
-          <div class="map-key"><span><i class="olive-dot"></i> Verger</span><span><i class="risk-dot"></i> Alerte élevée</span></div>
+          <div class="oc-map-frame">
+            <div #mapElement class="weather-map" role="application" aria-label="Carte satellite des prévisions météo de vos vergers"></div>
+            <div class="oc-map-legend row" aria-label="Légende">
+              <span><i [style.background]="mapColors.normal"></i>Verger</span>
+              <span><i [style.background]="mapColors.alert"></i>Alerte élevée</span>
+            </div>
+          </div>
         </section>
 
         <div class="source-note"><span>ⓘ</span><p>Prévisions fournies par Open‑Meteo. Les conditions réelles au verger peuvent varier.</p></div>
