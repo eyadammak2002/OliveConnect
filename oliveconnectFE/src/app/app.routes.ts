@@ -73,6 +73,13 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { roles: ['ADMIN'] },
   },
+  {
+    path: 'statistics',
+    loadComponent: () => import('./pages/statistics/statistics-page')
+      .then((module) => module.StatisticsPage),
+    canActivate: [authGuard],
+    data: { roles: ['ADMIN'] },
+  },
   { path: 'users', component: UsersPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
   {
     path: 'notifications',

@@ -55,7 +55,7 @@ class CollectionSupervisionServiceImplTests {
 
     @BeforeEach
     void setUp() {
-        service = new CollectionSupervisionServiceImpl(tourAllRepository, orchardRepository, eventStore);
+        service = new CollectionSupervisionServiceImpl(tourAllRepository, orchardRepository, new TourDurations(eventStore));
         lenient().when(eventStore.timeline(any(), anyInt())).thenReturn(List.of());
     }
 

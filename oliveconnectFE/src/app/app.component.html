@@ -79,10 +79,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M4 21V10l5 3V10l5 3V5h3v16"/><path d="M8 17h1m4 0h1"/></svg>
           <span>Suivi des pressoirs</span>
         </a>
-        <span class="nav-soon" title="Module bientôt disponible">
+        <a routerLink="/statistics" routerLinkActive="active" (click)="menuOpen.set(false)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M10 20V8M15 20v-9M20 20V4"/></svg>
           <span>Statistiques et analyses</span>
-        </span>
+        </a>
         <a routerLink="/notifications" routerLinkActive="active" (click)="menuOpen.set(false)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
           <span>Alertes et notifications</span>
