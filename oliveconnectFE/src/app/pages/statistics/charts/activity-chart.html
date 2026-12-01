@@ -1,0 +1,145 @@
+@if (isEmpty()) {
+  <div class="chart-empty">
+    <strong>Aucune activité enregistrée sur la période</strong>
+    <span>Aucune quantité saisie, aucune collecte terminée ni aucune réception pour les filtres sélectionnés.</span>
+  </div>
+} @else {
+  <div class="chart-toolbar">
+    <div class="legend-toggles" role="group" aria-label="Séries affichées">
+      @for (s of series; track s.key) {
+        <button type="button" class="legend-toggle" [class.off]="hidden().has(s.key)" [attr.aria-pressed]="!hidden().has(s.key)"
+                [title]="s.hint" (click)="toggle(s.key)">
+          <i class="key-line" [style.background]="s.color"></i>
+          <span>{{ s.label }}</span>
+          <strong>{{ t(totals()[s.key]) }}</strong>
+        </button>
+      }
+      <button type="button" class="legend-toggle" [class.off]="hidden().has('completed')" [attr.aria-pressed]="!hidden().has('completed')"
+              title="Nombre de collectes terminées (graphique du bas, axe distinct)" (click)="toggle('completed')">
+        <i class="key-box" [style.background]="countColor"></i><span>Collectes terminées</span><strong>{{ totals().completed }}</strong>
+      </button>
+      @if (hasPrevious()) {
+        <button type="button" class="legend-toggle dashed" [class.off]="!compare()" [attr.aria-pressed]="compare()" (click)="compare.set(!compare())"
+                title="Même intervalle sur la période de comparaison">
+          <i class="key-dash"></i><span>Période précédente</span>
+        </button>
+      }
+    </div>
+    <div class="chart-actions">
+      @if (zoom()) {
+        <button type="button" class="ghost-btn" (click)="zoom.set(null)">Réinitialiser le zoom</button>
+      } @else {
+        <span class="hint">Glissez sur le graphique pour zoomer</span>
+      }
+      <button type="button" class="ghost-btn" [attr.aria-pressed]="showTable()" (click)="showTable.set(!showTable())">
+        {{ showTable() ? 'Graphique' : 'Tableau' }}
+      </button>
+    </div>
+  </div>
+
+  @if (showTable()) {
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th>Période</th><th class="num">Récolté</th><th class="num">Collecté</th><th class="num">Réceptionné</th><th class="num">Collectes terminées</th></tr></thead>
+        <tbody>
+          @for (p of view().points; track p.from) {
+            <tr><td>{{ label(p, true) }}</td><td class="num">{{ t(p.harvestedTonnes) }}</td><td class="num">{{ t(p.collectedTonnes) }}</td>
+              <td class="num">{{ t(p.receivedTonnes) }}</td><td class="num">{{ p.completedCollectes }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="activity-stack">
+      <span class="axis-title">Tonnes</span>
+      <div class="xy-chart activity">
+        <div class="y-axis" aria-hidden="true">
+          @for (tick of chart().ticks; track $index) { <span [style.top.%]="tick.top">{{ t(tick.value) }}</span> }
+        </div>
+        <div class="plot" #plot tabindex="0" role="img"
+             [attr.aria-label]="'Évolution : ' + t(totals().harvested) + ' récoltées, ' + t(totals().collected) + ' collectées, ' + t(totals().received) + ' réceptionnées, ' + totals().completed + ' collectes terminées. Flèches gauche et droite pour parcourir les périodes.'"
+             (pointerdown)="onPointerDown($event, plot)" (pointermove)="onPointerMove($event, plot)" (pointerup)="onPointerUp()"
+             (pointerleave)="hover.set(null)" (pointercancel)="drag.set(null)" (keydown)="onKey($event)" (blur)="hover.set(null)">
+          <svg viewBox="0 0 760 240" preserveAspectRatio="none" aria-hidden="true">
+            @for (tick of chart().ticks; track $index) {
+              <line class="grid" x1="0" x2="760" [attr.y1]="tick.top * 2.4" [attr.y2]="tick.top * 2.4"/>
+            }
+            @for (s of chart().lines; track s.key) {
+              @if (s.area) { <path class="area" [attr.d]="s.area" [style.fill]="s.color"/> }
+              @if (s.previousPath) { <path class="line previous" [attr.d]="s.previousPath" [style.stroke]="s.color"/> }
+              <path class="line" [attr.d]="s.line" [style.stroke]="s.color"/>
+            }
+          </svg>
+          @for (s of chart().lines; track s.key) {
+            @for (d of s.dots; track $index) {
+              @if (d) { <span class="dot" [style.left.%]="d.x / 7.6" [style.top.%]="d.y / 2.4" [style.border-color]="s.color"></span> }
+            }
+          }
+          @if (dragBox(); as box) { <div class="drag-box" [style.left.%]="box.left" [style.width.%]="box.width"></div> }
+          @if (chart().peak; as peak) {
+            <div class="peak" [style.left.%]="chart().xs[peak.index]" [style.top.%]="chart().y(peak.value)">
+              <span>Pic de récolte · {{ t(peak.value) }}</span>
+            </div>
+          }
+          @if (hovered(); as h) {
+            <div class="crosshair" [style.left.%]="h.left"></div>
+            @for (s of chart().lines; track s.key) {
+              @if (s.value(h.point) !== null) {
+                <span class="dot" [style.left.%]="h.left" [style.top.%]="chart().y(s.value(h.point)!)" [style.border-color]="s.color"></span>
+              }
+            }
+            <div class="tooltip" role="status" [style.left.%]="h.left" [class.flip]="h.left > 62">
+              <span class="tt-title">{{ label(h.point, true) }}</span>
+              @for (s of chart().lines; track s.key) {
+                <span class="tt-row"><i [style.background]="s.color"></i><strong>{{ t(s.value(h.point)) }}</strong>{{ s.label.toLowerCase() }}</span>
+              }
+              @if (showCount()) {
+                <span class="tt-row"><i [style.background]="countColor"></i><strong>{{ h.point.completedCollectes }}</strong>collecte(s) terminée(s)</span>
+              }
+              @if (compare() && hasPrevious()) {
+                <span class="tt-sep">Période précédente</span>
+                @for (s of chart().lines; track s.key) {
+                  @if (s.previous(h.point) !== null) {
+                    <span class="tt-row muted"><i class="dash" [style.background]="s.color"></i><strong>{{ t(s.previous(h.point)) }}</strong>{{ s.label.toLowerCase() }}</span>
+                  }
+                }
+                @if (showCount() && h.point.previousCompletedCollectes !== null) {
+                  <span class="tt-row muted"><strong>{{ h.point.previousCompletedCollectes }}</strong>collecte(s) terminée(s)</span>
+                }
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      @if (showCount()) {
+        <span class="axis-title">Collectes terminées (nombre)</span>
+        <div class="xy-chart count">
+          <div class="y-axis" aria-hidden="true">
+            <span style="top:0%">{{ chart().countMax }}</span><span style="top:100%">0</span>
+          </div>
+          <div class="plot bar-plot" (pointerleave)="hover.set(null)">
+            <div class="grid-line" style="top:0"></div><div class="grid-line" style="top:100%"></div>
+            <div class="bar-row">
+              @for (p of view().points; track p.from; let i = $index) {
+                <span class="bar-col static" [class.dim]="hover() !== null && hover() !== i" (pointerenter)="hover.set(i)">
+                  @if (compare() && p.previousCompletedCollectes !== null && p.previousCompletedCollectes > 0) {
+                    <span class="prev-mark" [style.bottom.%]="countHeight(p.previousCompletedCollectes)" title="Période précédente"></span>
+                  }
+                  <span class="seg single" [style.bottom.%]="0" [style.height.%]="countHeight(p.completedCollectes)" [style.background]="countColor"></span>
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+      }
+      <div class="x-axis-row" aria-hidden="true">
+        @for (p of view().points; track p.from; let i = $index) {
+          @if (showLabel(i)) {
+            <span [style.left.%]="chart().xs[i]" [class.edge-start]="chart().xs[i] < 4" [class.edge-end]="chart().xs[i] > 96">{{ label(p) }}</span>
+          }
+        }
+      </div>
+    </div>
+  }
+}

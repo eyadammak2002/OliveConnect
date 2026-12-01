@@ -3,6 +3,11 @@ package oliveconnectBE.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -82,10 +87,17 @@ public class SecurityConfig {
                         .requestMatchers("/api/harvest-monitoring/**").denyAll()
                         .requestMatchers(HttpMethod.GET, "/api/collection-supervision").hasRole("ADMIN")
                         .requestMatchers("/api/collection-supervision/**").denyAll()
+                        .requestMatchers(HttpMethod.GET, "/api/admin/stats").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/**").denyAll()
                     .requestMatchers(HttpMethod.GET, "/api/olive-varieties/active").hasRole("FARMER")
                     .requestMatchers("/api/olive-varieties/**").hasRole("ADMIN")
                     .requestMatchers("/api/users/invitations", "/api/users/**").hasRole("ADMIN")
                     .anyRequest().authenticated())
+            // /api/admin/** : 401 sans authentification (403 reste la réponse par défaut des autres routes).
+            .exceptionHandling(exceptions -> exceptions
+                    .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                            PathPatternRequestMatcher.withDefaults().matcher("/api/admin/**"))
+                    .defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(), AnyRequestMatcher.INSTANCE))
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

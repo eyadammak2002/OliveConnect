@@ -13,18 +13,15 @@ import oliveconnectBE.dto.CollectionSupervisionDtos.CollectionSupervisionRespons
 import oliveconnectBE.dto.CollectionSupervisionDtos.VehicleDTO;
 import oliveconnectBE.entities.enums.ResourceCategory;
 import oliveconnectBE.dto.HarvestMonitoringDtos.Granularity;
-import oliveconnectBE.entities.BusinessEventByEntity;
 import oliveconnectBE.entities.Orchard;
 import oliveconnectBE.entities.Tour;
 import oliveconnectBE.entities.enums.HarvestRequestStatus;
 import oliveconnectBE.entities.enums.TourStatus;
 import oliveconnectBE.entities.udt.TourStop;
-import oliveconnectBE.events.BusinessEventStore;
 import oliveconnectBE.service.impl.HarvestMonitoringServiceImpl.TourHarvest;
 import oliveconnectBE.service.interfaces.CollectionSupervisionService;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -51,17 +48,16 @@ public class CollectionSupervisionServiceImpl implements CollectionSupervisionSe
     static final int RECENT_OPERATIONS_LIMIT = 20;
     /** Nombre maximal de tournées terminées dont on lit l'historique pour mesurer la durée. */
     static final int MAX_DURATION_SAMPLES = 200;
-    private static final int TIMELINE_LIMIT = 200;
 
     private final TourAllRepository tourAllRepository;
     private final OrchardRepository orchardRepository;
-    private final BusinessEventStore eventStore;
+    private final TourDurations tourDurations;
 
     public CollectionSupervisionServiceImpl(TourAllRepository tourAllRepository, OrchardRepository orchardRepository,
-                                            BusinessEventStore eventStore) {
+                                            TourDurations tourDurations) {
         this.tourAllRepository = tourAllRepository;
         this.orchardRepository = orchardRepository;
-        this.eventStore = eventStore;
+        this.tourDurations = tourDurations;
     }
 
     @Override
@@ -86,9 +82,9 @@ public class CollectionSupervisionServiceImpl implements CollectionSupervisionSe
         double collectedKg = round(history.stream().mapToDouble(TourHarvest::kg).sum());
         long previousCompleted = count(previous, TourStatus.COMPLETED);
         double previousKg = round(previous.stream().mapToDouble(TourHarvest::kg).sum());
-        List<Long> durations = durations(history);
-        Double averageMinutes = durations.isEmpty() ? null
-                : round(durations.stream().mapToLong(Long::longValue).average().orElse(0) / 60.0);
+        List<Long> durations = tourDurations.completedDurationsSeconds(
+                history.stream().map(TourHarvest::tour).toList(), MAX_DURATION_SAMPLES);
+        Double averageMinutes = TourDurations.averageMinutes(durations);
 
         CollectionKpiDTO summary = new CollectionKpiDTO(
                 count(loaded, TourStatus.IN_PROGRESS),
@@ -117,36 +113,6 @@ public class CollectionSupervisionServiceImpl implements CollectionSupervisionSe
                 .filter(tour -> tour.getStatus() != null && tour.getStatus() != TourStatus.CANCELLED)
                 .map(HarvestMonitoringServiceImpl::harvestOf)
                 .toList();
-    }
-
-    /* ---------- Durée des collectes ---------- */
-
-    /**
-     * Durées (secondes) des tournées terminées : de l'événement TOUR_STARTED le plus récent à la clôture
-     * (TOUR_COMPLETED). Les tournées sans l'un des deux horodatages sont ignorées.
-     */
-    private List<Long> durations(List<TourHarvest> history) {
-        return history.stream()
-                .map(TourHarvest::tour)
-                .filter(tour -> tour.getStatus() == TourStatus.COMPLETED)
-                .sorted(Comparator.comparing(Tour::getScheduledDate, Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(MAX_DURATION_SAMPLES)
-                .map(this::durationSeconds)
-                .filter(Objects::nonNull)
-                .toList();
-    }
-
-    private Long durationSeconds(Tour tour) {
-        Instant started = null;
-        Instant completed = null;
-        for (BusinessEventByEntity event : eventStore.timeline(tour.getId(), TIMELINE_LIMIT)) {
-            if (!tour.getId().equals(event.getEntityId()) || event.getKey() == null) continue;
-            Instant at = event.getKey().getCreatedAt();
-            if ("TOUR_STARTED".equals(event.getEventType()) && (started == null || at.isAfter(started))) started = at;
-            if ("TOUR_COMPLETED".equals(event.getEventType()) && (completed == null || at.isAfter(completed))) completed = at;
-        }
-        if (started == null || completed == null || !completed.isAfter(started)) return null;
-        return Duration.between(started, completed).getSeconds();
     }
 
     /* ---------- Carte ---------- */

@@ -1,0 +1,83 @@
+@if (isEmpty()) {
+  <div class="chart-empty">
+    <strong>Aucune collecte sur la période</strong>
+    <span>Aucune collecte enregistrée pour les filtres sélectionnés.</span>
+  </div>
+} @else {
+  <div class="chart-toolbar">
+    <div class="legend-toggles" role="group" aria-label="Statuts affichés">
+      @for (s of statuses; track s.key) {
+        <button type="button" class="legend-toggle" [class.off]="hidden().has(s.key)" [attr.aria-pressed]="!hidden().has(s.key)" (click)="toggle(s.key)">
+          <i class="key-box" [style.background]="colors[s.key]"></i><span>{{ s.label }}</span>
+        </button>
+      }
+    </div>
+    <span class="hint">Cliquez sur une barre pour voir ses collectes</span>
+  </div>
+
+  <div class="xy-chart bars">
+    <div class="y-axis" aria-hidden="true">
+      @for (tick of chart().ticks; track $index) { <span [style.top.%]="tick.top">{{ tick.value }}</span> }
+    </div>
+    <div class="plot bar-plot">
+      @for (tick of chart().ticks; track $index) { <div class="grid-line" [style.top.%]="tick.top"></div> }
+      <div class="bar-row">
+        @for (bar of chart().bars; track bar.bucket.from) {
+          <button type="button" class="bar-col" [class.selected]="selected() === bar.index" [class.dim]="selected() !== null && selected() !== bar.index"
+                  [attr.aria-label]="label(bar.bucket, true) + ' : ' + bar.total + ' collecte(s)'" (click)="select(bar.index)">
+            @for (seg of bar.segments; track seg.key) {
+              <span class="seg" [style.bottom.%]="seg.bottom" [style.height.%]="seg.height" [style.background]="colors[seg.key]"
+                    (pointerenter)="hover.set({ index: bar.index, status: seg.key })" (pointerleave)="hover.set(null)"></span>
+            }
+            @if (hover()?.index === bar.index) {
+              <span class="tooltip bar-tip" role="status">
+                <span class="tt-title">{{ label(bar.bucket, true) }}</span>
+                @for (seg of bar.segments; track seg.key) {
+                  <span class="tt-row" [class.muted]="hover()?.status !== seg.key"><i [style.background]="colors[seg.key]"></i><strong>{{ seg.count }}</strong>{{ seg.label }}</span>
+                }
+                <span class="tt-sep">Total : {{ bar.total }}</span>
+              </span>
+            }
+          </button>
+        }
+      </div>
+      <div class="x-axis static" aria-hidden="true">
+        @for (bar of chart().bars; track bar.bucket.from) {
+          <span>{{ bar.index % chart().labelEvery === 0 ? label(bar.bucket) : '' }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (selectedBucket(); as bucket) {
+    <div class="drill">
+      <header>
+        <strong>Collectes · {{ label(bucket, true) }}</strong>
+        <a routerLink="/collection-supervision">Supervision des collectes →</a>
+        <button type="button" class="ghost-btn" (click)="selected.set(null)" aria-label="Fermer la liste">×</button>
+      </header>
+      @if (selectedItems().length) {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>Référence</th><th>Date</th><th>Statut</th><th>Vergers</th><th>Chef d’équipe</th><th>Pressoir</th><th class="num">Quantité collectée</th></tr></thead>
+            <tbody>
+              @for (item of selectedItems(); track item.tourId) {
+                <tr>
+                  <td class="mono">{{ reference(item.tourId) }}</td>
+                  <td>{{ day(item.day) }}</td>
+                  <td><span class="status-chip" [attr.data-status]="item.status">{{ statusLabel(item.status) }}</span>@if (item.overdue) { <span class="overdue-chip">En retard</span> }</td>
+                  <td class="wrap">{{ item.orchardNames.join(', ') || '—' }}</td>
+                  <td>{{ item.teamLeaderName ?? '—' }}</td>
+                  <td>{{ item.pressoirName ?? '—' }}</td>
+                  <td class="num">{{ tonnes(item.collectedTonnes) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="drill-empty">Aucune collecte pour les statuts affichés sur cette période.</p>
+      }
+    </div>
+  }
+}

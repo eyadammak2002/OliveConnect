@@ -1,0 +1,361 @@
+<main class="stats-page" [attr.aria-busy]="loading()">
+  <!-- ===== En-tête & filtres globaux ===== -->
+  <header class="stats-header">
+    <div class="stats-title">
+      <span class="title-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><path d="m4 8 6-4 6 6 5-4" class="accent"/></svg>
+      </span>
+      <div>
+        <h1>Statistiques &amp; Analyses</h1>
+        <p>Pilotez la performance de votre coopérative grâce aux données et aux analyses.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="action-btn" (click)="load()" [disabled]="loading()" title="Recharger les données">
+          <svg viewBox="0 0 24 24" aria-hidden="true" [class.spin]="loading()"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+          Actualiser
+        </button>
+        <button type="button" class="action-btn primary" (click)="exportReport()" [disabled]="!data() || loading()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+          Exporter le rapport
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="period-tabs" role="group" aria-label="Période analysée">
+        @for (option of periodOptions; track option.value) {
+          <button type="button" [class.on]="period() === option.value" [attr.aria-pressed]="period() === option.value"
+                  (click)="setPeriod(option.value)">{{ option.label }}</button>
+        }
+      </div>
+      @if (period() === 'custom') {
+        <div class="date-range">
+          <label>Du <input type="date" [value]="customFrom()" [max]="customTo()" (change)="setCustom('from', $any($event.target).value)"></label>
+          <label>au <input type="date" [value]="customTo()" [min]="customFrom()" (change)="setCustom('to', $any($event.target).value)"></label>
+        </div>
+      }
+      @if (data()?.filters?.mills?.length) {
+        <label class="mill-filter">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M4 21V10l5 3V10l5 3V5h3v16"/></svg>
+          <span class="sr-only">Pressoir</span>
+          <select [value]="millId() ?? ''" (change)="setMill($any($event.target).value)">
+            <option value="">Tous les pressoirs</option>
+            @for (m of data()!.filters.mills; track m.id) { <option [value]="m.id">{{ m.name }}{{ m.active ? '' : ' (inactif)' }}</option> }
+          </select>
+        </label>
+      }
+      @if (!isDefault()) {
+        <button type="button" class="link-btn" (click)="reset()">Revenir à la période par défaut</button>
+      }
+    </div>
+
+    @if (data(); as d) {
+      <p class="period-info">
+        <span><b>Période</b> {{ periodText() }}</span>
+        <span><b>Comparée à</b> {{ comparisonText() }}</span>
+        @if (selectedMillName(); as mill) { <span><b>Pressoir</b> {{ mill }}</span> }
+        <span><b>Données mises à jour</b> {{ d.period.dataUpdatedAt ? dateTime(d.period.dataUpdatedAt) : 'aucune donnée sur la période' }}</span>
+      </p>
+    }
+  </header>
+
+  @if (error() && !data()) {
+    <section class="state-panel error" role="alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg>
+      <div>
+        <strong>Impossible d’afficher les statistiques</strong>
+        <span>{{ error() }}</span>
+      </div>
+      @if (period() !== 'custom' || (customFrom() && customTo() && customTo() >= customFrom())) {
+        <button type="button" class="action-btn primary" (click)="load()">Réessayer</button>
+      }
+    </section>
+  } @else if (!data()) {
+    <!-- ===== Squelettes de chargement ===== -->
+    <section class="kpi-row" aria-hidden="true">
+      @for (i of [1, 2, 3, 4, 5]; track i) { <div class="kpi skeleton"><span class="sk sk-line short"></span><span class="sk sk-line big"></span><span class="sk sk-line"></span></div> }
+    </section>
+    <div class="analytics-grid" aria-hidden="true">
+      <div class="panel span-8 skeleton-panel"><span class="sk sk-head"></span><span class="sk sk-chart"></span></div>
+      <div class="panel span-4 skeleton-panel"><span class="sk sk-head"></span><span class="sk sk-donut"></span></div>
+      <div class="panel span-6 skeleton-panel"><span class="sk sk-head"></span><span class="sk sk-chart short"></span></div>
+      <div class="panel span-6 skeleton-panel"><span class="sk sk-head"></span><span class="sk sk-chart short"></span></div>
+    </div>
+  } @else {
+    @let d = data()!;
+    <div class="content" [class.refreshing]="loading()">
+      @if (loading()) { <div class="refresh-chip" role="status"><span class="mini-spinner"></span>Mise à jour des données…</div> }
+
+      <!-- ===== KPI ===== -->
+      <section class="kpi-row" aria-label="Indicateurs principaux">
+        @for (k of kpis(); track k.key) {
+          <article class="kpi" [title]="k.hint">
+            <header>
+              <span class="kpi-ico" [attr.data-kpi]="k.key" aria-hidden="true">
+                @switch (k.key) {
+                  @case ('harvested') { <svg viewBox="0 0 24 24"><path d="M12 21V9"/><path d="M12 13c-3 0-5-2-5-5 3 0 5 2 5 5Zm0 0c3 0 5-2 5-5-3 0-5 2-5 5Z"/></svg> }
+                  @case ('collected') { <svg viewBox="0 0 24 24"><path d="M5 8h14l-1.5 12h-11Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg> }
+                  @case ('collectes') { <svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg> }
+                  @case ('received') { <svg viewBox="0 0 24 24"><path d="M3 21h18M4 21V10l5 3V10l5 3V5h3v16"/></svg> }
+                  @default { <svg viewBox="0 0 24 24"><path d="M12 21v-6"/><path d="M7 15a4 4 0 0 1-1-7.9A5 5 0 0 1 15.6 6 4 4 0 0 1 17 15Z"/></svg> }
+                }
+              </span>
+              <h2>{{ k.label }}</h2>
+              <span class="info" aria-hidden="true">i</span>
+            </header>
+            <div class="kpi-value" [class.unknown]="k.value === 'Non renseignée'"><strong>{{ k.value }}</strong>@if (k.unit) { <small>{{ k.unit }}</small> }</div>
+            <div class="kpi-foot">
+              <span class="trend" [attr.data-dir]="k.trend.direction" [attr.data-good]="k.trend.good" [title]="k.trend.title">
+                @if (k.trend.direction === 'up') { ↑ } @else if (k.trend.direction === 'down') { ↓ }
+                {{ k.trend.text }}
+              </span>
+              @if (k.trend.direction !== 'na') { <span class="vs">vs période préc.</span> }
+            </div>
+            @if (k.coverage) { <span class="kpi-coverage" [title]="k.coverage">⚠ {{ k.coverage }}</span> }
+            @else if (k.sub) { <span class="kpi-sub">{{ k.sub }}</span> }
+            @if (k.spark; as s) {
+              <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+                <path class="spark-area" [attr.d]="s.area"/><path class="spark-line" [attr.d]="s.line"/>
+              </svg>
+            }
+          </article>
+        }
+      </section>
+
+      <div class="analytics-grid">
+        <!-- ===== Évolution globale ===== -->
+        <article class="panel span-8">
+          <header class="panel-band">
+            <div>
+              <h2>Évolution de l’activité</h2>
+              <p>Quantités récoltées, collectées et réceptionnées (t) · collectes terminées (nombre, axe distinct).</p>
+            </div>
+            <div class="band-chips" role="group" aria-label="Granularité">
+              @for (g of granularityOptions; track g.value) {
+                <button type="button" [class.on]="d.period.granularity === g.value" [attr.aria-pressed]="d.period.granularity === g.value"
+                        [disabled]="granularityDisabled(g.value) || loading()" (click)="setGranularity(g.value)"
+                        [title]="granularityDisabled(g.value) ? 'Disponible pour les périodes de 92 jours au plus' : 'Regrouper par ' + g.label.toLowerCase()">{{ g.label }}</button>
+              }
+            </div>
+          </header>
+          <div class="panel-body">
+            <app-stats-activity-chart [points]="d.activity" [granularity]="d.period.granularity"/>
+          </div>
+        </article>
+
+        <!-- ===== Production par verger ===== -->
+        <article class="panel span-4">
+          <header class="panel-band">
+            <div>
+              <h2>Production récoltée par verger</h2>
+              <p>{{ producingOrchards() }} verger{{ producingOrchards() > 1 ? 's' : '' }} avec saisie · cliquez pour le détail</p>
+            </div>
+          </header>
+          <div class="panel-body">
+            @if (orchardSlices().length) {
+              <app-stats-donut [slices]="orchardSlices()" [centerValue]="t(d.orchards.totalTonnes)" centerLabel="récoltées"
+                               [compact]="true" (sliceClick)="openOrchardSlice($event)"/>
+            } @else {
+              <div class="panel-empty"><strong>Aucune quantité récoltée saisie</strong><span>Les chefs d’équipe n’ont saisi aucune quantité par verger sur la période.</span></div>
+            }
+          </div>
+        </article>
+
+        <!-- ===== Collectes ===== -->
+        <article class="panel span-7">
+          <header class="panel-band">
+            <div>
+              <h2>Performance des collectes</h2>
+              <p>Collectes par {{ granularityLabel(d.period.granularity).toLowerCase() }} et par statut · cliquez sur une barre pour le détail.</p>
+            </div>
+            <a routerLink="/collection-supervision" class="band-link">Supervision des collectes →</a>
+          </header>
+          <div class="panel-body">
+            <dl class="mini-stats">
+              <div><dt>Total</dt><dd>{{ d.collectes.total }}</dd></div>
+              <div><dt>Terminées</dt><dd>{{ d.collectes.completed }}</dd></div>
+              <div [class.warn]="d.collectes.overdue > 0" title="Date prévue dépassée, ni terminée ni annulée"><dt>À surveiller</dt><dd>{{ d.collectes.overdue }}</dd></div>
+              <div [title]="d.collectes.previousCompletionRatePercent !== null ? 'Période précédente : ' + pct(d.collectes.previousCompletionRatePercent) : 'Aucune collecte sur la période précédente'">
+                <dt>Taux de réalisation</dt>
+                <dd>{{ pct(d.collectes.completionRatePercent) }}
+                  @if (rateDelta() !== null) { <em class="delta" [attr.data-dir]="direction(rateDelta())">{{ signed(rateDelta(), ' pt') }}</em> }
+                </dd>
+              </div>
+              <div [title]="d.collectes.measuredDurations ? 'Mesurée sur ' + d.collectes.measuredDurations + ' collecte(s) terminée(s)' : 'Aucune durée enregistrée'">
+                <dt>Durée moyenne</dt><dd>{{ duration(d.collectes.averageDurationMinutes) }}</dd>
+              </div>
+              <div [class.warn]="d.collectes.completedWithoutQuantity > 0"
+                   [title]="d.collectes.completedWithoutQuantity ? d.collectes.completedWithoutQuantity + ' collecte(s) terminée(s) sans quantité déclarée' : 'Quantités déclarées à la clôture'">
+                <dt>Quantité collectée</dt><dd>{{ d.collectes.collectedTonnes === null ? 'Non renseignée' : t(d.collectes.collectedTonnes) }}</dd>
+              </div>
+            </dl>
+            @if (d.collectes.cancelled > 0) {
+              <p class="panel-note">{{ d.collectes.cancelled }} collecte{{ d.collectes.cancelled > 1 ? 's' : '' }} annulée{{ d.collectes.cancelled > 1 ? 's' : '' }}, hors taux de réalisation.</p>
+            }
+            <app-stats-collectes-chart [buckets]="d.collectes.buckets" [items]="d.collectes.items" [granularity]="d.period.granularity"/>
+          </div>
+        </article>
+
+        <!-- ===== Qualité ===== -->
+        <article class="panel span-5">
+          <header class="panel-band">
+            <div>
+              <h2>Qualité des réceptions</h2>
+              <p>{{ d.quality.totalLots }} réception{{ d.quality.totalLots > 1 ? 's' : '' }} qualifiée{{ d.quality.totalLots > 1 ? 's' : '' }} au pressoir.</p>
+            </div>
+            <div class="band-chips" role="group" aria-label="Mesure de la répartition">
+              <button type="button" [class.on]="qualityMetric() === 'weight'" [attr.aria-pressed]="qualityMetric() === 'weight'" (click)="qualityMetric.set('weight')">Poids</button>
+              <button type="button" [class.on]="qualityMetric() === 'lots'" [attr.aria-pressed]="qualityMetric() === 'lots'" (click)="qualityMetric.set('lots')">Réceptions</button>
+            </div>
+          </header>
+          <div class="panel-body">
+            @if (qualitySlices().length) {
+              <app-stats-donut [slices]="qualitySlices()" [unit]="qualityMetric() === 'lots' ? 'réc.' : 't'"
+                               [centerValue]="qualityMetric() === 'lots' ? '' + d.quality.totalLots : pct(d.quality.goodSharePercent)"
+                               [centerLabel]="qualityMetric() === 'lots' ? 'réceptions' : 'excellente ou bonne'" [compact]="true"/>
+              @if (qualityAnalysis(); as qa) {
+                <ul class="analysis">
+                  @if (qa.dominant) {
+                    <li><span class="a-label">Catégorie dominante (poids)</span><strong>{{ qa.dominant.label }} · {{ pct(qa.dominant.percent) }}</strong></li>
+                  }
+                  <li>
+                    <span class="a-label">Excellente + bonne vs préc.</span>
+                    <strong class="delta" [attr.data-dir]="direction(qa.goodDelta)">{{ qa.goodDelta === null ? 'Non comparable' : signed(qa.goodDelta, ' pt') }}</strong>
+                  </li>
+                  <li>
+                    <span class="a-label">Acidité moyenne</span>
+                    <strong>{{ acid(d.quality.averageAcidity) }}
+                      @if (qa.acidityDelta !== null) { <em class="delta" [attr.data-dir]="direction(-qa.acidityDelta)">({{ signed(qa.acidityDelta, ' pt') }})</em> }
+                    </strong>
+                  </li>
+                  @if (qa.attention.length) {
+                    <li class="attention"><span class="a-label">À surveiller</span><strong>{{ attentionText(qa.attention) }}</strong></li>
+                  }
+                </ul>
+              }
+              <h3 class="sub-title">Comparaison avec la période précédente</h3>
+              @if (hasPreviousQuality()) {
+                <app-stats-quality-compare [items]="d.quality.items" [metric]="qualityMetric()"/>
+              } @else {
+                <p class="panel-note">Aucune réception qualifiée sur la période précédente : comparaison impossible.</p>
+              }
+            } @else {
+              <div class="panel-empty"><strong>Aucune réception qualifiée</strong><span>La qualité est saisie à la réception au pressoir.</span></div>
+            }
+          </div>
+        </article>
+
+        <!-- ===== Pressoirs ===== -->
+        <article class="panel span-7">
+          <header class="panel-band">
+            <div>
+              <h2>Activité des pressoirs</h2>
+              <p>Réceptions et capacités enregistrées · capacité de la période = capacité journalière × {{ periodDays() }} jour{{ periodDays() > 1 ? 's' : '' }}.</p>
+            </div>
+            <a routerLink="/pressoirs" class="band-link">Pressoirs →</a>
+          </header>
+          <div class="panel-body">
+            <app-stats-pressoirs [data]="d.pressoirs"/>
+          </div>
+        </article>
+
+        <!-- ===== Qualité dans le temps ===== -->
+        <article class="panel span-5">
+          <header class="panel-band">
+            <div>
+              <h2>Qualité dans le temps</h2>
+              <p>Poids réceptionné et part de qualité excellente ou bonne par {{ granularityLabel(d.period.granularity).toLowerCase() }}.</p>
+            </div>
+          </header>
+          <div class="panel-body">
+            <app-stats-quality-trend [points]="d.quality.trend" [granularity]="d.period.granularity"/>
+          </div>
+        </article>
+
+        <!-- ===== Insights ===== -->
+        <section class="panel span-12" aria-labelledby="insights-title">
+          <header class="panel-band">
+            <div>
+              <h2 id="insights-title">Insights &amp; recommandations</h2>
+              <p>Calculés à partir des données de la période et de la période de comparaison.</p>
+            </div>
+          </header>
+          <div class="panel-body">
+            @if (insights().length) {
+              <ul class="insights">
+                @for (insight of insights(); track insightTrack(insight)) {
+                  <li class="insight" [attr.data-severity]="insight.severity">
+                    <span class="insight-ico" aria-hidden="true">
+                      @switch (insight.severity) {
+                        @case ('SUCCESS') { <svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg> }
+                        @case ('WARNING') { <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4m0 3h.01"/></svg> }
+                        @case ('CRITICAL') { <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg> }
+                        @default { <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg> }
+                      }
+                    </span>
+                    <div class="insight-body">
+                      <span class="insight-type">{{ severityLabels[insight.severity] }}</span>
+                      <strong>{{ insight.title }}</strong>
+                      <p>{{ insight.message }}</p>
+                    </div>
+                    <div class="insight-side">
+                      @if (insight.value) { <span class="insight-value">{{ insight.value }}</span> }
+                      @if (insight.link) { <a [routerLink]="insight.link">Voir →</a> }
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div class="panel-empty"><strong>Aucun signal particulier</strong><span>Les données de la période ne font ressortir ni tendance marquée ni point d’attention.</span></div>
+            }
+          </div>
+        </section>
+
+        <!-- ===== Classement des vergers ===== -->
+        <article class="panel span-12">
+          <header class="panel-band">
+            <div>
+              <h2>Classement des vergers</h2>
+              <p>Production récoltée sur la période · {{ d.orchards.activeOrchards }} actif{{ d.orchards.activeOrchards > 1 ? 's' : '' }} sur {{ d.orchards.totalOrchards }} vergers enregistrés.</p>
+            </div>
+          </header>
+          <div class="panel-body">
+            <app-stats-orchard-ranking [ranking]="d.orchards.ranking" [exportName]="exportName()" (orchardSelect)="openOrchard($event)"/>
+          </div>
+        </article>
+      </div>
+    </div>
+  }
+</main>
+
+<!-- ===== Détail d'un verger ===== -->
+@if (selectedOrchard(); as o) {
+  <div class="drawer-backdrop" (click)="closeOrchard()"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="orchard-drawer-title">
+    <header class="panel-band">
+      <div>
+        <h2 id="orchard-drawer-title">{{ o.name ?? 'Verger sans nom' }}</h2>
+        <p>{{ o.farmerName ?? 'Agriculteur non renseigné' }}{{ o.region ? ' · ' + o.region : '' }}</p>
+      </div>
+      <button type="button" class="drawer-close" (click)="closeOrchard()" aria-label="Fermer">×</button>
+    </header>
+    <div class="drawer-body">
+      <span class="activity-pill" [attr.data-status]="o.status">{{ o.status === 'ACTIVE' ? 'Actif sur la période' : 'Sans activité sur la période' }}</span>
+      <dl class="drawer-stats">
+        <div><dt>Production récoltée</dt><dd>{{ t(o.harvestedTonnes) }}</dd></div>
+        <div><dt>Contribution</dt><dd>{{ pct(o.contributionPercent) }}</dd></div>
+        <div><dt>Quantité estimée</dt><dd>{{ t(o.estimatedTonnes) }}</dd></div>
+        <div><dt>Collectes</dt><dd>{{ o.completedCollectes }} terminée{{ o.completedCollectes > 1 ? 's' : '' }} / {{ o.collectes }}</dd></div>
+        <div><dt>Dernière collecte</dt><dd>{{ day(o.lastCollecteDay) }}</dd></div>
+        <div><dt>Période précédente</dt><dd>{{ t(o.previousHarvestedTonnes) }}</dd></div>
+        <div><dt>Évolution</dt><dd class="delta" [attr.data-dir]="direction(o.variationPercent)">{{ o.variationPercent === null ? 'Non comparable' : signed(o.variationPercent) }}</dd></div>
+      </dl>
+      <p class="drawer-note">Production récoltée : quantités saisies par verger. Les quantités collectées et réceptionnées ne sont pas attribuables à un verger (une collecte peut regrouper plusieurs vergers).</p>
+      <div class="drawer-links">
+        <a routerLink="/orchard-map" class="action-btn">Supervision des vergers</a>
+        <a routerLink="/harvest-monitoring" class="action-btn">Suivi des récoltes</a>
+        <a routerLink="/collection-supervision" class="action-btn">Supervision des collectes</a>
+      </div>
+    </div>
+  </aside>
+}

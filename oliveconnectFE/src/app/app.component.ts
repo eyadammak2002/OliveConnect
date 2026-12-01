@@ -112,7 +112,7 @@ export class AppComponent {
 
   private isProfileHeaderRoute(url: string): boolean {
     const path = url.split(/[?#]/, 1)[0];
-    if (['/dashboard/admin', '/users', '/orchard-map', '/mill', '/pressoirs', '/olive-varieties', '/notifications', '/harvest-monitoring', '/collection-supervision'].includes(path)) return true;
+    if (['/dashboard/admin', '/users', '/orchard-map', '/mill', '/pressoirs', '/olive-varieties', '/notifications', '/harvest-monitoring', '/collection-supervision', '/statistics'].includes(path)) return true;
     // Ressources (admin et responsable logistique) et profils agriculteurs : même coque claire.
     if (path.startsWith('/resources') || path === '/farmers') return true;
     // Responsable de collecte et responsable logistique : même coque claire sur leurs pages de travail.
