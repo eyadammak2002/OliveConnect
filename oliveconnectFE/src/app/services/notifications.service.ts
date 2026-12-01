@@ -19,6 +19,8 @@ export class NotificationsService {
   readonly items = signal<NotificationItem[]>([]);
   readonly unreadCount = signal(0);
   readonly connected = signal(false);
+  /** Dernière notification reçue en temps réel : les pages s'y abonnent pour se rafraîchir sans F5. */
+  readonly lastReceived = signal<NotificationItem | null>(null);
 
   connect(): void {
     const token = this.authService.token;
@@ -126,5 +128,6 @@ export class NotificationsService {
   private receive(notification: NotificationItem): void {
     this.items.update((items) => [notification, ...items.filter((item) => item.id !== notification.id)]);
     if (!notification.isRead) this.unreadCount.update((count) => count + 1);
+    this.lastReceived.set(notification);
   }
 }

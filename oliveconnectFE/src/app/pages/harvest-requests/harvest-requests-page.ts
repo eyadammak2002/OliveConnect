@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,6 +17,10 @@ const isoDay = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}
 const PIPELINE_LABELS = ['Demande envoyée', 'Validée', 'Tournée planifiée', 'Récolte en cours', 'Livrée au pressoir'];
 import { Orchard } from '../../models/orchard.model';
 import { AuthService } from '../../services/auth.service';
+import { NotificationsService } from '../../services/notifications.service';
+
+/** Types de notification qui modifient l'état d'une demande ou de sa frise d'avancement. */
+const LIVE_TYPES = /^(HARVEST_REQUEST_|TOUR_|RECEIPT_|ORCHARD_HARVEST_|FIELD_INCIDENT_FARMER)/;
 
 @Component({
   selector: 'app-harvest-requests-page',
@@ -29,6 +33,7 @@ export class HarvestRequestsPage implements OnInit {
   private readonly service = inject(HarvestRequestService);
   private readonly orchardService = inject(OrchardService);
   private readonly authService = inject(AuthService);
+  private readonly notifications = inject(NotificationsService);
 
   readonly requests = signal<HarvestRequest[]>([]);
   readonly orchards = signal<Orchard[]>([]);
@@ -162,6 +167,24 @@ export class HarvestRequestsPage implements OnInit {
     if (current === 4 && request.receiptValidated) current = PIPELINE_LABELS.length;
     // Étapes franchies en vert, étape courante lumineuse (« Livrée » reste en cours tant que le pressoir n'a pas validé).
     return PIPELINE_LABELS.map((label, i) => ({ label, state: i < current ? 'done' : i === current ? 'active' : 'todo' }));
+  }
+
+  /**
+   * Temps réel : une notification qui touche une demande (validation, planification, récolte, réception au
+   * pressoir…) recharge la liste sans F5, pour que la frise d'avancement suive l'état réel.
+   */
+  private readonly liveRefresh = effect(() => {
+    const notification = this.notifications.lastReceived();
+    if (!notification || !LIVE_TYPES.test(notification.type)) return;
+    untracked(() => this.reloadRequests());
+  });
+
+  /** Recharge les demandes sans indicateur de chargement (mise à jour silencieuse). */
+  private reloadRequests(): void {
+    const requests$ = this.isManager()
+      ? this.service.findQueue(this.statusFilter() || undefined, this.urgentOnly() ? 'URGENT' : undefined)
+      : this.service.findMine();
+    requests$.subscribe({ next: (requests) => this.requests.set(requests) });
   }
 
   load(): void {
