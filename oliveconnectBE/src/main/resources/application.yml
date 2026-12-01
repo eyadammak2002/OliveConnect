@@ -1,0 +1,11 @@
+spring:
+  cassandra:
+    keyspace-name: oliveconnect
+    username: token
+    password: ${ASTRA_DB_TOKEN}
+    schema-action: none
+    request:
+      timeout: 10s
+    connection:
+      connect-timeout: 10s
+      init-query-timeout: 10s
