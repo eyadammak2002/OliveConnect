@@ -2,4 +2,4 @@ fastapi==0.141.1
 uvicorn==0.34.0
 python-multipart==0.0.20
 Pillow>=13.0,<14
-inference==1.8.6
+inference-sdk==1.8.6
