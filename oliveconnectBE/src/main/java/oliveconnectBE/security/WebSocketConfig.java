@@ -3,6 +3,7 @@ package oliveconnectBE.security;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import oliveconnectBE.entities.enums.Role;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -29,8 +30,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final JwtStompChannelInterceptor jwtStompChannelInterceptor;
 
-    public WebSocketConfig(JwtStompChannelInterceptor jwtStompChannelInterceptor) {
+    private final List<String> allowedOrigins;
+
+    public WebSocketConfig(JwtStompChannelInterceptor jwtStompChannelInterceptor,
+                           @Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
         this.jwtStompChannelInterceptor = jwtStompChannelInterceptor;
+        this.allowedOrigins = allowedOrigins;
     }
 
     @Override
@@ -43,7 +48,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-                .setAllowedOrigins("http://localhost:4200")
+                .setAllowedOriginPatterns(allowedOrigins.toArray(String[]::new))
                 .withSockJS();
     }
 

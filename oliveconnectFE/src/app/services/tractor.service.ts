@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api.config';
 
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -7,7 +8,7 @@ import { Tractor, TractorRequest } from '../models/tractor.model';
 @Injectable({ providedIn: 'root' })
 export class TractorService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/tractors';
+  private apiUrl = `${API_BASE_URL}/api/tractors`;
 
   findAll(): Observable<Tractor[]> {
     return this.http.get<Tractor[]>(this.apiUrl);

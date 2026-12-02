@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api.config';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -6,7 +7,7 @@ import { OliveVarietyOption, Orchard, OrchardRequest } from '../models/orchard.m
 @Injectable({ providedIn: 'root' })
 export class OrchardService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/orchards';
+  private readonly apiUrl = `${API_BASE_URL}/api/orchards`;
 
   findMine(): Observable<Orchard[]> {
     return this.http.get<Orchard[]>(this.apiUrl);
@@ -17,7 +18,7 @@ export class OrchardService {
   }
 
   findOliveVarieties(): Observable<OliveVarietyOption[]> {
-    return this.http.get<OliveVarietyOption[]>('http://localhost:8080/api/olive-varieties/active');
+    return this.http.get<OliveVarietyOption[]>(`${API_BASE_URL}/api/olive-varieties/active`);
   }
 
   create(request: OrchardRequest): Observable<Orchard> {
