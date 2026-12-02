@@ -2,10 +2,10 @@ package oliveconnectBE.controller;
 
 import oliveconnectBE.dto.UserStatsDtos.UserStatsResponse;
 import oliveconnectBE.entities.enums.Role;
+import oliveconnectBE.service.interfaces.AuthService;
 import oliveconnectBE.service.interfaces.UserStatsService;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 /**
- * Statistiques du compte connecté, limitées au périmètre de son rôle. L'identité et le rôle sont lus dans le jeton
- * (aucun identifiant de compte n'est accepté en paramètre). Accès : tout rôle authentifié (SecurityConfig) ;
+ * Statistiques du compte connecté, limitées au périmètre du rôle courant. L'identité vient du jeton et le rôle
+ * du profil actuel (aucun identifiant de compte n'est accepté en paramètre). Accès : tout rôle authentifié ;
  * 401 sans authentification, 422 pour des paramètres invalides.
  */
 @RestController
@@ -23,9 +23,11 @@ import java.util.UUID;
 public class UserStatsController {
 
     private final UserStatsService service;
+    private final AuthService authService;
 
-    public UserStatsController(UserStatsService service) {
+    public UserStatsController(UserStatsService service, AuthService authService) {
         this.service = service;
+        this.authService = authService;
     }
 
     /**
@@ -39,7 +41,9 @@ public class UserStatsController {
                                      @RequestParam(required = false) String to,
                                      @RequestParam(required = false) String granularity,
                                      @RequestParam(required = false) UUID millId) {
-        return service.stats(userId(authentication), role(authentication), period, from, to, granularity, millId);
+        UUID userId = userId(authentication);
+        Role role = Role.valueOf(authService.currentUser(userId).role());
+        return service.stats(userId, role, period, from, to, granularity, millId);
     }
 
     private static UUID userId(Authentication authentication) {
@@ -48,21 +52,5 @@ public class UserStatsController {
         } catch (RuntimeException ex) {
             throw new AccessDeniedException("Identité du compte invalide.");
         }
-    }
-
-    private static Role role(Authentication authentication) {
-        return authentication.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .filter(a -> a.startsWith("ROLE_"))
-                .map(a -> {
-                    try {
-                        return Role.valueOf(a.substring(5));
-                    } catch (IllegalArgumentException ex) {
-                        return null;
-                    }
-                })
-                .filter(r -> r != null)
-                .findFirst()
-                .orElseThrow(() -> new AccessDeniedException("Rôle du compte inconnu."));
     }
 }

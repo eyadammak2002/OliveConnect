@@ -368,6 +368,13 @@ describe('StatisticsPage', () => {
     expect(all('.kpi-row .kpi').length).toBe(5);
   });
 
+  it('n’affiche plus le périmètre comme en cours de chargement après un refus', () => {
+    expectRequest({ period: 'season' }).flush(null, { status: 403, statusText: 'Forbidden' });
+    fixture.detectChanges();
+    expect(text('.state-panel')).toContain('Votre profil ne permet pas d’accéder à cette fonctionnalité.');
+    expect(text('.stats-title p')).toBe('');
+  });
+
   it('affiche des états vides sans graphique inventé', () => {
     const empty = stats();
     empty.activity = empty.activity.map((p) => ({ ...p, harvestedTonnes: null, receivedTonnes: 0, completedCollectes: 0 }));

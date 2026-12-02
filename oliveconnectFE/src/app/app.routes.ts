@@ -79,7 +79,7 @@ export const routes: Routes = [
       .then((module) => module.StatisticsPage),
     canActivate: [authGuard],
     // Périmètre des données calculé côté serveur selon le rôle (le chef d'équipe y accède depuis son espace).
-    data: { roles: ['ADMIN', 'FARMER', 'COLLECTION_MANAGER', 'LOGISTICS_MANAGER', 'MILL_MANAGER'] },
+    data: { roles: ['ADMIN', 'FARMER', 'COLLECTION_MANAGER', 'TEAM_LEADER', 'LOGISTICS_MANAGER', 'MILL_MANAGER'] },
   },
   {
     path: 'activity-log',

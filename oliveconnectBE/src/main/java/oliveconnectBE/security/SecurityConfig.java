@@ -97,9 +97,8 @@ public class SecurityConfig {
                         // Journal d'activité : lecture seule, administrateur uniquement (toute autre méthode refusée).
                         .requestMatchers(HttpMethod.GET, "/api/admin/activity-log").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").denyAll()
-                        // Statistiques du compte connecté : périmètre calculé côté serveur selon le rôle du jeton.
-                        .requestMatchers(HttpMethod.GET, "/api/stats/me").hasAnyRole("ADMIN", "FARMER",
-                            "COLLECTION_MANAGER", "TEAM_LEADER", "LOGISTICS_MANAGER", "MILL_MANAGER")
+                        // Le contrôleur utilise le rôle actuel du profil pour calculer le périmètre.
+                        .requestMatchers(HttpMethod.GET, "/api/stats/me").authenticated()
                         .requestMatchers("/api/stats/**").denyAll()
                     .requestMatchers(HttpMethod.GET, "/api/olive-varieties/active").hasRole("FARMER")
                     .requestMatchers("/api/olive-varieties/**").hasRole("ADMIN")

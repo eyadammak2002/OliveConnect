@@ -7,7 +7,7 @@
       </span>
       <div>
         <h1>{{ 'stats.title' | t }}</h1>
-        <p>{{ scope()?.subtitle ?? ('stats.loadingScope' | t) }}</p>
+        <p>{{ scope()?.subtitle ?? (loading() ? ('stats.loadingScope' | t) : '') }}</p>
       </div>
       <div class="header-actions">
         <button type="button" class="action-btn" (click)="load()" [disabled]="loading()" [title]="'stats.reloadData' | t">
