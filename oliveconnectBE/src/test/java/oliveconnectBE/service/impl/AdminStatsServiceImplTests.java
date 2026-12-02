@@ -342,7 +342,7 @@ class AdminStatsServiceImplTests {
 
     @Test
     void receiptQueriesStayWithinCassandraInLimitAndCoverEveryPartition() {
-        // Astra refuse une requête dont pressoirs × jours (IN) dépasse 25 : 30 pressoirs sur 40 jours.
+        // Astra refuse une requête dont pressoirs × jours (IN) dépasse 20 : 30 pressoirs sur 40 jours.
         List<Mill> mills = new ArrayList<>();
         for (int i = 0; i < 30; i++) mills.add(mill("P" + i, 1000));
         LocalDate first = LocalDate.of(2026, 10, 1);
@@ -359,10 +359,36 @@ class AdminStatsServiceImplTests {
         for (int call = 0; call < millIds.getAllValues().size(); call++) {
             List<UUID> ids = millIds.getAllValues().get(call);
             List<LocalDate> dayChunk = days.getAllValues().get(call);
-            assertTrue(ids.size() * dayChunk.size() <= AdminStatsServiceImpl.MAX_PARTITIONS_PER_QUERY);
+            assertTrue(ids.size() * dayChunk.size() <= ASTRA_MAX_PARTITION_KEYS);
             ids.forEach(id -> dayChunk.forEach(d -> assertTrue(partitions.add(id + "/" + d), "partition lue deux fois")));
         }
         assertEquals(30 * 40, partitions.size());
+    }
+
+    /** Garde-fou Astra DB partition_keys_in_select_failure_threshold (valeur fixe, indépendante du code testé). */
+    private static final int ASTRA_MAX_PARTITION_KEYS = 20;
+
+    @Test
+    void seasonWithThreeMillsNeverExceedsAstraPartitionLimit() {
+        // Cas réel : 3 pressoirs, saison du 1er septembre au 2 décembre (93 jours) — auparavant 3 × 8 = 24 partitions.
+        List<Mill> mills = List.of(mill("A", 1000), mill("B", 1000), mill("C", 1000));
+        LocalDate first = LocalDate.of(2026, 9, 1);
+        LocalDate last = LocalDate.of(2026, 12, 2);
+
+        service.loadReceipts(mills, first, last);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<UUID>> millIds = ArgumentCaptor.forClass(List.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<LocalDate>> days = ArgumentCaptor.forClass(List.class);
+        verify(receiptRepository, atLeastOnce()).findByMillsAndDays(millIds.capture(), days.capture());
+        int covered = 0;
+        for (int call = 0; call < millIds.getAllValues().size(); call++) {
+            int partitions = millIds.getAllValues().get(call).size() * days.getAllValues().get(call).size();
+            assertTrue(partitions <= ASTRA_MAX_PARTITION_KEYS, "requête de " + partitions + " partitions");
+            covered += partitions;
+        }
+        assertEquals(3 * 93, covered);
     }
 
     @Test

@@ -60,6 +60,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Predicate;
 
 /**
@@ -75,10 +79,19 @@ public class AdminStatsServiceImpl implements AdminStatsService {
     static final int MAX_CUSTOM_DAYS = 731;
     static final int MAX_DAY_BUCKETS = 92;
     /**
-     * Nombre maximal de partitions (pressoir × jour) par requête IN : Cassandra/Astra refuse une requête dont le
-     * produit cartésien des valeurs IN dépasse 25.
+     * Nombre maximal de partitions (pressoir × jour) par requête IN. Astra DB applique le garde-fou
+     * {@code partition_keys_in_select_failure_threshold = 20} : au-delà, la requête est rejetée
+     * (« selects N partitions keys - more than the maximum allowed 20 »). Avec 3 pressoirs, un lot de 25 donnait
+     * 3 × 8 = 24 partitions : toute période de plus de 7 jours (saison, année, personnalisée) échouait.
      */
-    static final int MAX_PARTITIONS_PER_QUERY = 25;
+    static final int MAX_PARTITIONS_PER_QUERY = 20;
+    /** Lectures simultanées de lots de réceptions (pool partagé, threads démons). */
+    static final int RECEIPT_READ_PARALLELISM = 8;
+    private static final ExecutorService RECEIPT_READERS = Executors.newFixedThreadPool(RECEIPT_READ_PARALLELISM, runnable -> {
+        Thread thread = new Thread(runnable, "stats-receipts");
+        thread.setDaemon(true);
+        return thread;
+    });
     static final int MAX_DURATION_SAMPLES = 200;
     static final int MAX_COLLECTE_ITEMS = 1000;
     /** Écart (en points) de la part de bonne qualité au-delà duquel un insight est produit. */
@@ -290,12 +303,16 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         return tours.stream().filter(t -> t.getStatus() != TourStatus.CANCELLED).toList();
     }
 
-    /** Réceptions des partitions (pressoir × jour) de la période, par lots de {@value #MAX_PARTITIONS_PER_QUERY}. */
+    /**
+     * Réceptions des partitions (pressoir × jour) de la période, par lots de {@value #MAX_PARTITIONS_PER_QUERY}.
+     * Les lots sont lus en parallèle (au plus {@value #RECEIPT_READ_PARALLELISM} à la fois) : sur une année, une lecture
+     * séquentielle enchaînait une centaine d'allers-retours vers Astra. L'ordre des lots est conservé.
+     */
     List<ReceiptByMillDay> loadReceipts(List<Mill> mills, LocalDate first, LocalDate last) {
         if (mills.isEmpty()) return List.of();
         List<UUID> allIds = mills.stream().map(Mill::getId).toList();
-        List<ReceiptByMillDay> receipts = new ArrayList<>();
         // Lots de pressoirs puis de jours : pressoirs × jours ne dépasse jamais MAX_PARTITIONS_PER_QUERY.
+        List<Map.Entry<List<UUID>, List<LocalDate>>> batches = new ArrayList<>();
         for (int i = 0; i < allIds.size(); i += MAX_PARTITIONS_PER_QUERY) {
             List<UUID> millIds = allIds.subList(i, Math.min(i + MAX_PARTITIONS_PER_QUERY, allIds.size()));
             int daysPerQuery = Math.max(1, MAX_PARTITIONS_PER_QUERY / millIds.size());
@@ -303,11 +320,27 @@ public class AdminStatsServiceImpl implements AdminStatsService {
             for (LocalDate day = first; !day.isAfter(last); day = day.plusDays(1)) {
                 chunk.add(day);
                 if (chunk.size() == daysPerQuery) {
-                    receipts.addAll(receiptRepository.findByMillsAndDays(millIds, chunk));
+                    batches.add(Map.entry(millIds, chunk));
                     chunk = new ArrayList<>();
                 }
             }
-            if (!chunk.isEmpty()) receipts.addAll(receiptRepository.findByMillsAndDays(millIds, chunk));
+            if (!chunk.isEmpty()) batches.add(Map.entry(millIds, chunk));
+        }
+        List<ReceiptByMillDay> receipts = new ArrayList<>();
+        if (batches.size() == 1) {
+            receipts.addAll(receiptRepository.findByMillsAndDays(batches.get(0).getKey(), batches.get(0).getValue()));
+            return receipts;
+        }
+        List<CompletableFuture<List<ReceiptByMillDay>>> reads = batches.stream()
+                .map(b -> CompletableFuture.supplyAsync(() -> receiptRepository.findByMillsAndDays(b.getKey(), b.getValue()),
+                        RECEIPT_READERS))
+                .toList();
+        try {
+            for (CompletableFuture<List<ReceiptByMillDay>> read : reads) receipts.addAll(read.join());
+        } catch (CompletionException ex) {
+            reads.forEach(read -> read.cancel(false));
+            if (ex.getCause() instanceof RuntimeException cause) throw cause;
+            throw ex;
         }
         return receipts;
     }
