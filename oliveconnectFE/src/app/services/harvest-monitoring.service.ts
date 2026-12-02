@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api.config';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -6,7 +7,7 @@ import { HarvestGranularity, HarvestMonitoring } from '../models/harvest-monitor
 @Injectable({ providedIn: 'root' })
 export class HarvestMonitoringService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/harvest-monitoring';
+  private readonly apiUrl = `${API_BASE_URL}/api/harvest-monitoring`;
 
   /** Dates incluses au format YYYY-MM-DD ; granularité choisie par le serveur si absente. */
   load(from: string, to: string, granularity: HarvestGranularity | null = null): Observable<HarvestMonitoring> {

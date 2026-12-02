@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api.config';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -9,8 +10,8 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ActivityService {
   private readonly http = inject(HttpClient);
-  private readonly eventsUrl = 'http://localhost:8080/api/business-events';
-  private readonly incidentsUrl = 'http://localhost:8080/api/incidents';
+  private readonly eventsUrl = `${API_BASE_URL}/api/business-events`;
+  private readonly incidentsUrl = `${API_BASE_URL}/api/incidents`;
 
   recent(limit = 30): Observable<BusinessEvent[]> {
     return this.http.get<BusinessEvent[]>(`${this.eventsUrl}/recent`, { params: new HttpParams().set('limit', limit) });

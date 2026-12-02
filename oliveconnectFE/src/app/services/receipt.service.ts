@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api.config';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -6,7 +7,7 @@ import { ReceivableTour, Receipt, ReceiptRequest } from '../models/mill.model';
 @Injectable({ providedIn: 'root' })
 export class ReceiptService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/receipts';
+  private apiUrl = `${API_BASE_URL}/api/receipts`;
 
   register(req: ReceiptRequest): Observable<Receipt> {
     return this.http.post<Receipt>(this.apiUrl, req);

@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api.config';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -8,7 +9,7 @@ import { Benne, BenneRequest } from '../models/benne.model';
   providedIn: 'root',
 })
 export class BenneService {
-  private readonly apiUrl = 'http://localhost:8080/api/bennes';
+  private readonly apiUrl = `${API_BASE_URL}/api/bennes`;
 
   constructor(private http: HttpClient) {}
 

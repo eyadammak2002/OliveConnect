@@ -1,5 +1,6 @@
 package oliveconnectBE.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -25,6 +26,10 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    /** Origines autorisées (motifs séparés par des virgules), ex. http://localhost:4200,https://*.vercel.app */
+    @Value("${app.cors.allowed-origins}")
+    private List<String> allowedOrigins;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
@@ -105,13 +110,13 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration websocketConfig = new CorsConfiguration();
-        websocketConfig.setAllowedOrigins(List.of("http://localhost:4200"));
+        websocketConfig.setAllowedOriginPatterns(allowedOrigins);
         websocketConfig.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
         websocketConfig.setAllowedHeaders(List.of("*"));
         websocketConfig.setAllowCredentials(true);
 
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:4200"));
+        config.setAllowedOriginPatterns(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setExposedHeaders(List.of("Content-Disposition"));
