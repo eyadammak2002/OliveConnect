@@ -1,0 +1,33 @@
+{
+  "varieties": {
+    "updated": "The variety has been updated.",
+    "added": "The variety has been added.",
+    "disabled": "The variety has been deactivated. It is kept in existing orchards.",
+    "enabled": "The variety is available again.",
+    "error": "Unable to process the variety catalogue.",
+    "editKicker": "Edit catalogue",
+    "newKicker": "New entry",
+    "editTitle": "Edit a variety",
+    "addTitle": "Add a variety",
+    "addBtn": "Add to catalogue",
+    "count": "variety|varieties",
+    "available": "Available",
+    "inactive": "Deactivated",
+    "deactivate": "Deactivate",
+    "reactivate": "Reactivate",
+    "kicker": "Administration",
+    "title": "Olive tree varieties",
+    "subtitle": "Manage the catalogue farmers use when declaring their orchards.",
+    "note": "Deactivating hides the variety from new forms without removing it from existing orchards.",
+    "name": "Variety name",
+    "nameErr": "Enter a name (100 characters max).",
+    "availableLabel": "Variety available",
+    "availableHint": "Farmers can select it.",
+    "persistent": "Persistent catalogue",
+    "managed": "Managed varieties",
+    "loading": "Loading the catalogue…",
+    "availability": "Availability",
+    "empty": "No variety in the catalogue. Add one to get started.",
+    "ph": "E.g. Chemlali"
+  }
+}

@@ -1,3 +1,5 @@
+import { fmtPercent } from '../stats-format';
+import { locale } from '../../../i18n/i18n.service';
 import { Component, computed, input, output, signal } from '@angular/core';
 
 export interface DonutSlice {
@@ -36,7 +38,7 @@ const GAP = 2.2;
         </svg>
         <div class="donut-center" aria-hidden="true">
           @if (activeSlice(); as s) {
-            <strong>{{ s.percent.toLocaleString('fr-FR') }} %</strong>
+            <strong>{{ pct(s.percent) }}</strong>
             <span class="clamp">{{ s.label }}</span>
             <span class="center-value">{{ valueText(s) }}</span>
           } @else {
@@ -51,11 +53,11 @@ const GAP = 2.2;
             <button type="button" [class.on]="active() === s.key" [class.static]="!s.clickable"
                     (pointerenter)="active.set(s.key)" (pointerleave)="active.set(null)" (focus)="active.set(s.key)" (blur)="active.set(null)"
                     (click)="select(s)" [title]="(s.details ?? []).join(' · ')"
-                    [attr.aria-label]="s.label + ' : ' + valueText(s) + ', ' + s.percent + ' %' + ((s.details ?? []).length ? ', ' + (s.details ?? []).join(', ') : '')">
+                    [attr.aria-label]="s.label + ' : ' + valueText(s) + ', ' + pct(s.percent) + ((s.details ?? []).length ? ', ' + (s.details ?? []).join(', ') : '')">
               <i [style.background]="s.color"></i>
               <span class="lg-name">{{ s.label }}@for (d of s.details ?? []; track $index) {<small>{{ d }}</small>}</span>
               <span class="lg-value">{{ valueText(s) }}</span>
-              <strong class="lg-pct">{{ s.percent.toLocaleString('fr-FR') }} %</strong>
+              <strong class="lg-pct">{{ pct(s.percent) }}</strong>
             </button>
           </li>
         }
@@ -71,6 +73,11 @@ export class StatsDonut {
   readonly unit = input('t');
   readonly compact = input(false);
   readonly sliceClick = output<DonutSlice>();
+
+  /** Pourcentage selon la langue (« 12,5 % » / « 12.5% »). */
+  pct(value: number): string {
+    return fmtPercent(value);
+  }
 
   readonly r = R;
   readonly stroke = STROKE;
@@ -93,10 +100,10 @@ export class StatsDonut {
   });
 
   readonly ariaLabel = computed(() => `${this.centerLabel()} ${this.centerValue()} : `
-    + this.slices().map((s) => `${s.label} ${s.percent} %`).join(', '));
+    + this.slices().map((s) => `${s.label} ${fmtPercent(s.percent)}`).join(', '));
 
   valueText(slice: DonutSlice): string {
-    const value = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(slice.value);
+    const value = new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(slice.value);
     return this.unit() ? `${value} ${this.unit()}` : value;
   }
 

@@ -8,6 +8,7 @@ Spring Boot automatically reads `oliveconnectBE/.env` when started with
 
 - `MAIL_USERNAME`: the SMTP account used to send invitations.
 - `MAIL_PASSWORD`: its SMTP app password (for Gmail, use a Google App Password).
+- `ASTRA_DB_TOKEN`: the Astra DB application token for the database in the bundled secure-connect file. Cassandra uses the literal username `token` and this value as its password.
 - `JWT_SECRET`: a Base64-encoded random key of at least 32 bytes.
 - `APP_BASE_URL`: the frontend URL; defaults to `http://localhost:4200`.
 
@@ -15,8 +16,15 @@ Keep `.env` local. It is ignored by Git and must never be committed. Each
 developer needs their own local configuration; use a team-approved secret
 manager to share credentials if a shared mail account is required.
 
-After creating `.env`, start the backend normally from the IDE. No environment
-commands are needed for subsequent starts.
+Spring loads `oliveconnectBE/.env` when the backend's working directory is
+`oliveconnectBE`. A process environment variable named `ASTRA_DB_TOKEN` can
+also be used and takes precedence over the file. Do not rely on the repository
+root `.env`; it may contain a token for a different database.
+
+After creating `.env`, start the backend with `oliveconnectBE` as its working
+directory. If Astra rejects authentication, verify that the token is current,
+belongs to the database selected by `secure-connect-connectolive.zip`, and has
+permissions to access that database.
 
 ## Demande d'adhésion agricole
 

@@ -1,3 +1,5 @@
+import { TranslatePipe } from '../../../i18n/i18n.pipes';
+import { enumLabel, locale, translate } from '../../../i18n/i18n.service';
 import { Component, computed, input } from '@angular/core';
 import { QualityShare } from '../../../models/admin-stats.model';
 import { QUALITY_COLORS, fmtPercent, fmtSigned } from '../stats-format';
@@ -6,15 +8,16 @@ export type QualityMetric = 'weight' | 'lots';
 
 /** Barres groupées : part de chaque catégorie de qualité, période actuelle vs période précédente. */
 @Component({
+  imports: [TranslatePipe],
   selector: 'app-stats-quality-compare',
   template: `
     <div class="compare-legend" aria-hidden="true">
-      <span><i class="key-box current"></i>Période actuelle</span>
-      <span><i class="key-box previous"></i>Période précédente</span>
+      <span><i class="key-box current"></i>{{ 'charts.quality.current' | t }}</span>
+      <span><i class="key-box previous"></i>{{ 'charts.previous' | t }}</span>
     </div>
     <ul class="compare">
       @for (row of rows(); track row.quality) {
-        <li [attr.aria-label]="row.label + ' : ' + pct(row.current) + ' contre ' + pct(row.previous) + ' sur la période précédente'">
+        <li [attr.aria-label]="'charts.quality.compareAria' | t: { label: row.label, current: pct(row.current), previous: pct(row.previous) }">
           <span class="c-label">{{ row.label }}</span>
           <div class="c-bars">
             <div class="c-row"><i class="c-bar" [style.width.%]="row.current" [style.background]="row.color"></i><span>{{ pct(row.current) }}</span></div>
@@ -55,7 +58,7 @@ export class StatsQualityCompare {
     const delta = previous === null ? null : Math.round((current - previous) * 10) / 10;
     const positive = item.quality === 'EXCELLENT' || item.quality === 'GOOD';
     return {
-      quality: item.quality, label: item.label, color: QUALITY_COLORS[item.quality], current, previous, delta,
+      quality: item.quality, label: enumLabel('receiptQuality', item.quality), color: QUALITY_COLORS[item.quality], current, previous, delta,
       good: delta === null || delta === 0 ? null : (delta > 0) === positive,
     };
   }));

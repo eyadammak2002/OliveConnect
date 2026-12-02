@@ -1,5 +1,5 @@
+import { TranslatePipe, LocaleNumberPipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PublicOrchard } from '../../models/public-orchard.model';
 import { Mill } from '../../models/mill.model';
@@ -14,6 +14,7 @@ import { OrchardMapService } from '../../services/orchard-map.service';
 import { TourService } from '../../services/tour.service';
 import { PublicService } from '../../services/public.service';
 import { UserService } from '../../services/user.service';
+import { enumLabel, locale, translate } from '../../i18n/i18n.service';
 
 type Period = 'WEEK' | 'MONTH' | 'SEASON' | 'YEAR';
 type StatusFilter = 'ALL' | 'ACTIVE' | 'PENDING';
@@ -36,7 +37,7 @@ interface ChartPoint {
 
 @Component({
   selector: 'app-admin-dashboard-page',
-  imports: [DatePipe, RouterLink],
+  imports: [TranslatePipe, LocaleNumberPipe, LocaleDatePipe, RouterLink],
   templateUrl: './admin-dashboard-page.html',
   styleUrl: './admin-dashboard-page.css',
 })
@@ -73,17 +74,17 @@ export class AdminDashboardPage implements OnInit {
 
   readonly roles: Role[] = ['FARMER', 'COLLECTION_MANAGER', 'TEAM_LEADER', 'LOGISTICS_MANAGER', 'MILL_MANAGER', 'ADMIN'];
   readonly periodOptions: { value: Period; label: string }[] = [
-    { value: 'WEEK', label: 'Cette semaine' },
-    { value: 'MONTH', label: 'Ce mois' },
-    { value: 'SEASON', label: 'Cette saison' },
-    { value: 'YEAR', label: 'Cette année' },
+    { value: 'WEEK', label: 'stats.period.week' },
+    { value: 'MONTH', label: 'stats.period.month' },
+    { value: 'SEASON', label: 'stats.period.season' },
+    { value: 'YEAR', label: 'stats.period.year' },
   ];
   private readonly roleSegments: { label: string; roles: string[]; color: string }[] = [
-    { label: 'Agriculteurs', roles: ['FARMER'], color: '#1f8a3b' },
-    { label: 'Responsables', roles: ['COLLECTION_MANAGER', 'MILL_MANAGER'], color: '#3b82f6' },
-    { label: 'Chefs d’équipe', roles: ['TEAM_LEADER'], color: '#f5a524' },
-    { label: 'Logistique', roles: ['LOGISTICS_MANAGER'], color: '#9b51e0' },
-    { label: 'Autres', roles: ['ADMIN'], color: '#c9ced3' },
+    { get label() { return translate('adminDash.seg.farmers'); }, roles: ['FARMER'], color: '#1f8a3b' },
+    { get label() { return translate('adminDash.seg.managers'); }, roles: ['COLLECTION_MANAGER', 'MILL_MANAGER'], color: '#3b82f6' },
+    { get label() { return translate('adminDash.seg.leaders'); }, roles: ['TEAM_LEADER'], color: '#f5a524' },
+    { get label() { return translate('adminDash.seg.logistics'); }, roles: ['LOGISTICS_MANAGER'], color: '#9b51e0' },
+    { get label() { return translate('adminDash.seg.others'); }, roles: ['ADMIN'], color: '#c9ced3' },
   ];
 
   readonly farmers = computed(() => this.users().filter((user) => user.role === 'FARMER'));
@@ -104,28 +105,28 @@ export class AdminDashboardPage implements OnInit {
     ...this.harvests().map((harvest) => harvest.requestType === 'URGENT'
       ? {
         id: `alert-${harvest.id}`,
-        title: 'Alerte : récolte urgente signalée',
-        detail: `sur ${harvest.orchardName}`,
+        title: translate('adminDash.act.urgent'),
+        detail: translate('adminDash.act.on', { name: harvest.orchardName }),
         date: harvest.createdAt,
         kind: 'alert' as const,
       }
       : {
         id: `harvest-${harvest.id}`,
-        title: `Nouvelle récolte déclarée par ${harvest.farmerName}`,
+        title: translate('adminDash.act.request', { name: harvest.farmerName }),
         detail: `(${harvest.orchardName})`,
         date: harvest.createdAt,
         kind: 'harvest' as const,
       }),
     ...this.tours().map((tour) => ({
       id: `tour-${tour.id}`,
-      title: `Collecte planifiée pour le ${this.shortDate(tour.scheduledDate)}`,
-      detail: tour.teamLeaderName ? `(Équipe ${tour.teamLeaderName})` : '',
+      title: translate('adminDash.act.tour', { date: this.shortDate(tour.scheduledDate) }),
+      detail: tour.teamLeaderName ? translate('adminDash.act.team', { name: tour.teamLeaderName }) : '',
       date: tour.createdAt,
       kind: 'collection' as const,
     })),
     ...this.users().map((user) => ({
       id: `account-${user.id}`,
-      title: `Nouveau compte créé : ${this.roleLabel(user.role)}`,
+      title: translate('adminDash.act.account', { role: this.roleLabel(user.role) }),
       detail: '',
       date: user.createdAt,
       kind: 'account' as const,
@@ -181,14 +182,14 @@ export class AdminDashboardPage implements OnInit {
 
   /* ----- Tableau utilisateurs ----- */
   readonly filteredUsers = computed(() => {
-    const query = this.headerSearch.query().trim().toLocaleLowerCase('fr');
+    const query = this.headerSearch.query().trim().toLocaleLowerCase(locale());
     const role = this.roleFilter();
     const status = this.statusFilter();
     return this.users().filter((user) =>
       (role === 'ALL' || user.role === role)
       && (status === 'ALL' || (status === 'ACTIVE' ? user.enabled === true : user.enabled === false))
       && (!query || [user.fullName, user.email, this.roleLabel(user.role)]
-        .some((value) => value.toLocaleLowerCase('fr').includes(query))));
+        .some((value) => value.toLocaleLowerCase(locale()).includes(query))));
   });
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filteredUsers().length / this.pageSize)));
   readonly currentPage = computed(() => Math.min(this.requestedPage(), this.totalPages()));
@@ -284,33 +285,25 @@ export class AdminDashboardPage implements OnInit {
 
   relativeTime(date: string): string {
     const minutes = Math.max(0, Math.round((Date.now() - new Date(date).getTime()) / 60000));
-    if (minutes < 1) return 'À l’instant';
-    if (minutes < 60) return `Il y a ${minutes} min`;
+    if (minutes < 1) return translate('common.justNow');
+    if (minutes < 60) return translate('common.minutesAgo', { count: minutes });
     const hours = Math.round(minutes / 60);
-    if (hours < 24) return `Il y a ${hours} h`;
+    if (hours < 24) return translate('common.hoursAgo', { count: hours });
     const days = Math.round(hours / 24);
-    if (days < 30) return `Il y a ${days} j`;
-    return new Intl.DateTimeFormat('fr', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(date));
+    if (days < 30) return translate('common.daysAgo', { count: days });
+    return new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(date));
   }
 
   axisLabel(value: number): string {
-    return Number.isInteger(value) || value >= 10 ? Math.round(value).toString() : value.toFixed(1).replace('.', ',');
+    return Number.isInteger(value) || value >= 10 ? Math.round(value).toString() : value.toLocaleString(locale(), { maximumFractionDigits: 1 });
   }
 
   roleLabel(role: string): string {
-    const labels: Record<string, string> = {
-      ADMIN: 'Administrateur',
-      FARMER: 'Agriculteur',
-      COLLECTION_MANAGER: 'Responsable de collecte',
-      TEAM_LEADER: 'Chef d’équipe',
-      LOGISTICS_MANAGER: 'Responsable logistique',
-      MILL_MANAGER: 'Responsable pressoir',
-    };
-    return labels[role] ?? role;
+    return enumLabel('role', role, role);
   }
 
   private shortDate(date: string | null): string {
-    return date ? new Intl.DateTimeFormat('fr', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(date)) : '—';
+    return date ? new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(date)) : '—';
   }
 
   private niceMax(value: number): number {
@@ -353,7 +346,11 @@ export class AdminDashboardPage implements OnInit {
     if (period === 'WEEK') {
       const monday = new Date(startOfDay);
       monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-      const labels = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+      const labels = Array.from({ length: 7 }, (_, i) => {
+        const day = new Date(2024, 0, 1 + i);   // lundi 1er janvier 2024
+        const label = new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(day).replace('.', '');
+        return label.charAt(0).toUpperCase() + label.slice(1);
+      });
       buckets = labels.map((label, index) => {
         const start = new Date(monday);
         start.setDate(start.getDate() + index);
@@ -369,7 +366,7 @@ export class AdminDashboardPage implements OnInit {
         start.setDate(index * 7 + 1);
         const end = new Date(start);
         end.setDate(end.getDate() + 7);
-        return { label: `Sem. ${index + 1}`, start, end: end < endMonth ? end : endMonth };
+        return { label: translate('adminDash.weekShort', { n: index + 1 }), start, end: end < endMonth ? end : endMonth };
       });
     } else if (period === 'SEASON') {
       const year = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
@@ -386,14 +383,14 @@ export class AdminDashboardPage implements OnInit {
     // Nombre d’arbres par verger (vergers publics, rapprochés par nom).
     const treesByOrchard = new Map(this.orchards().map((orchard) => [orchard.name.trim().toLowerCase(), orchard.oliveTreeCount || 0]));
     const completed = this.tours()
-      .filter((tour) => tour.status === 'COMPLETED' && (tour.harvestedQuantityKg ?? 0) > 0)
+      .filter((tour) => tour.status === 'COMPLETED' && (tour.harvestedKg ?? 0) > 0)
       .map((tour) => {
         const names = new Set((tour.harvestRequests ?? []).map((request) => request.orchardName?.trim().toLowerCase())
           .filter((name): name is string => name !== undefined)
           .concat((tour.stops ?? []).map((stop) => stop.orchardName?.trim().toLowerCase())
             .filter((name): name is string => name !== undefined)));
         const trees = [...names].reduce((sum, name) => sum + (name ? treesByOrchard.get(name) ?? 0 : 0), 0);
-        return { date: new Date(tour.scheduledDate), kg: tour.harvestedQuantityKg ?? 0, trees };
+        return { date: new Date(tour.scheduledDate), kg: tour.harvestedKg ?? 0, trees };
       });
     return buckets.map((bucket) => {
       const inBucket = completed.filter((tour) => tour.date >= bucket.start && tour.date < bucket.end);
@@ -410,13 +407,13 @@ export class AdminDashboardPage implements OnInit {
   }
 
   private monthLabel(date: Date): string {
-    const label = new Intl.DateTimeFormat('fr', { month: 'short' }).format(date).replace('.', '');
+    const label = new Intl.DateTimeFormat(locale(), { month: 'short' }).format(date).replace('.', '');
     return label.charAt(0).toUpperCase() + label.slice(1);
   }
 
   private reportError(error: { status?: number }): void {
     this.error.set(error.status === 0
-      ? 'Backend injoignable. Vérifiez que le service est disponible.'
-      : 'Certaines données du tableau de bord sont indisponibles.');
+      ? 'common.errors.unreachable'
+      : 'adminDash.errPartial');
   }
 }

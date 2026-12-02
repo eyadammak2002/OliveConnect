@@ -1,0 +1,239 @@
+{
+  "i18n": {
+    "switcherLabel": "Langue de l’interface"
+  },
+  "common": {
+    "loading": "Chargement…",
+    "updating": "Mise à jour…",
+    "retry": "Réessayer",
+    "refresh": "Actualiser",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "confirm": "Confirmer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "add": "Ajouter",
+    "create": "Créer",
+    "search": "Rechercher",
+    "filter": "Filtrer",
+    "reset": "Réinitialiser",
+    "resetFilters": "Réinitialiser les filtres",
+    "all": "Tous",
+    "allFem": "Toutes",
+    "none": "Aucun",
+    "yes": "Oui",
+    "no": "Non",
+    "seeAll": "Voir tout",
+    "seeMore": "Voir →",
+    "collapse": "Réduire",
+    "back": "Retour",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
+    "page": "Page {page} / {pages}",
+    "range": "{from}–{to} sur {total}",
+    "export": "Exporter",
+    "exportCsv": "Exporter CSV",
+    "exporting": "Export…",
+    "actions": "Actions",
+    "details": "Détails",
+    "status": "Statut",
+    "date": "Date",
+    "notProvided": "Non renseignée",
+    "notProvidedMasc": "Non renseigné",
+    "notComparable": "Non comparable",
+    "vsPrevious": "vs période préc.",
+    "previousPeriod": "Période précédente : {value}",
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
+    "todayAt": "Aujourd’hui, {time}",
+    "yesterdayAt": "Hier, {time}",
+    "dateAt": "{date}, {time}",
+    "justNow": "À l’instant",
+    "minutesAgo": "Il y a {count} min",
+    "hoursAgo": "Il y a {count} h",
+    "daysAgo": "Il y a {count} j",
+    "system": "Système",
+    "logout": "Se déconnecter",
+    "quit": "Quitter",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "required": "Champ obligatoire",
+    "invalidEmail": "Adresse e-mail invalide",
+    "minValue": "Valeur minimale : {min}",
+    "maxValue": "Valeur maximale : {max}",
+    "tonnesUnit": "t",
+    "kgUnit": "kg",
+    "errors": {
+      "unreachable": "Serveur injoignable. Vérifiez que le backend est démarré.",
+      "sessionExpired": "Session expirée : reconnectez-vous.",
+      "forbidden": "Votre profil ne permet pas d’accéder à cette fonctionnalité.",
+      "forbiddenAdmin": "Accès réservé aux administrateurs.",
+      "notFound": "Élément introuvable.",
+      "generic": "Une erreur est survenue. Réessayez.",
+      "load": "Impossible de charger les données."
+    }
+  },
+  "enums": {
+    "role": {
+      "ADMIN": "Administrateur",
+      "FARMER": "Agriculteur",
+      "COLLECTION_MANAGER": "Responsable de collecte",
+      "TEAM_LEADER": "Chef d’équipe",
+      "LOGISTICS_MANAGER": "Responsable logistique",
+      "MILL_MANAGER": "Responsable du pressoir",
+      "SYSTEM": "Système"
+    },
+    "requestStatus": {
+      "PENDING": "En attente",
+      "APPROVED": "Acceptée, à planifier",
+      "SCHEDULED": "Planifiée",
+      "COMPLETED": "Récolte réalisée",
+      "CANCELLED": "Annulée"
+    },
+    "requestStatusPlural": {
+      "PENDING": "En attente",
+      "APPROVED": "Acceptées, à planifier",
+      "SCHEDULED": "Planifiées",
+      "COMPLETED": "Récoltes réalisées",
+      "CANCELLED": "Annulées ou refusées"
+    },
+    "requestType": {
+      "PLANNED": "Planifiée",
+      "URGENT": "Urgente"
+    },
+    "requestTypeLong": {
+      "PLANNED": "Récolte planifiée",
+      "URGENT": "Récolte urgente"
+    },
+    "tourStatus": {
+      "PLANNED": "Planifiée",
+      "IN_PROGRESS": "En cours",
+      "COMPLETED": "Terminée",
+      "CANCELLED": "Annulée"
+    },
+    "tourStatusPlural": {
+      "PLANNED": "Planifiées",
+      "IN_PROGRESS": "En cours",
+      "COMPLETED": "Terminées",
+      "CANCELLED": "Annulées"
+    },
+    "receiptStatus": {
+      "RECEIVED": "Réceptionnée",
+      "VALIDATED": "Validée",
+      "REFUSED": "Refusée",
+      "CLOSED": "Clôturée"
+    },
+    "receiptQuality": {
+      "EXCELLENT": "Excellente",
+      "GOOD": "Bonne",
+      "AVERAGE": "Moyenne",
+      "POOR": "Faible"
+    },
+    "resourceStatus": {
+      "AVAILABLE": "Disponible",
+      "IN_TOUR": "En tournée",
+      "MAINTENANCE": "En maintenance",
+      "UNAVAILABLE": "Indisponible"
+    },
+    "resourceCategory": {
+      "TRACTOR": "Tracteurs",
+      "BENNE": "Bennes",
+      "WORKER": "Ouvriers",
+      "EQUIPMENT": "Matériel",
+      "PRESSOIR": "Pressoirs"
+    },
+    "orchardStatus": {
+      "ACTIVE": "Actif",
+      "INACTIVE": "Inactif",
+      "HARVESTING": "En récolte"
+    },
+    "maturityStatus": {
+      "UNKNOWN": "Non renseignée",
+      "NOT_READY": "Pas encore mûr",
+      "OPTIMAL": "Maturité optimale",
+      "URGENT": "Récolte urgente"
+    },
+    "incidentStatus": {
+      "OPEN": "Ouvert",
+      "IN_PROGRESS": "En cours",
+      "RESOLVED": "Résolu",
+      "CLOSED": "Clôturé"
+    },
+    "incidentPriority": {
+      "LOW": "Faible",
+      "MEDIUM": "Moyenne",
+      "HIGH": "Élevée"
+    },
+    "notificationPriority": {
+      "LOW": "Faible",
+      "NORMAL": "Normale",
+      "HIGH": "Élevée",
+      "URGENT": "Urgente"
+    },
+    "equipmentType": {
+      "NET": "Filet",
+      "SHAKER": "Vibreur"
+    },
+    "agriculturalStatus": {
+      "OWNER": "Propriétaire",
+      "OPERATOR": "Exploitant"
+    },
+    "registrationStatus": {
+      "PENDING": "En attente",
+      "APPROVED": "Acceptée",
+      "REJECTED": "Refusée"
+    },
+    "diagnosisStatus": {
+      "DETECTED": "Maladie détectée",
+      "NO_DETECTION": "Aucune maladie détectée",
+      "UNCERTAIN": "Résultat incertain"
+    },
+    "severity": {
+      "CRITICAL": "Alerte",
+      "WARNING": "À surveiller",
+      "SUCCESS": "Tendance positive",
+      "INFO": "Information"
+    },
+    "granularity": {
+      "DAY": "Jour",
+      "WEEK": "Semaine",
+      "MONTH": "Mois"
+    },
+    "accountStatus": {
+      "ACTIVE": "Actif",
+      "INACTIVE": "Inactif"
+    },
+    "benneType": {
+      "Benne à olives": "Benne à olives",
+      "Benne agricole standard": "Benne agricole standard",
+      "Benne basculante": "Benne basculante",
+      "Benne à fond ouvrant": "Benne à fond ouvrant",
+      "Benne à ridelles": "Benne à ridelles"
+    },
+    "workerSkill": {
+      "Cueillette": "Cueillette",
+      "Gaulage": "Gaulage",
+      "Pose de filets": "Pose de filets",
+      "Opérateur de vibrateur": "Opérateur de vibrateur",
+      "Manutention et chargement": "Manutention et chargement",
+      "Conduite de tracteur": "Conduite de tracteur"
+    },
+    "tlMaturity": {
+      "Faible": "Faible",
+      "Optimale": "Optimale",
+      "Avancée": "Avancée",
+      "Non renseignée": "Non renseignée"
+    },
+    "tlAlertType": {
+      "Conditions météorologiques défavorables": "Conditions météorologiques défavorables",
+      "Pluie": "Pluie",
+      "Panne d’équipement": "Panne d’équipement",
+      "Manque de main-d’œuvre": "Manque de main-d’œuvre",
+      "Problème de maturité": "Problème de maturité",
+      "Problème d’accès au verger": "Problème d’accès au verger"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "coop": {
+    "welcome": "Bienvenue, {name}",
+    "member": "membre de la coopérative",
+    "soon": "les fonctionnalités opérationnelles de ce profil seront ajoutées avec les modules suivants.",
+    "space": "Espace coopérative",
+    "cmText": "Valide les récoltes, planifie les tournées et traite les alertes.",
+    "tlText": "Suit l’avancement, les quantités récoltées et le terrain.",
+    "lmText": "Gère les ouvriers, tracteurs, bennes et équipements.",
+    "mmText": "Confirme les réceptions, le poids, la qualité et les capacités."
+  }
+}

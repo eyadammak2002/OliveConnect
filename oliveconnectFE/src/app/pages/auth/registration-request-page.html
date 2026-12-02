@@ -1,4 +1,5 @@
 <main class="auth-light registration-page">
+  <app-language-switcher class="auth-lang" />
   <div class="auth-backdrop" aria-hidden="true">
     <svg class="auth-waves" viewBox="0 0 1440 260" preserveAspectRatio="none">
       <path d="M0 170c220-70 470-80 720-30s470 40 720-60v180H0z" fill="#DCECCB" opacity=".55"/>
@@ -7,7 +8,7 @@
   </div>
 
   <div class="auth-shell">
-    <a class="auth-brand" routerLink="/" aria-label="OliveConnect, retour à l’accueil">
+    <a class="auth-brand" routerLink="/" [attr.aria-label]="'auth.backHome' | t">
       <svg class="auth-brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
         <circle cx="24" cy="24" r="22.5" stroke="currentColor" stroke-width="2"/>
         <path d="M14 33c8-1 15-8 20-19" stroke="#145A38" stroke-width="1.6" stroke-linecap="round"/>
@@ -17,39 +18,39 @@
       </svg>
       <span class="auth-brand-copy">
         <span class="auth-brand-name">OliveConnect</span>
-        <span class="auth-brand-tag">Coopérative Oléicole</span>
+        <span class="auth-brand-tag">{{ 'nav.brandAdmin' | t }}</span>
       </span>
     </a>
 
     <a class="registration-login-link" routerLink="/login">
-      <span class="login-link-hint">Déjà adhérent ?</span> <strong>Se connecter</strong>
+      <span class="login-link-hint">{{ 'auth.reg.alreadyMember' | t }}</span> <strong>{{ 'auth.signIn' | t }}</strong>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
     </a>
 
-    <section class="auth-story" aria-label="À propos d’OliveConnect">
-      <span class="story-kicker"><i aria-hidden="true"></i>Rejoignez OliveConnect</span>
-      <h1>Ensemble pour une <em>agriculture durable.</em></h1>
+    <section class="auth-story" [attr.aria-label]="'auth.about' | t">
+      <span class="story-kicker"><i aria-hidden="true"></i>{{ 'auth.reg.kicker' | t }}</span>
+      <h1>{{ 'auth.reg.line1' | t }} <em>{{ 'auth.reg.line2' | t }}</em></h1>
       <span class="story-swash" aria-hidden="true"></span>
-      <p>Soumettez votre demande d’adhésion pour rejoindre notre coopérative et faire examiner votre dossier par un administrateur.</p>
+      <p>{{ 'auth.reg.story' | t }}</p>
 
-      <ul class="auth-benefits" aria-label="Les atouts d’OliveConnect">
+      <ul class="auth-benefits" [attr.aria-label]="'auth.reg.strengths' | t">
         <li>
           <span class="benefit-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>
           </span>
-          <span>Une coopérative<br>engagée</span>
+          <span>{{ 'auth.value1' | t }}</span>
         </li>
         <li>
           <span class="benefit-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.3a3.2 3.2 0 0 1 0 5.9M18 14.4c2 .8 3.5 2.8 3.5 5.6"/></svg>
           </span>
-          <span>Un réseau<br>solidaire</span>
+          <span>{{ 'auth.value2' | t }}</span>
         </li>
         <li>
           <span class="benefit-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18m0-18a15 15 0 0 0 0 18"/></svg>
           </span>
-          <span>Une agriculture<br>durable</span>
+          <span>{{ 'auth.value3' | t }}</span>
         </li>
       </ul>
     </section>
@@ -60,60 +61,60 @@
           <svg viewBox="0 0 24 24"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8m11-2v8m-4-4h8"/></svg>
         </span>
         <div>
-          <h2 id="registration-title">Demander à devenir agriculteur adhérent</h2>
-          <p>Remplissez le formulaire pour soumettre votre demande d’adhésion. Votre dossier sera examiné par un administrateur.</p>
+          <h2 id="registration-title">{{ 'auth.reg.title' | t }}</h2>
+          <p>{{ 'auth.reg.intro' | t }}</p>
         </div>
       </div>
       <div class="heading-rule" aria-hidden="true"></div>
 
       @if (error()) {
-        <div class="alert" role="alert">{{ error() }}</div>
+        <div class="alert" role="alert">{{ error() | t }}</div>
       }
       @if (success()) {
-        <div class="success" role="status" aria-live="polite">{{ success() }}</div>
+        <div class="success" role="status" aria-live="polite">{{ success() | t }}</div>
       }
 
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-busy]="loading()">
           <section class="registration-form-section" aria-labelledby="personal-section-title">
             <h3 class="form-section-title" id="personal-section-title">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>
-              Informations personnelles
+              {{ 'auth.reg.personal' | t }}
             </h3>
             <div class="registration-fields">
               <div class="field">
-                <label for="firstName"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>Prénom <span aria-hidden="true">*</span></label>
+                <label for="firstName"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>{{ 'auth.reg.firstName' | t }} <span aria-hidden="true">*</span></label>
                 <input id="firstName" type="text" formControlName="firstName" autocomplete="given-name"
-                       placeholder="Votre prénom" required
+                       [placeholder]="'auth.reg.firstNamePh' | t" required
                        [attr.aria-invalid]="form.controls.firstName.touched && form.controls.firstName.invalid" />
                 @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
-                  <small class="error">Saisissez votre prénom (80 caractères maximum).</small>
+                  <small class="error">{{ 'auth.reg.firstNameErr' | t }}</small>
                 }
               </div>
               <div class="field">
-                <label for="lastName"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>Nom <span aria-hidden="true">*</span></label>
+                <label for="lastName"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>{{ 'auth.reg.lastName' | t }} <span aria-hidden="true">*</span></label>
                 <input id="lastName" type="text" formControlName="lastName" autocomplete="family-name"
-                       placeholder="Votre nom" required
+                       [placeholder]="'auth.reg.lastNamePh' | t" required
                        [attr.aria-invalid]="form.controls.lastName.touched && form.controls.lastName.invalid" />
                 @if (form.controls.lastName.touched && form.controls.lastName.invalid) {
-                  <small class="error">Saisissez votre nom (80 caractères maximum).</small>
+                  <small class="error">{{ 'auth.reg.lastNameErr' | t }}</small>
                 }
               </div>
               <div class="field">
-                <label for="phone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 2.8a2 2 0 0 1-.6 1.7L7.7 9.5a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.7-.6l2.8.5a2 2 0 0 1 1.5 2.8z"/></svg>Téléphone <span aria-hidden="true">*</span></label>
+                <label for="phone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 2.8a2 2 0 0 1-.6 1.7L7.7 9.5a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.7-.6l2.8.5a2 2 0 0 1 1.5 2.8z"/></svg>{{ 'auth.reg.phone' | t }} <span aria-hidden="true">*</span></label>
                 <input id="phone" type="tel" formControlName="phone" autocomplete="tel"
                        placeholder="+216 XX XXX XXX" required
                        [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid" />
                 @if (form.controls.phone.touched && form.controls.phone.invalid) {
-                  <small class="error">Saisissez un numéro de téléphone valide.</small>
+                  <small class="error">{{ 'auth.reg.phoneErr' | t }}</small>
                 }
               </div>
               <div class="field">
-                <label for="email"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Adresse e-mail <span aria-hidden="true">*</span></label>
+                <label for="email"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>{{ 'auth.email' | t }} <span aria-hidden="true">*</span></label>
                 <input id="email" type="email" formControlName="email" autocomplete="email"
-                       placeholder="votre@email.com" required
+                       [placeholder]="'auth.reg.emailPh' | t" required
                        [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" />
                 @if (form.controls.email.touched && form.controls.email.invalid) {
-                  <small class="error">Saisissez une adresse e-mail valide.</small>
+                  <small class="error">{{ 'auth.emailInvalid' | t }}</small>
                 }
               </div>
             </div>
@@ -122,92 +123,92 @@
           <section class="registration-form-section" aria-labelledby="farm-section-title">
             <h3 class="form-section-title" id="farm-section-title">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18l-1.5-6H5zM5 11l2-6h10l2 6M7 17v3m10-3v3M2 20h20"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/></svg>
-              Exploitation agricole
+              {{ 'auth.reg.farm' | t }}
             </h3>
             <div class="registration-fields">
               <div class="field">
-                <label for="agriculturalStatus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18l-1.5-6H5zM5 11l2-6h10l2 6M7 17v3m10-3v3M2 20h20"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/></svg>Statut agricole <span aria-hidden="true">*</span></label>
+                <label for="agriculturalStatus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18l-1.5-6H5zM5 11l2-6h10l2 6M7 17v3m10-3v3M2 20h20"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/></svg>{{ 'auth.reg.status' | t }} <span aria-hidden="true">*</span></label>
                 <select id="agriculturalStatus" formControlName="agriculturalStatus" required>
-                  <option value="OWNER">Propriétaire agricole</option>
-                  <option value="OPERATOR">Exploitant agricole</option>
+                  <option value="OWNER">{{ 'auth.reg.owner' | t }}</option>
+                  <option value="OPERATOR">{{ 'auth.reg.operator' | t }}</option>
                 </select>
               </div>
               <div class="field">
-                <label for="farmName"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg>Nom de l’exploitation <span aria-hidden="true">*</span></label>
+                <label for="farmName"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg>{{ 'auth.reg.farmName' | t }} <span aria-hidden="true">*</span></label>
                 <input id="farmName" type="text" formControlName="farmName" autocomplete="organization"
-                       placeholder="Nom de votre exploitation" required
+                       [placeholder]="'auth.reg.farmNamePh' | t" required
                        [attr.aria-invalid]="form.controls.farmName.touched && form.controls.farmName.invalid" />
                 @if (form.controls.farmName.touched && form.controls.farmName.invalid) {
-                  <small class="error">Le nom de l’exploitation est obligatoire (150 caractères maximum).</small>
+                  <small class="error">{{ 'auth.reg.farmNameErr' | t }}</small>
                 }
               </div>
               <div class="field">
-                <label for="governorate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>Gouvernorat <span aria-hidden="true">*</span></label>
+                <label for="governorate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ 'auth.reg.governorate' | t }} <span aria-hidden="true">*</span></label>
                 <input id="governorate" type="text" formControlName="governorate"
-                       placeholder="Votre gouvernorat" required
+                       [placeholder]="'auth.reg.governoratePh' | t" required
                        [attr.aria-invalid]="form.controls.governorate.touched && form.controls.governorate.invalid" />
                 @if (form.controls.governorate.touched && form.controls.governorate.invalid) {
-                  <small class="error">Saisissez votre gouvernorat.</small>
+                  <small class="error">{{ 'auth.reg.governorateErr' | t }}</small>
                 }
               </div>
               <div class="field">
-                <label for="delegation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>Délégation <span aria-hidden="true">*</span></label>
+                <label for="delegation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ 'auth.reg.delegation' | t }} <span aria-hidden="true">*</span></label>
                 <input id="delegation" type="text" formControlName="delegation"
-                       placeholder="Votre délégation" required
+                       [placeholder]="'auth.reg.delegationPh' | t" required
                        [attr.aria-invalid]="form.controls.delegation.touched && form.controls.delegation.invalid" />
                 @if (form.controls.delegation.touched && form.controls.delegation.invalid) {
-                  <small class="error">Saisissez votre délégation.</small>
+                  <small class="error">{{ 'auth.reg.delegationErr' | t }}</small>
                 }
               </div>
               <div class="field field-wide">
-                <label for="farmAddress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>Adresse de l’exploitation <span aria-hidden="true">*</span></label>
+                <label for="farmAddress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ 'auth.reg.address' | t }} <span aria-hidden="true">*</span></label>
                 <input id="farmAddress" type="text" formControlName="farmAddress" autocomplete="street-address"
-                       placeholder="Adresse de l’exploitation" required
+                       [placeholder]="'auth.reg.address' | t" required
                        [attr.aria-invalid]="form.controls.farmAddress.touched && form.controls.farmAddress.invalid" />
                 @if (form.controls.farmAddress.touched && form.controls.farmAddress.invalid) {
-                  <small class="error">Saisissez l’adresse de l’exploitation.</small>
+                  <small class="error">{{ 'auth.reg.addressErr' | t }}</small>
                 }
               </div>
               <div class="field">
-                <label for="totalAreaHectares"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V8l7-4 7 4v12M8 11h2m4 0h2m-8 4h2m4 0h2"/></svg>Superficie totale (hectares) <span aria-hidden="true">*</span></label>
+                <label for="totalAreaHectares"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V8l7-4 7 4v12M8 11h2m4 0h2m-8 4h2m4 0h2"/></svg>{{ 'auth.reg.area' | t }} <span aria-hidden="true">*</span></label>
                 <input id="totalAreaHectares" type="number" min="0.01" step="0.01"
                        formControlName="totalAreaHectares" placeholder="0,00" required
                        [attr.aria-invalid]="form.controls.totalAreaHectares.touched && form.controls.totalAreaHectares.invalid" />
                 @if (form.controls.totalAreaHectares.touched && form.controls.totalAreaHectares.invalid) {
-                  <small class="error">La superficie doit être supérieure à zéro.</small>
+                  <small class="error">{{ 'auth.reg.areaErr' | t }}</small>
                 }
               </div>
               <div class="field">
-                <label for="orchardCount"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-8m0 0c-5 0-8-3-8-8 5 0 8 3 8 8zm0-3c0-5 3-8 8-8 0 5-3 8-8 8z"/></svg>Nombre de vergers <span aria-hidden="true">*</span></label>
+                <label for="orchardCount"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-8m0 0c-5 0-8-3-8-8 5 0 8 3 8 8zm0-3c0-5 3-8 8-8 0 5-3 8-8 8z"/></svg>{{ 'auth.reg.orchards' | t }} <span aria-hidden="true">*</span></label>
                 <input id="orchardCount" type="number" min="1" step="1"
                        formControlName="orchardCount" placeholder="1" required
                        [attr.aria-invalid]="form.controls.orchardCount.touched && form.controls.orchardCount.invalid" />
                 @if (form.controls.orchardCount.touched && form.controls.orchardCount.invalid) {
-                  <small class="error">Saisissez au moins un verger.</small>
+                  <small class="error">{{ 'auth.reg.orchardsErr' | t }}</small>
                 }
               </div>
               <div class="field">
-                <label for="oliveTreeCount"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-8m0 0c-5 0-8-3-8-8 5 0 8 3 8 8zm0-3c0-5 3-8 8-8 0 5-3 8-8 8z"/></svg>Nombre approximatif d’oliviers <span aria-hidden="true">*</span></label>
+                <label for="oliveTreeCount"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-8m0 0c-5 0-8-3-8-8 5 0 8 3 8 8zm0-3c0-5 3-8 8-8 0 5-3 8-8 8z"/></svg>{{ 'auth.reg.trees' | t }} <span aria-hidden="true">*</span></label>
                 <input id="oliveTreeCount" type="number" min="1" step="1"
                        formControlName="oliveTreeCount" placeholder="1" required
                        [attr.aria-invalid]="form.controls.oliveTreeCount.touched && form.controls.oliveTreeCount.invalid" />
                 @if (form.controls.oliveTreeCount.touched && form.controls.oliveTreeCount.invalid) {
-                  <small class="error">Saisissez au moins un olivier.</small>
+                  <small class="error">{{ 'auth.reg.treesErr' | t }}</small>
                 }
               </div>
               <div class="field">
-                <label for="oliveVarieties"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>Variétés d’oliviers cultivées <span aria-hidden="true">*</span></label>
+                <label for="oliveVarieties"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>{{ 'auth.reg.varieties' | t }} <span aria-hidden="true">*</span></label>
                 <input id="oliveVarieties" type="text" formControlName="oliveVarieties"
-                       placeholder="Ex. Chemlali, Chetoui…" required
+                       [placeholder]="'auth.reg.varietiesPh' | t" required
                        [attr.aria-invalid]="form.controls.oliveVarieties.touched && form.controls.oliveVarieties.invalid" />
                 @if (form.controls.oliveVarieties.touched && form.controls.oliveVarieties.invalid) {
-                  <small class="error">Indiquez les variétés cultivées (500 caractères maximum).</small>
+                  <small class="error">{{ 'auth.reg.varietiesErr' | t }}</small>
                 }
               </div>
               <div class="field field-wide document-field">
                 <label for="supportingDocumentInput">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 11.5-8.5 8.5a5 5 0 0 1-7.1-7.1l9.2-9.2a3.5 3.5 0 0 1 5 5l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
-                  Document justificatif <span aria-hidden="true">*</span>
+                  {{ 'auth.reg.document' | t }} <span aria-hidden="true">*</span>
                 </label>
                 <div class="file-drop-zone"
                      [class.drag-active]="documentDragActive()"
@@ -223,12 +224,12 @@
                     }
                   </span>
                   <span class="drop-copy">
-                    <strong>{{ supportingDocument()?.name || 'Glissez-déposez votre document ici ou cliquez pour parcourir' }}</strong>
-                    <small id="document-hint">Formats acceptés : PDF, JPG et PNG · Taille maximale : 5 Mo</small>
+                    <strong>{{ supportingDocument()?.name || ('auth.reg.drop' | t) }}</strong>
+                    <small id="document-hint">{{ 'auth.reg.formats' | t }}</small>
                   </span>
                   <input #supportingDocumentInput id="supportingDocumentInput" class="file-drop-input" type="file"
                          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                         aria-label="Choisir le document justificatif"
+                         [attr.aria-label]="'auth.reg.chooseDoc' | t"
                          aria-describedby="document-hint"
                          (change)="setSupportingDocument($event)" />
                 </div>
@@ -239,10 +240,10 @@
           <button class="submit-button" type="submit" [disabled]="loading() || form.invalid || !supportingDocument()">
             @if (loading()) {
               <span class="submit-spinner" aria-hidden="true"></span>
-              Envoi en cours…
+              {{ 'auth.reg.sending' | t }}
             } @else {
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg>
-              Soumettre ma demande
+              {{ 'auth.reg.submit' | t }}
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
             }
           </button>
@@ -250,7 +251,7 @@
 
       <p class="auth-privacy">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-        Vos données sont protégées et sécurisées
+        {{ 'auth.privacy' | t }}
       </p>
     </section>
   </div>

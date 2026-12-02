@@ -1,29 +1,27 @@
 <section class="page farmers-page">
   <header class="farmers-hero">
     <div>
-      <span class="section-kicker">{{ isAdmin() ? 'Administration' : 'Mon exploitation' }}</span>
-      <h1>{{ isAdmin() ? 'Profils des agriculteurs' : 'Mon profil agricole' }}</h1>
-      <p>{{ isAdmin()
-        ? 'Consultez et mettez à jour les informations agricoles des adhérents.'
-        : 'Gardez à jour vos coordonnées et les informations de votre exploitation.' }}</p>
+      <span class="section-kicker">{{ (isAdmin() ? 'varieties.kicker' : 'farmers.myFarm') | t }}</span>
+      <h1>{{ (isAdmin() ? 'farmers.titleAdmin' : 'farmers.titleMine') | t }}</h1>
+      <p>{{ (isAdmin() ? 'farmers.subAdmin' : 'farmers.subMine') | t }}</p>
     </div>
   </header>
 
   @if (error()) {
-    <div class="profile-notice error" role="alert">{{ error() }}</div>
+    <div class="profile-notice error" role="alert">{{ error() | t }}</div>
   }
   @if (success()) {
-    <div class="profile-notice success" role="status">{{ success() }}</div>
+    <div class="profile-notice success" role="status">{{ success() | t }}</div>
   }
 
   @if (loading()) {
-    <section class="card profile-message">Chargement des profils…</section>
+    <section class="card profile-message">{{ 'farmers.loading' | t }}</section>
   } @else {
     <div class="profile-layout" [class.admin-layout]="isAdmin()">
       @if (isAdmin()) {
         <section class="card farmer-list" aria-labelledby="farmers-list-title">
           <div class="card-heading">
-            <h2 id="farmers-list-title">Adhérents</h2>
+            <h2 id="farmers-list-title">{{ 'farmers.members' | t }}</h2>
             <span class="profile-count">{{ profiles().length }}</span>
           </div>
           @for (profile of profiles(); track profile.userId) {
@@ -35,7 +33,7 @@
               <span>{{ profile.farmName || 'Profil à compléter' }}</span>
             </button>
           } @empty {
-            <p class="profile-message">Aucun agriculteur adhérent n’est enregistré.</p>
+            <p class="profile-message">{{ 'farmers.noMembers' | t }}</p>
           }
         </section>
       }
@@ -44,8 +42,8 @@
         <form class="card profile-form" [formGroup]="form" (ngSubmit)="submit()">
           <div class="card-heading">
             <div>
-              <span class="section-kicker">Informations personnelles et agricoles</span>
-              <h2>{{ isAdmin() ? 'Fiche adhérent' : 'Mon exploitation' }}</h2>
+              <span class="section-kicker">{{ 'farmers.info' | t }}</span>
+              <h2>{{ (isAdmin() ? 'farmers.memberSheet' : 'farmers.myFarm') | t }}</h2>
             </div>
             @if (isAdmin()) {
               <span class="profile-email">{{ selectedProfile()?.email }}</span>
@@ -53,28 +51,28 @@
           </div>
 
           <div class="field-grid">
-            <label>Prénom<input formControlName="firstName" autocomplete="given-name" /></label>
-            <label>Nom<input formControlName="lastName" autocomplete="family-name" /></label>
-            <label>Téléphone<input formControlName="phone" type="tel" autocomplete="tel" /></label>
-            <label>Statut agricole
+            <label>{{ 'auth.reg.firstName' | t }}<input formControlName="firstName" autocomplete="given-name" /></label>
+            <label>{{ 'auth.reg.lastName' | t }}<input formControlName="lastName" autocomplete="family-name" /></label>
+            <label>{{ 'auth.reg.phone' | t }}<input formControlName="phone" type="tel" autocomplete="tel" /></label>
+            <label>{{ 'auth.reg.status' | t }}
               <select formControlName="agriculturalStatus">
-                <option value="OWNER">Propriétaire</option>
-                <option value="OPERATOR">Exploitant</option>
+                <option value="OWNER">{{ 'farmers.owner' | t }}</option>
+                <option value="OPERATOR">{{ 'farmers.operator' | t }}</option>
               </select>
             </label>
-            <label>Nom de l’exploitation<input formControlName="farmName" /></label>
-            <label>Gouvernorat<input formControlName="governorate" /></label>
-            <label>Délégation<input formControlName="delegation" /></label>
-            <label>Adresse de l’exploitation<input formControlName="farmAddress" /></label>
-            <label>Superficie totale (ha)<input type="number" min="0.01" step="0.01" formControlName="totalAreaHectares" /></label>
-            <label>Nombre de vergers<input type="number" min="1" formControlName="orchardCount" /></label>
-            <label class="wide">Variétés cultivées<input formControlName="oliveVarieties" /></label>
-            <label>Nombre d’oliviers<input type="number" min="1" formControlName="oliveTreeCount" /></label>
+            <label>{{ 'auth.reg.farmName' | t }}<input formControlName="farmName" /></label>
+            <label>{{ 'auth.reg.governorate' | t }}<input formControlName="governorate" /></label>
+            <label>{{ 'auth.reg.delegation' | t }}<input formControlName="delegation" /></label>
+            <label>{{ 'auth.reg.address' | t }}<input formControlName="farmAddress" /></label>
+            <label>{{ 'farmers.area' | t }}<input type="number" min="0.01" step="0.01" formControlName="totalAreaHectares" /></label>
+            <label>{{ 'auth.reg.orchards' | t }}<input type="number" min="1" formControlName="orchardCount" /></label>
+            <label class="wide">{{ 'farmers.varieties' | t }}<input formControlName="oliveVarieties" /></label>
+            <label>{{ 'farmers.trees' | t }}<input type="number" min="1" formControlName="oliveTreeCount" /></label>
           </div>
 
           <div class="profile-actions">
             <button class="primary-button" type="submit" [disabled]="form.invalid || saving()">
-              {{ saving() ? 'Enregistrement…' : 'Enregistrer le profil' }}
+              {{ (saving() ? 'users.saving' : 'farmers.saveBtn') | t }}
             </button>
           </div>
         </form>

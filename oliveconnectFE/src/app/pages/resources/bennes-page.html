@@ -1,109 +1,109 @@
 <section class="resources-page">
   <header class="oc-banner">
     <div class="oc-banner-copy">
-      <span class="oc-banner-pill"><span></span> Espace logistique</span>
-      <h1>Gestion des bennes</h1>
-      <p>Suivez les bennes utilisées pour le transport des olives, leurs références, leurs capacités et leur disponibilité.</p>
+      <span class="oc-banner-pill"><span></span> {{ 'res.space' | t }}</span>
+      <h1>{{ 'res.bennes.title' | t }}</h1>
+      <p>{{ 'res.bennes.subtitle' | t }}</p>
     </div>
   </header>
 
   @if (errorMessage) {
-    <div class="alert error" role="alert">{{ errorMessage }}</div>
+    <div class="alert error" role="alert">{{ errorMessage | t }}</div>
   }
 
   @if (successMessage) {
-    <div class="alert success" role="status">{{ successMessage }}</div>
+    <div class="alert success" role="status">{{ successMessage | t }}</div>
   }
 
   <div class="stats">
     <article class="stat">
       <div>
-        <span class="stat-label">Bennes</span>
+        <span class="stat-label">{{ 'res.bennes.stat' | t }}</span>
         <strong>{{ bennes.length }}</strong>
       </div>
-      <span class="stat-caption">enregistrées</span>
+      <span class="stat-caption">{{ 'res.bennes.registered' | t }}</span>
     </article>
 
     <article class="stat">
       <div>
-        <span class="stat-label">Disponibles</span>
+        <span class="stat-label">{{ 'res.availablePl' | t }}</span>
         <strong>{{ availableCount }}</strong>
       </div>
-      <span class="stat-caption">prêtes pour le transport</span>
+      <span class="stat-caption">{{ 'res.bennes.ready' | t }}</span>
     </article>
 
     <article class="stat">
       <div>
-        <span class="stat-label">Indisponibles</span>
+        <span class="stat-label">{{ 'res.unavailablePl' | t }}</span>
         <strong>{{ unavailableCount }}</strong>
       </div>
-      <span class="stat-caption">affectées ou en maintenance</span>
+      <span class="stat-caption">{{ 'res.bennes.busy' | t }}</span>
     </article>
   </div>
 
   <div class="grid">
     <form [formGroup]="form" (ngSubmit)="submit()" class="card form-card" novalidate>
       <span class="section-kicker">
-        {{ editingId ? 'Mise à jour' : 'Nouvelle benne' }}
+        {{ (editingId ? 'res.updating' : 'res.bennes.new') | t }}
       </span>
 
-      <h2>{{ editingId ? 'Modifier une benne' : 'Ajouter une benne' }}</h2>
-      <p class="card-sub">Renseignez les informations de la benne et sa disponibilité.</p>
+      <h2>{{ (editingId ? 'res.bennes.edit' : 'res.bennes.add') | t }}</h2>
+      <p class="card-sub">{{ 'res.bennes.formSub' | t }}</p>
 
       <div class="field">
-        <label for="reference">Référence *</label>
+        <label for="reference">{{ 'res.reference' | t }} *</label>
         <input id="reference" type="text" formControlName="reference"
-               placeholder="Ex. BEN-001" maxlength="50" />
+               [placeholder]="'res.bennes.refPh' | t" maxlength="50" />
 
         @if (form.controls['reference'].touched && form.controls['reference'].invalid) {
-          <small class="err">La référence est obligatoire.</small>
+          <small class="err">{{ 'res.bennes.refErr' | t }}</small>
         }
       </div>
 
             <div class="field">
-        <label for="type">Type de benne *</label>
+        <label for="type">{{ 'res.bennes.type' | t }} *</label>
 
         <select id="type" formControlName="type">
-          <option value="" disabled>Choisir un type de benne</option>
+          <option value="" disabled>{{ 'res.bennes.choose' | t }}</option>
 
           @for (type of benneTypes; track type) {
-            <option [value]="type">{{ type }}</option>
+            <option [value]="type">{{ type | tenum: 'benneType' }}</option>
           }
         </select>
 
         @if (form.controls['type'].touched && form.controls['type'].invalid) {
-          <small class="err">Veuillez sélectionner un type de benne.</small>
+          <small class="err">{{ 'res.bennes.typeErr' | t }}</small>
         }
       </div>
 
       <div class="field">
-        <label for="capacity">Capacité (kg) *</label>
+        <label for="capacity">{{ 'res.bennes.capacityKg' | t }} *</label>
         <input id="capacity" type="number" formControlName="capacity"
-               placeholder="Ex. 5000" />
+               [placeholder]="'res.bennes.capPh' | t" />
 
         @if (form.controls['capacity'].touched && form.controls['capacity'].invalid) {
-          <small class="err">La capacité est obligatoire.</small>
+          <small class="err">{{ 'res.bennes.capErr' | t }}</small>
         }
       </div>
 
       <div class="field">
-        <label for="registrationNumber">Matricule</label>
+        <label for="registrationNumber">{{ 'res.bennes.plate' | t }}</label>
         <input id="registrationNumber" type="text" formControlName="registrationNumber"
-               placeholder="Ex. 123 TU 4567 (facultatif)" maxlength="30" />
+               [placeholder]="'res.bennes.platePh' | t" maxlength="30" />
       </div>
 
       <label class="check">
         <input type="checkbox" formControlName="available" />
-        Benne disponible
+        {{ 'res.bennes.availableCheck' | t }}
       </label>
 
       <div class="actions">
         <button class="btn btn-primary" type="submit" [disabled]="saving">
-          {{ saving ? 'Enregistrement…' : (editingId ? 'Modifier' : 'Ajouter') }}
+          {{ (saving ? 'users.saving' : (editingId ? 'common.edit' : 'common.add')) | t }}
         </button>
 
         <button type="button" class="btn btn-ghost" (click)="resetForm()">
-          Annuler
+          {{ 'common.cancel' | t }}
         </button>
       </div>
     </form>
@@ -111,17 +111,17 @@
     <div class="card table-card">
       <div class="table-head">
         <div>
-          <span class="section-kicker">Parc matériel</span>
-          <h2>Liste des bennes</h2>
+          <span class="section-kicker">{{ 'res.fleet' | t }}</span>
+          <h2>{{ 'res.bennes.list' | t }}</h2>
         </div>
 
-        <div class="filters" role="group" aria-label="Filtrer par disponibilité">
+        <div class="filters" role="group" [attr.aria-label]="'res.filterAvail' | t">
           <button type="button" [class.active]="filterAvailable === 'all'"
-                  (click)="filterAvailable = 'all'">Toutes</button>
+                  (click)="filterAvailable = 'all'">{{ 'res.bennes.all' | t }}</button>
           <button type="button" [class.active]="filterAvailable === 'true'"
-                  (click)="filterAvailable = 'true'">Disponibles</button>
+                  (click)="filterAvailable = 'true'">{{ 'res.availablePl' | t }}</button>
           <button type="button" [class.active]="filterAvailable === 'false'"
-                  (click)="filterAvailable = 'false'">Indisponibles</button>
+                  (click)="filterAvailable = 'false'">{{ 'res.unavailablePl' | t }}</button>
         </div>
       </div>
 
@@ -129,10 +129,10 @@
         <table>
           <thead>
             <tr>
-              <th>Benne</th>
-              <th>Capacité</th>
-              <th>Matricule</th>
-              <th>Disponibilité</th>
+              <th>{{ 'res.bennes.benne' | t }}</th>
+              <th>{{ 'res.bennes.capacity' | t }}</th>
+              <th>{{ 'res.bennes.plate' | t }}</th>
+              <th>{{ 'res.availability' | t }}</th>
               <th></th>
             </tr>
           </thead>
@@ -144,13 +144,13 @@
                   <div class="member">
                     <span class="initial">{{ benne.type.charAt(0) || 'B' }}</span>
                     <div>
-                      <strong>{{ benne.reference }} — {{ benne.type }}</strong>
-                      <small>Réf. {{ benne.reference }}</small>
+                      <strong>{{ benne.reference }} — {{ benne.type | tenum: 'benneType' }}</strong>
+                      <small>{{ 'res.bennes.refShort' | t: { ref: benne.reference } }}</small>
                     </div>
                   </div>
                 </td>
 
-                <td>{{ benne.capacity }} kg</td>
+                <td>{{ benne.capacity | lnumber }} kg</td>
 
                 <td>{{ benne.registrationNumber || '—' }}</td>
 
@@ -160,8 +160,8 @@
                           [class.on]="benne.available"
                           [class.unavailable]="!benne.available"
                           (click)="toggleAvailability(benne)"
-                          [title]="benne.available ? 'Marquer indisponible' : 'Marquer disponible'">
-                    {{ benne.available ? 'Disponible' : 'Indisponible' }}
+                          [title]="(benne.available ? 'res.markUnavailable' : 'res.markAvailable') | t">
+                    {{ (benne.available ? 'res.available' : 'res.unavailable') | t }}
                   </button>
                 </td>
                 
@@ -169,7 +169,7 @@
                 <td>
                   <div class="row-actions">
                     <button class="icon-btn" type="button" (click)="editBenne(benne)"
-                            aria-label="Modifier" title="Modifier">
+                            [attr.aria-label]="'common.edit' | t" [title]="'common.edit' | t">
                       <svg viewBox="0 0 24 24">
                         <path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16v4Z"/>
                         <path d="M13.5 6.5l4 4"/>
@@ -177,7 +177,7 @@
                     </button>
 
                     <button class="icon-btn danger" type="button" (click)="deleteBenne(benne)"
-                            aria-label="Supprimer" title="Supprimer">
+                            [attr.aria-label]="'common.delete' | t" [title]="'common.delete' | t">
                       <svg viewBox="0 0 24 24">
                         <path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/>
                       </svg>
@@ -189,9 +189,9 @@
               <tr class="empty-row">
                 <td colspan="5">
                   <div class="empty">
-                    <p>{{ loading ? 'Chargement des bennes…' : 'Aucune benne trouvée' }}</p>
+                    <p>{{ (loading ? 'res.bennes.loading' : 'res.bennes.empty') | t }}</p>
                     @if (!loading) {
-                      <small>Ajoutez une benne depuis le formulaire ou changez de filtre.</small>
+                      <small>{{ 'res.bennes.emptyHint' | t }}</small>
                     }
                   </div>
                 </td>

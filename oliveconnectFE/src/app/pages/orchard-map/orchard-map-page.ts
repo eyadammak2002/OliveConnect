@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateEnumPipe } from '../../i18n/i18n.pipes';
 import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
@@ -5,6 +6,7 @@ import { HarvestRequestStatus } from '../../models/harvest-request.model';
 import { MaturityStatus } from '../../models/orchard.model';
 import { OrchardMapItem, OrchardMapSearchFilters, OrchardMapStatistics } from '../../models/orchard-map.model';
 import { AuthService } from '../../services/auth.service';
+import { enumLabel, translate } from '../../i18n/i18n.service';
 import { OrchardMapService } from '../../services/orchard-map.service';
 import * as L from 'leaflet';
 import { CalendarClock, Check, Clock, LucideIconData, Ruler, Sprout, TriangleAlert, User } from 'lucide-angular';
@@ -22,7 +24,7 @@ const MARKER_STYLE: Record<MarkerKind, { color: string; icon: LucideIconData }> 
 
 @Component({
   selector: 'app-orchard-map-page',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe, TranslateEnumPipe, ReactiveFormsModule],
   templateUrl: './orchard-map-page.html',
   styleUrl: './orchard-map-page.css',
 })
@@ -79,7 +81,7 @@ export class OrchardMapPage implements OnInit, AfterViewInit, OnDestroy {
     this.map = createOliveMap(this.mapElement.nativeElement, {
       center: [34.7406, 10.7603],
       zoom: 9,
-      recenter: { title: 'Recentrer sur les vergers affichés', onClick: () => this.fitToMarkers() },
+      recenter: { title: () => translate('map.recenter'), onClick: () => this.fitToMarkers() },
     });
     this.markers = L.layerGroup().addTo(this.map);
     this.renderMarkers();
@@ -152,27 +154,16 @@ export class OrchardMapPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   maturityLabel(status: MaturityStatus): string {
-    return {
-      UNKNOWN: 'Non renseignée',
-      NOT_READY: 'Pas encore mûre',
-      OPTIMAL: 'Maturité optimale',
-      URGENT: 'Urgente',
-    }[status];
+    return enumLabel('maturityStatus', status);
   }
 
   harvestLabel(status: HarvestRequestStatus | null): string {
-    if (status === null) return 'Aucune demande';
-    return {
-      PENDING: 'En attente',
-      APPROVED: 'Approuvée',
-      SCHEDULED: 'Planifiée',
-      CANCELLED: 'Annulée',
-      COMPLETED: 'Terminée',
-    }[status];
+    if (status === null) return translate('map.noRequest');
+    return enumLabel('requestStatus', status);
   }
 
   coordinateLabel(value: number | null): string {
-    return value === null ? 'Non renseignée' : value.toFixed(6);
+    return value === null ? translate('common.notProvided') : value.toFixed(6);
   }
 
   googleMapsDirectionsUrl(orchard: OrchardMapItem): string | null {
@@ -221,19 +212,19 @@ export class OrchardMapPage implements OnInit, AfterViewInit, OnDestroy {
 
   private popup(orchard: OrchardMapItem, color: string, icon: LucideIconData): HTMLElement {
     const rows = [
-      { icon: User, label: 'Agriculteur', value: orchard.farmerName },
-      { icon: Sprout, label: 'Maturité', value: this.maturityLabel(orchard.maturityStatus) },
+      { icon: User, label: translate('map.farmer'), value: orchard.farmerName },
+      { icon: Sprout, label: translate('map.maturity'), value: this.maturityLabel(orchard.maturityStatus) },
     ];
-    if (orchard.oliveVarieties) rows.push({ icon: Sprout, label: 'Variétés', value: orchard.oliveVarieties });
-    if (Number.isFinite(orchard.area)) rows.push({ icon: Ruler, label: 'Surface', value: `${orchard.area} ha` });
+    if (orchard.oliveVarieties) rows.push({ icon: Sprout, label: translate('map.varieties'), value: orchard.oliveVarieties });
+    if (Number.isFinite(orchard.area)) rows.push({ icon: Ruler, label: translate('map.surface'), value: `${orchard.area} ha` });
     return ocPopup({
-      kicker: 'Verger',
+      kicker: translate('map.orchard'),
       title: orchard.orchardName,
       color,
       icon,
       badge: { label: this.harvestLabel(orchard.harvestStatus), color },
       rows,
-      footer: orchard.urgentAlert ? (orchard.alerts.length ? orchard.alerts.join(' · ') : 'Alerte urgente') : undefined,
+      footer: orchard.urgentAlert ? (orchard.alerts.length ? orchard.alerts.join(' · ') : translate('map.urgentAlert')) : undefined,
     });
   }
 
@@ -247,7 +238,7 @@ export class OrchardMapPage implements OnInit, AfterViewInit, OnDestroy {
 
   private showError(error: { status?: number }): void {
     this.error.set(error.status === 0
-      ? 'Backend injoignable sur le port 8080.'
-      : 'Impossible de charger les données de la carte.');
+      ? 'common.errors.unreachable'
+      : 'map.errLoad');
   }
 }

@@ -1,3 +1,5 @@
+import { enumLabel, locale, translate } from '../../../i18n/i18n.service';
+import { TranslatePipe } from '../../../i18n/i18n.pipes';
 import { Component, computed, input, signal } from '@angular/core';
 import { PressoirStats, PressoirsStats } from '../../../models/admin-stats.model';
 import { LEVEL_COLORS, SERIES_COLORS, fmtAcidity, fmtInt, fmtPercent, fmtTonnes } from '../stats-format';
@@ -22,23 +24,24 @@ interface Row {
 
 /** Pressoirs : barres horizontales comparatives sur une métrique réellement enregistrée, au choix. */
 @Component({
+  imports: [TranslatePipe],
   selector: 'app-stats-pressoirs',
   template: `
     @if (!data().items.length) {
       <div class="chart-empty">
-        <strong>Aucun pressoir à comparer</strong>
-        <span>Aucun pressoir actif ni aucune réception sur la période.</span>
+        <strong>{{ 'charts.mills.empty' | t }}</strong>
+        <span>{{ 'charts.mills.emptyText' | t }}</span>
       </div>
     } @else {
       <div class="capacity-summary">
-        <div><span>Poids reçu</span><strong>{{ t(data().totalReceivedTonnes) }}</strong></div>
-        <div><span>Capacité de la période</span><strong>{{ t(data().totalCapacityTonnes) }}</strong></div>
-        <div><span>Charge moyenne</span><strong>{{ pct(data().averageLoadPercent) }}</strong></div>
-        <div><span>Réceptions</span><strong>{{ totalReceipts() }}</strong></div>
+        <div><span>{{ 'charts.mills.mReceived' | t }}</span><strong>{{ t(data().totalReceivedTonnes) }}</strong></div>
+        <div><span>{{ 'charts.mills.capacity' | t }}</span><strong>{{ t(data().totalCapacityTonnes) }}</strong></div>
+        <div><span>{{ 'charts.mills.avgLoad' | t }}</span><strong>{{ pct(data().averageLoadPercent) }}</strong></div>
+        <div><span>{{ 'charts.mills.mReceipts' | t }}</span><strong>{{ totalReceipts() }}</strong></div>
       </div>
 
       <div class="metric-bar">
-        <div class="seg-control" role="group" aria-label="Métrique comparée">
+        <div class="seg-control" role="group" [attr.aria-label]="'charts.mills.metric' | t">
           @for (m of metrics; track m.value) {
             <button type="button" [class.on]="metric() === m.value" [attr.aria-pressed]="metric() === m.value" (click)="metric.set(m.value)">{{ m.label }}</button>
           }
@@ -52,19 +55,19 @@ interface Row {
             <span><i class="key-box" [style.background]="levels.ok"></i>&lt; 70 %</span>
             <span><i class="key-box" [style.background]="levels.high"></i>70 – 90 %</span>
             <span><i class="key-box" [style.background]="levels.saturated"></i>&gt; 90 %</span>
-            <span><i class="key-box track"></i>Capacité de la période</span>
+            <span><i class="key-box track"></i>{{ 'charts.mills.capacity' | t }}</span>
           }
           @case ('received') {
-            <span><i class="key-box" [style.background]="receivedColor"></i>Accepté</span>
-            <span><i class="key-box" [style.background]="refusedColor"></i>Refusé</span>
+            <span><i class="key-box" [style.background]="receivedColor"></i>{{ 'charts.mills.accepted' | t }}</span>
+            <span><i class="key-box" [style.background]="refusedColor"></i>{{ 'charts.mills.refused' | t }}</span>
           }
           @case ('receipts') {
-            <span><i class="key-box" [style.background]="receivedColor"></i>Réceptions acceptées</span>
-            <span><i class="key-box" [style.background]="refusedColor"></i>Réceptions refusées</span>
+            <span><i class="key-box" [style.background]="receivedColor"></i>{{ 'charts.mills.receiptsAccepted' | t }}</span>
+            <span><i class="key-box" [style.background]="refusedColor"></i>{{ 'charts.mills.receiptsRefused' | t }}</span>
           }
           @default {
-            <span><i class="key-box" [style.background]="levels.ok"></i>Capacité disponible déclarée</span>
-            <span><i class="key-box track"></i>Capacité journalière</span>
+            <span><i class="key-box" [style.background]="levels.ok"></i>{{ 'charts.mills.declared' | t }}</span>
+            <span><i class="key-box track"></i>{{ 'charts.mills.daily' | t }}</span>
           }
         }
       </div>
@@ -75,9 +78,9 @@ interface Row {
               tabindex="0" (focus)="hover.set(row.item.id)" (blur)="hover.set(null)" [attr.aria-label]="row.item.name + ' : ' + row.value">
             <div class="h-head">
               <strong>{{ row.item.name }}</strong>
-              @if (row.item.id === data().mostLoadedId) { <span class="badge warm">Le plus sollicité</span> }
-              @if (row.item.id === data().mostAvailableId) { <span class="badge cool">Plus grande capacité disponible</span> }
-              @if (!row.item.active) { <span class="badge muted">Inactif</span> }
+              @if (row.item.id === data().mostLoadedId) { <span class="badge warm">{{ 'charts.mills.mostLoaded' | t }}</span> }
+              @if (row.item.id === data().mostAvailableId) { <span class="badge cool">{{ 'charts.mills.mostAvailable' | t }}</span> }
+              @if (!row.item.active) { <span class="badge muted">{{ 'enums.orchardStatus.INACTIVE' | t }}</span> }
               <span class="h-value">
                 @if (metric() === 'load') { <span class="level" [attr.data-level]="row.level">{{ levelLabel(row.level) }}</span> }
                 <strong>{{ row.value }}</strong>
@@ -101,14 +104,14 @@ interface Row {
             @if (hover() === row.item.id) {
               <div class="tooltip row-tip" role="status">
                 <span class="tt-title">{{ row.item.name }}</span>
-                <span class="tt-row"><strong>{{ t(row.item.receivedTonnes) }}</strong>reçues (acceptées)</span>
-                <span class="tt-row"><strong>{{ t(row.item.refusedTonnes) }}</strong>refusées</span>
-                <span class="tt-row"><strong>{{ row.item.receipts }}</strong>réceptions dont {{ row.item.refusedReceipts }} refusée(s)</span>
-                <span class="tt-row"><strong>{{ row.item.collectes }}</strong>collecte(s) destinée(s) au pressoir</span>
-                <span class="tt-row"><strong>{{ t(row.item.capacityTonnes) }}</strong>capacité de la période ({{ t(row.item.dailyCapacityTonnes) }}/j)</span>
-                <span class="tt-row"><strong>{{ pct(row.item.loadPercent) }}</strong>charge reçue</span>
-                <span class="tt-row"><strong>{{ t(row.item.availableTonnes) }}</strong>disponible déclarée{{ row.item.capacityUpdatedAt ? ' le ' + date(row.item.capacityUpdatedAt) : '' }}</span>
-                <span class="tt-row muted"><strong>{{ acid(row.item.averageAcidity) }}</strong>acidité moyenne</span>
+                <span class="tt-row"><strong>{{ t(row.item.receivedTonnes) }}</strong>{{ 'charts.mills.tipReceived' | t }}</span>
+                <span class="tt-row"><strong>{{ t(row.item.refusedTonnes) }}</strong>{{ 'charts.mills.tipRefused' | t }}</span>
+                <span class="tt-row"><strong>{{ row.item.receipts }}</strong>{{ 'charts.mills.tipReceipts' | t: { count: row.item.refusedReceipts } }}</span>
+                <span class="tt-row"><strong>{{ row.item.collectes }}</strong>{{ 'charts.mills.tipCollectes' | t }}</span>
+                <span class="tt-row"><strong>{{ t(row.item.capacityTonnes) }}</strong>{{ 'charts.mills.tipCapacity' | t: { daily: t(row.item.dailyCapacityTonnes) } }}</span>
+                <span class="tt-row"><strong>{{ pct(row.item.loadPercent) }}</strong>{{ 'charts.mills.tipLoad' | t }}</span>
+                <span class="tt-row"><strong>{{ t(row.item.availableTonnes) }}</strong>{{ (row.item.capacityUpdatedAt ? 'charts.mills.tipAvailableOn' : 'charts.mills.tipAvailable') | t: { date: row.item.capacityUpdatedAt ? date(row.item.capacityUpdatedAt) : '' } }}</span>
+                <span class="tt-row muted"><strong>{{ acid(row.item.averageAcidity) }}</strong>{{ 'charts.avgAcidity' | t }}</span>
               </div>
             }
           </li>
@@ -124,20 +127,20 @@ export class StatsPressoirs {
   readonly receivedColor = SERIES_COLORS[1];
   readonly refusedColor = REFUSED_COLOR;
   readonly metrics: { value: Metric; label: string }[] = [
-    { value: 'load', label: 'Charge de capacité' },
-    { value: 'received', label: 'Poids reçu' },
-    { value: 'receipts', label: 'Réceptions' },
-    { value: 'available', label: 'Capacité disponible' },
+    { value: 'load', get label() { return translate('charts.mills.mLoad'); } },
+    { value: 'received', get label() { return translate('charts.mills.mReceived'); } },
+    { value: 'receipts', get label() { return translate('charts.mills.mReceipts'); } },
+    { value: 'available', get label() { return translate('charts.mills.mAvailable'); } },
   ];
   readonly metric = signal<Metric>('load');
   readonly hover = signal<string | null>(null);
 
   readonly totalReceipts = computed(() => this.data().items.reduce((sum, p) => sum + p.receipts, 0));
   readonly note = computed(() => ({
-    load: 'Poids reçu (non refusé) rapporté à la capacité journalière × jours de la période.',
-    received: 'Poids des réceptions de la période, acceptées et refusées.',
-    receipts: 'Nombre de réceptions de la période, acceptées et refusées.',
-    available: 'Capacité disponible déclarée par chaque pressoir (valeur actuelle, indépendante de la période).',
+    load: translate('charts.mills.nLoad'),
+    received: translate('charts.mills.nReceived'),
+    receipts: translate('charts.mills.nReceipts'),
+    available: translate('charts.mills.nAvailable'),
   })[this.metric()]);
 
   readonly rows = computed<Row[]>(() => {
@@ -158,36 +161,36 @@ export class StatsPressoirs {
       const level = this.level(item);
       switch (metric) {
         case 'load': {
-          if (item.capacityTonnes <= 0) return { item, level, bars: [], track: null, value: '—', empty: 'Capacité non enregistrée' };
+          if (item.capacityTonnes <= 0) return { item, level, bars: [], track: null, value: '—', empty: translate('charts.mills.noCapacity') };
           const base = Math.max(item.capacityTonnes, item.receivedTonnes);
           return { item, level, track: (base / maxCapacity) * 100, value: this.pct(item.loadPercent), empty: null,
-            bars: [{ key: 'received', label: 'Reçu', width: (item.receivedTonnes / base) * 100,
+            bars: [{ key: 'received', label: translate('charts.mills.received'), width: (item.receivedTonnes / base) * 100,
               color: this.levels[level === 'none' ? 'ok' : level], value: this.t(item.receivedTonnes) }] };
         }
         case 'received': {
           const total = item.receivedTonnes + item.refusedTonnes;
-          return { item, level, track: null, value: this.t(item.receivedTonnes), empty: total ? null : 'Aucune réception sur la période',
+          return { item, level, track: null, value: this.t(item.receivedTonnes), empty: total ? null : translate('charts.mills.noReceipts'),
             bars: [
-              { key: 'ok', label: 'Accepté', width: (item.receivedTonnes / maxReceived) * 100, color: this.receivedColor, value: this.t(item.receivedTonnes) },
-              { key: 'ko', label: 'Refusé', width: (item.refusedTonnes / maxReceived) * 100, color: REFUSED_COLOR, value: this.t(item.refusedTonnes) },
+              { key: 'ok', label: translate('charts.mills.accepted'), width: (item.receivedTonnes / maxReceived) * 100, color: this.receivedColor, value: this.t(item.receivedTonnes) },
+              { key: 'ko', label: translate('charts.mills.refused'), width: (item.refusedTonnes / maxReceived) * 100, color: REFUSED_COLOR, value: this.t(item.refusedTonnes) },
             ] };
         }
         case 'receipts': {
           const accepted = item.receipts - item.refusedReceipts;
-          return { item, level, track: null, value: `${fmtInt(item.receipts)} réception${item.receipts > 1 ? 's' : ''}`,
-            empty: item.receipts ? null : 'Aucune réception sur la période',
+          return { item, level, track: null, value: translate('stats.receiptsCount', { count: item.receipts }),
+            empty: item.receipts ? null : translate('charts.mills.noReceipts'),
             bars: [
-              { key: 'ok', label: 'Acceptées', width: (accepted / maxReceipts) * 100, color: this.receivedColor, value: `${accepted} acceptée${accepted > 1 ? 's' : ''}` },
-              { key: 'ko', label: 'Refusées', width: (item.refusedReceipts / maxReceipts) * 100, color: REFUSED_COLOR, value: `${item.refusedReceipts} refusée${item.refusedReceipts > 1 ? 's' : ''}` },
+              { key: 'ok', label: translate('charts.mills.acceptedPl'), width: (accepted / maxReceipts) * 100, color: this.receivedColor, value: translate('charts.mills.acceptedCount', { count: accepted }) },
+              { key: 'ko', label: translate('charts.mills.refusedPl'), width: (item.refusedReceipts / maxReceipts) * 100, color: REFUSED_COLOR, value: translate('charts.mills.refusedCount', { count: item.refusedReceipts }) },
             ] };
         }
         default: {
           if (item.dailyCapacityTonnes <= 0 && item.availableTonnes <= 0) {
-            return { item, level, bars: [], track: null, value: '—', empty: 'Capacité non enregistrée' };
+            return { item, level, bars: [], track: null, value: '—', empty: translate('charts.mills.noCapacity') };
           }
           const base = Math.max(item.dailyCapacityTonnes, item.availableTonnes);
           return { item, level, track: (base / maxDaily) * 100, value: this.t(item.availableTonnes), empty: null,
-            bars: [{ key: 'available', label: 'Disponible', width: (item.availableTonnes / base) * 100, color: this.levels.ok, value: this.t(item.availableTonnes) }] };
+            bars: [{ key: 'available', label: enumLabel('resourceStatus', 'AVAILABLE'), width: (item.availableTonnes / base) * 100, color: this.levels.ok, value: this.t(item.availableTonnes) }] };
         }
       }
     });
@@ -205,7 +208,7 @@ export class StatsPressoirs {
   }
 
   levelLabel(level: Level): string {
-    return { ok: 'Disponible', high: 'Charge élevée', saturated: 'Saturation', none: 'Capacité non enregistrée' }[level];
+    return { ok: enumLabel('resourceStatus', 'AVAILABLE'), high: translate('charts.mills.high'), saturated: translate('charts.mills.saturated'), none: translate('charts.mills.noCapacity') }[level];
   }
 
   t(value: number): string {
@@ -217,10 +220,10 @@ export class StatsPressoirs {
   }
 
   acid(value: number | null): string {
-    return value === null ? 'non mesurée' : fmtAcidity(value);
+    return value === null ? translate('charts.notMeasured') : fmtAcidity(value);
   }
 
   date(value: string): string {
-    return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(value));
+    return new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(value));
   }
 }

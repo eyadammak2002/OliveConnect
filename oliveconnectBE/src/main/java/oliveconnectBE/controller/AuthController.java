@@ -57,4 +57,11 @@ public class AuthController {
     public UserResponse currentUser(Authentication authentication) {
         return authService.currentUser(UUID.fromString(authentication.getName()));
     }
+
+    /** Langue préférée du compte connecté (identité lue dans le jeton). Corps : {@code {"language": "fr" | "en"}}. */
+    @org.springframework.web.bind.annotation.PutMapping("/me/language")
+    public UserResponse updateLanguage(Authentication authentication,
+                                       @RequestBody java.util.Map<String, String> body) {
+        return authService.updateLanguage(UUID.fromString(authentication.getName()), body.get("language"));
+    }
 }

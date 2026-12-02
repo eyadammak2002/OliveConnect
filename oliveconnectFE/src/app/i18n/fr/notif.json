@@ -1,0 +1,19 @@
+{
+  "notif": {
+    "errLoad": "Impossible de charger les notifications.",
+    "errRead": "Impossible de marquer les notifications comme lues.",
+    "counts": "{total} notification(s) · {unread} non lue(s)",
+    "markAll": "Tout marquer comme lu",
+    "openLinked": "ouvrir la page liée",
+    "kicker": "Centre de suivi",
+    "title": "Notifications",
+    "subtitle": "Restez informé des dernières alertes et événements importants.",
+    "loading": "Chargement des notifications…",
+    "empty": "Aucune notification pour le moment.",
+    "emptyText": "Vous serez informé ici des nouvelles alertes et activités importantes.",
+    "history": "Historique",
+    "unread": "Non lue",
+    "refreshAria": "Actualiser les notifications",
+    "generic": "Notification"
+  }
+}

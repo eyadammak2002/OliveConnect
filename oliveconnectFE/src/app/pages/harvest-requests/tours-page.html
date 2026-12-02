@@ -2,16 +2,16 @@
   @if (!isLeader()) {
     <header class="oc-banner">
       <div class="oc-banner-copy">
-        <h1>{{ isManager() ? 'Planification des tournées' : 'Calendrier des tournées' }}</h1>
-        <p>{{ isManager() ? 'Choisissez une date, composez la tournée et vérifiez capacités et météo avant validation.' : 'Suivi des tournées planifiées et des ressources mobilisées.' }}</p>
+        <h1>{{ (isManager() ? 'toursPage.managerTitle' : 'toursPage.calendarTitle') | t }}</h1>
+        <p>{{ (isManager() ? 'toursPage.managerSub' : 'toursPage.calendarSub') | t }}</p>
       </div>
     </header>
   } @else {
     <header class="tours-header">
       <div>
-        <span class="eyebrow">Opérations de récolte</span>
-        <h1>{{ isManager() ? 'Planification des tournées' : isLeader() ? 'Mes tournées terrain' : 'Calendrier des tournées' }}</h1>
-        <p>{{ isManager() ? 'Choisissez une date, composez la tournée et vérifiez capacités et météo avant validation.' : isLeader() ? 'Consultez vos missions et suivez leur avancement.' : 'Suivi des tournées planifiées et des ressources mobilisées.' }}</p>
+        <span class="eyebrow">{{ 'toursPage.kicker' | t }}</span>
+        <h1>{{ (isManager() ? 'toursPage.managerTitle' : isLeader() ? 'toursPage.leaderTitle' : 'toursPage.calendarTitle') | t }}</h1>
+        <p>{{ (isManager() ? 'toursPage.managerSub' : isLeader() ? 'toursPage.leaderSub' : 'toursPage.calendarSub') | t }}</p>
       </div>
     </header>
   }
@@ -22,45 +22,46 @@
   @if (isManager()) { <app-tour-planner (saved)="load()" /> }
 
   <section class="tour-list" aria-labelledby="tours-title">
-    <div class="section-heading"><div><span class="eyebrow">{{ isLeader() ? 'Affectations terrain' : 'Calendrier opérationnel' }}</span><h2 id="tours-title">{{ isLeader() ? 'Tournées assignées' : 'Tournées planifiées' }}</h2></div><span class="tour-count">{{ tours().length }}</span></div>
-    @if (loading()) { <p class="empty">Chargement des tournées…</p> }
+    <div class="section-heading"><div><span class="eyebrow">{{ (isLeader() ? 'toursPage.leaderKicker' : 'toursPage.opsKicker') | t }}</span><h2 id="tours-title">{{ (isLeader() ? 'toursPage.assigned' : 'cmDash.toursPlanned') | t }}</h2></div><span class="tour-count">{{ tours().length }}</span></div>
+    @if (loading()) { <p class="empty">{{ 'toursPage.loading' | t }}</p> }
     @else if (tours().length) {
       @for (tour of tours(); track tour.id) {
         <article class="tour-row">
-          <div class="tour-date"><strong>{{ tour.scheduledDate | date:'dd' }}</strong><span>{{ tour.scheduledDate | date:'MMM yyyy' }}</span><small>{{ tour.scheduledDate | date:'HH:mm' }}</small></div>
+          <div class="tour-date"><strong>{{ tour.scheduledDate | ldate:'dd' }}</strong><span>{{ tour.scheduledDate | ldate:'MMM yyyy' }}</span><small>{{ tour.scheduledDate | ldate:'HH:mm' }}</small></div>
           <div class="tour-content">
             <div class="tour-title"><div><h3>{{ tour.teamLeaderName }}</h3><span class="tour-status" [attr.data-status]="tour.status">{{ statusLabel(tour.status) }}</span></div>
-              @if (tour.status === 'COMPLETED') { <strong class="harvested">{{ tour.harvestedQuantityKg | number }} kg récoltés</strong> }
+              @if (tour.status === 'COMPLETED') { <strong class="harvested">{{ tour.harvestedKg === null ? ('toursPage.noQty' | t) : ('toursPage.kgHarvested' | t: { kg: (tour.harvestedKg | lnumber:'1.0-0') }) }}</strong> }
             </div>
-            @if (tour.pressoirName) { <p class="resource-line">Destination : <strong>{{ tour.pressoirName }}</strong></p> }
+            @if (tour.pressoirName) { <p class="resource-line">{{ 'toursPage.destination' | t }} <strong>{{ tour.pressoirName }}</strong></p> }
             @if (resourceNames(tour).length) { <p class="resource-line">{{ resourceNames(tour).join(' · ') }}</p> }
             @if (tour.resourcesSummary) { <p class="resource-line">{{ tour.resourcesSummary }}</p> }
             @if (tour.notes) { <p class="tour-notes">{{ tour.notes }}</p> }
             <div class="orchard-stops">
               @for (request of orderedRequests(tour); track request.id) {
-                <div class="stop"><span class="stop-dot"></span><div><strong>{{ request.orchardName }} @if (request.requestType === 'URGENT') { <span class="urgent-badge">URGENT</span> }</strong><small>{{ request.farmerName }} · {{ request.estimatedQuantityKg | number }} kg · {{ request.requestType === 'URGENT' ? 'Urgente' : 'Planifiée' }}</small>@if (request.urgencyReason) { <small class="urgent-reason">Motif : {{ request.urgencyReason }}</small> }</div></div>
+                <div class="stop"><span class="stop-dot"></span><div><strong>{{ request.orchardName }} @if (request.requestType === 'URGENT') { <span class="urgent-badge">{{ 'requests.urgentBadge' | t }}</span> }</strong><small>{{ request.farmerName }} · {{ request.estimatedQuantityKg | lnumber }} kg · {{ request.requestType === 'URGENT' ? 'Urgente' : 'Planifiée' }}</small>@if (request.urgencyReason) { <small class="urgent-reason">Motif : {{ request.urgencyReason }}</small> }</div></div>
               }
             </div>
             @if (isManager() && tour.status === 'PLANNED') {
-              <div class="tour-actions"><button type="button" class="text-button" (click)="edit(tour)">Modifier</button><button type="button" class="text-button danger" (click)="cancel(tour)">Annuler la tournée</button></div>
+              <div class="tour-actions"><button type="button" class="text-button" (click)="edit(tour)">{{ 'common.edit' | t }}</button><button type="button" class="text-button danger" (click)="cancel(tour)">{{ 'toursPage.cancelTour' | t }}</button></div>
             }
             @if (isLeader() && tour.status === 'PLANNED') {
-              <div class="tour-actions"><button type="button" class="primary-button compact" (click)="start(tour)">Démarrer la tournée</button></div>
+              <div class="tour-actions"><button type="button" class="primary-button compact" (click)="start(tour)">{{ 'toursPage.start' | t }}</button></div>
             }
             @if (isLeader() && tour.status === 'IN_PROGRESS') {
               @if (completingId() === tour.id) {
                 <form class="completion-form" [formGroup]="completionForm" (ngSubmit)="complete(tour)">
-                  <label class="field"><span>Quantité récoltée (kg)</span><input type="number" min="0" formControlName="harvestedQuantityKg" /></label>
-                  <label class="field"><span>Remarques terrain</span><textarea rows="2" formControlName="notes"></textarea></label>
-                  <button type="submit" class="primary-button compact" [disabled]="completionForm.invalid">Clôturer la tournée</button>
+                  <label class="field"><span>{{ 'toursPage.qty' | t }}</span><input type="number" min="0" formControlName="harvestedQuantityKg" />
+                    @if (completionForm.controls.harvestedQuantityKg.disabled) { <small>{{ 'toursPage.sumNote' | t }}</small> }</label>
+                  <label class="field"><span>{{ 'toursPage.notes' | t }}</span><textarea rows="2" formControlName="notes"></textarea></label>
+                  <button type="submit" class="primary-button compact" [disabled]="completionForm.invalid">{{ 'toursPage.closeTour' | t }}</button>
                 </form>
               } @else {
-                <div class="tour-actions"><button type="button" class="primary-button compact" (click)="beginCompletion(tour)">Terminer la tournée</button></div>
+                <div class="tour-actions"><button type="button" class="primary-button compact" (click)="beginCompletion(tour)">{{ 'toursPage.finish' | t }}</button></div>
               }
             }
           </div>
         </article>
       }
-    } @else { <p class="empty">Aucune tournée à afficher.</p> }
+    } @else { <p class="empty">{{ 'toursPage.none' | t }}</p> }
   </section>
 </main>

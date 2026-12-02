@@ -1,5 +1,7 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, effect, input, output, viewChild } from '@angular/core';
 import * as L from 'leaflet';
+import { translate } from '../../i18n/i18n.service';
+import { TranslatePipe } from '../../i18n/i18n.pipes';
 import { MapPin } from 'lucide-angular';
 import { OC_MAP_COLORS, createOliveMap, ocMarkerIcon } from '../olive-map/olive-map';
 
@@ -8,7 +10,8 @@ const TUNISIA_ZOOM = 6;
 
 @Component({
   selector: 'app-location-picker',
-  template: `<div #mapHost class="location-map" role="application" aria-label="Carte de l’emplacement du verger"></div>`,
+  imports: [TranslatePipe],
+  template: `<div #mapHost class="location-map" role="application" [attr.aria-label]="'map.pickerAria' | t"></div>`,
   styles: `
     :host { display: block; }
     .location-map { height: 280px; }
@@ -37,7 +40,7 @@ export class LocationPicker implements AfterViewInit, OnDestroy {
       center: TUNISIA_CENTER,
       zoom: TUNISIA_ZOOM,
       scrollWheelZoom: true,
-      recenter: { title: 'Recentrer sur l’emplacement du verger', onClick: () => this.recenter() },
+      recenter: { title: () => translate('map.pickerRecenter'), onClick: () => this.recenter() },
     });
     this.map.on('click', (event: L.LeafletMouseEvent) =>
       this.positionChange.emit({ latitude: event.latlng.lat, longitude: event.latlng.lng }));
@@ -72,7 +75,7 @@ export class LocationPicker implements AfterViewInit, OnDestroy {
       this.marker = L.marker([lat, lng], {
         icon: ocMarkerIcon({ color: OC_MAP_COLORS.forest, icon: MapPin, size: 36 }),
         draggable: true,
-        title: 'Emplacement du verger (déplaçable)',
+        title: translate('map.pickerMarker'),
       }).addTo(this.map);
       this.marker.on('dragend', () => {
         const { lat: newLat, lng: newLng } = this.marker!.getLatLng();

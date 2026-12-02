@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { LocaleNumberPipe, TranslateEnumPipe, TranslatePipe } from '../../../i18n/i18n.pipes';
 import { FormsModule } from '@angular/forms';
 import { TeamLeaderStore } from '../team-leader.store';
 import { FieldOrchard, Maturity, ORCHARD_STATUS_LABEL, OrchardStatus, progressOf } from '../team-leader.model';
@@ -9,59 +9,59 @@ const norm = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').t
 
 @Component({
   selector: 'app-tl-harvests',
-  imports: [DecimalPipe, FormsModule, TlIcon, TlStatus, TlProgress, TlEmpty],
+  imports: [LocaleNumberPipe, TranslatePipe, TranslateEnumPipe, FormsModule, TlIcon, TlStatus, TlProgress, TlEmpty],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="tl-title">
-      <div><h1>Suivi des récoltes</h1><p>Vergers affectés, quantités et progression.</p></div>
-      <button class="btn primary" type="button" (click)="store.harvestModal.set({})"><tl-icon name="scale" [size]="16" /> Enregistrer une récolte</button>
+      <div><h1>{{ 'tl.nav.harvests' | t }}</h1><p>{{ 'tl.hv.sub' | t }}</p></div>
+      <button class="btn primary" type="button" (click)="store.harvestModal.set({})"><tl-icon name="scale" [size]="16" /> {{ 'tl.recordHarvest' | t }}</button>
     </div>
 
     <article class="tl-card">
       <div class="tl-filters" role="search">
-        <div class="wide"><input type="search" placeholder="Rechercher un verger ou un agriculteur…" aria-label="Recherche"
+        <div class="wide"><input type="search" [placeholder]="'tl.hv.searchPh' | t" [attr.aria-label]="'tl.hv.search' | t"
               [ngModel]="store.search()" (ngModelChange)="store.search.set($event)"></div>
-        <select aria-label="Statut" [ngModel]="status()" (ngModelChange)="status.set($event)">
-          <option value="">Tous les statuts</option>
+        <select [attr.aria-label]="'common.status' | t" [ngModel]="status()" (ngModelChange)="status.set($event)">
+          <option value="">{{ 'tl.hv.allStatuses' | t }}</option>
           @for (s of statuses; track s) { <option [value]="s">{{ label[s] }}</option> }
         </select>
-        <select aria-label="Maturité" [ngModel]="maturity()" (ngModelChange)="maturity.set($event)">
-          <option value="">Toutes maturités</option>
-          @for (m of maturities; track m) { <option [value]="m">{{ m }}</option> }
+        <select [attr.aria-label]="'tl.maturity' | t" [ngModel]="maturity()" (ngModelChange)="maturity.set($event)">
+          <option value="">{{ 'tl.hv.allMaturities' | t }}</option>
+          @for (m of maturities; track m) { <option [value]="m">{{ m | tenum: 'tlMaturity' }}</option> }
         </select>
-        <select aria-label="Tournée" [ngModel]="tourId()" (ngModelChange)="tourId.set($event)">
-          <option value="">Toutes les tournées</option>
+        <select [attr.aria-label]="'tl.tour' | t" [ngModel]="tourId()" (ngModelChange)="tourId.set($event)">
+          <option value="">{{ 'tl.orch.allTours' | t }}</option>
           @for (t of store.tours(); track t.id) { <option [value]="t.id">{{ t.reference }}</option> }
         </select>
-        <input type="date" aria-label="Date de la tournée" [ngModel]="date()" (ngModelChange)="date.set($event)">
+        <input type="date" [attr.aria-label]="'tl.hv.tourDate' | t" [ngModel]="date()" (ngModelChange)="date.set($event)">
       </div>
 
       @if (store.loading()) {
         <div class="skeleton" style="height:260px"></div>
       } @else if (rows().length === 0) {
-        <tl-empty icon="search" title="Aucun verger trouvé">Modifiez vos filtres ou votre recherche.</tl-empty>
+        <tl-empty icon="search" [title]="'tl.hv.noneFound' | t">{{ 'tl.hv.noneText' | t }}</tl-empty>
       } @else {
         <div class="tl-table-wrap stack">
           <table class="tl-table">
             <thead><tr>
-              <th>Verger</th><th>Agriculteur</th><th class="num">Surface (ha)</th><th>Variété</th><th>Maturité</th>
-              <th class="num">Estimé (kg)</th><th class="num">Récolté (kg)</th><th>Progression</th><th>Statut</th><th>Actions</th>
+              <th>{{ 'map.orchard' | t }}</th><th>{{ 'tl.farmer' | t }}</th><th class="num">{{ 'tl.hv.areaHa' | t }}</th><th>{{ 'tl.variety' | t }}</th><th>{{ 'tl.maturity' | t }}</th>
+              <th class="num">{{ 'tl.estimatedKg' | t }}</th><th class="num">{{ 'tl.harvestedKg' | t }}</th><th>{{ 'tl.hv.progress' | t }}</th><th>{{ 'common.status' | t }}</th><th>{{ 'common.actions' | t }}</th>
             </tr></thead>
             <tbody>
               @for (o of rows(); track o.id) {
                 <tr>
                   <td><strong>{{ o.name }}</strong><small>{{ tourRef(o.tourId) }}</small></td>
                   <td>{{ o.farmer }}</td>
-                  <td class="num">{{ o.areaHa !== null ? (o.areaHa | number: '1.0-1' : 'fr') : '—' }}</td><td>{{ o.variety }}</td>
-                  <td><span class="tl-pill">{{ o.maturity }}</span></td>
-                  <td class="num">{{ o.estimatedKg | number: '1.0-0' : 'fr' }}</td>
-                  <td class="num">{{ o.harvestedKg | number: '1.0-0' : 'fr' }}</td>
+                  <td class="num">{{ o.areaHa !== null ? (o.areaHa | lnumber: '1.0-1') : '—' }}</td><td>{{ o.variety }}</td>
+                  <td><span class="tl-pill">{{ o.maturity | tenum: 'tlMaturity' }}</span></td>
+                  <td class="num">{{ o.estimatedKg | lnumber: '1.0-0' }}</td>
+                  <td class="num">{{ o.harvestedKg | lnumber: '1.0-0' }}</td>
                   <td style="min-width:130px"><tl-progress [value]="progress(o)" /></td>
                   <td><tl-status [status]="o.status" [label]="label[o.status]" /></td>
                   <td><div class="btn-row" style="flex-wrap:nowrap">
-                    @if (canHarvest(o)) { <button class="btn sm primary" type="button" (click)="store.harvestModal.set({ orchardId: o.id })">Récolte</button> }
+                    @if (canHarvest(o)) { <button class="btn sm primary" type="button" (click)="store.harvestModal.set({ orchardId: o.id })">{{ 'tl.harvestBtn' | t }}</button> }
                     @if (store.tourOf(o.tourId)?.status !== 'COMPLETED') {
-                      <button class="btn sm" type="button" aria-label="Signaler un incident" title="Signaler un incident" (click)="store.alertModal.set({ orchardId: o.id })"><tl-icon name="alert" [size]="15" /></button>
+                      <button class="btn sm" type="button" [attr.aria-label]="'tl.hv.report' | t" [title]="'tl.hv.report' | t" (click)="store.alertModal.set({ orchardId: o.id })"><tl-icon name="alert" [size]="15" /></button>
                     }
                   </div></td>
                 </tr>
@@ -74,18 +74,18 @@ const norm = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').t
             <div class="o-item">
               <div class="o-top"><div><h3>{{ o.name }}</h3><small class="muted">{{ o.farmer }}</small></div><tl-status [status]="o.status" [label]="label[o.status]" /></div>
               <div class="o-facts">
-                <span>Surface<b>{{ o.areaHa !== null ? o.areaHa + ' ha' : '—' }}</b></span><span>Variété<b>{{ o.variety }}</b></span><span>Maturité<b>{{ o.maturity }}</b></span>
-                <span>Estimé<b>{{ o.estimatedKg | number: '1.0-0' : 'fr' }} kg</b></span><span>Récolté<b>{{ o.harvestedKg | number: '1.0-0' : 'fr' }} kg</b></span>
+                <span>{{ 'tl.area' | t }}<b>{{ o.areaHa !== null ? (o.areaHa | lnumber: '1.0-1') + ' ha' : '—' }}</b></span><span>{{ 'tl.variety' | t }}<b>{{ o.variety }}</b></span><span>{{ 'tl.maturity' | t }}<b>{{ o.maturity | tenum: 'tlMaturity' }}</b></span>
+                <span>{{ 'tl.estimated' | t }}<b>{{ o.estimatedKg | lnumber: '1.0-0' }} kg</b></span><span>{{ 'tl.harvested' | t }}<b>{{ o.harvestedKg | lnumber: '1.0-0' }} kg</b></span>
               </div>
               <tl-progress [value]="progress(o)" />
               <div class="btn-row">
-                @if (canHarvest(o)) { <button class="btn sm primary" type="button" (click)="store.harvestModal.set({ orchardId: o.id })">Enregistrer une récolte</button> }
-                @if (store.tourOf(o.tourId)?.status !== 'COMPLETED') { <button class="btn sm" type="button" (click)="store.alertModal.set({ orchardId: o.id })">Incident</button> }
+                @if (canHarvest(o)) { <button class="btn sm primary" type="button" (click)="store.harvestModal.set({ orchardId: o.id })">{{ 'tl.recordHarvest' | t }}</button> }
+                @if (store.tourOf(o.tourId)?.status !== 'COMPLETED') { <button class="btn sm" type="button" (click)="store.alertModal.set({ orchardId: o.id })">{{ 'tl.incident' | t }}</button> }
               </div>
             </div>
           }
         </div>
-        <p class="table-note">{{ rows().length }} verger(s) — {{ totalKg() | number: '1.0-0' : 'fr' }} kg récoltés sur {{ totalEst() | number: '1.0-0' : 'fr' }} kg estimés.</p>
+        <p class="table-note">{{ 'tl.hv.note' | t: { count: rows().length, kg: (totalKg() | lnumber: '1.0-0'), est: (totalEst() | lnumber: '1.0-0') } }}</p>
       }
     </article>`,
 })

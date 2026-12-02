@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/i18n.pipes';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -7,7 +8,7 @@ import { FarmerProfileService } from '../../services/farmer-profile.service';
 
 @Component({
   selector: 'app-farmers-page',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule],
   templateUrl: './farmers-page.html',
   styleUrl: './farmers-page.css',
 })
@@ -122,7 +123,7 @@ export class FarmersPage implements OnInit {
         this.profiles.update((items) => items.map((item) =>
           item.userId === profile.userId ? profile : item));
         this.select(profile);
-        this.success.set('Le profil agricole a été enregistré.');
+        this.success.set('farmers.saved');
       },
       error: (error) => this.showError(error),
     });
@@ -130,10 +131,10 @@ export class FarmersPage implements OnInit {
 
   private showError(error: { status?: number; error?: Record<string, unknown> }): void {
     if (error.status === 0) {
-      this.error.set('Backend injoignable sur le port 8080.');
+      this.error.set('common.errors.unreachable');
       return;
     }
     const body = error.error;
-    this.error.set(body ? Object.values(body).join(' | ') : 'Impossible de charger le profil agricole.');
+    this.error.set(body ? Object.values(body).join(' | ') : 'farmers.errLoad');
   }
 }

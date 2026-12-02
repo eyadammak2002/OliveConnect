@@ -1,5 +1,6 @@
+import { TranslatePipe, LocaleNumberPipe } from '../../i18n/i18n.pipes';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { translate } from '../../i18n/i18n.service';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LocationPicker } from '../../components/location-picker/location-picker';
 import { OrchardService } from '../../services/orchard.service';
@@ -13,7 +14,7 @@ import {
 
 @Component({
   selector: 'app-orchards-page',
-  imports: [ReactiveFormsModule, DecimalPipe, LocationPicker],
+  imports: [TranslatePipe, LocaleNumberPipe, ReactiveFormsModule, LocationPicker],
   templateUrl: './orchards-page.html',
   styleUrl: './orchards-page.css',
 })
@@ -128,7 +129,7 @@ export class OrchardsPage implements OnInit {
     this.error.set(null);
     this.gpsAccuracy.set(null);
     if (!navigator.geolocation) {
-      this.error.set('La géolocalisation n’est pas disponible dans ce navigateur.');
+      this.error.set('orchards.gpsNone');
       return;
     }
 
@@ -145,11 +146,11 @@ export class OrchardsPage implements OnInit {
       (error: GeolocationPositionError) => {
         this.locating.set(false);
         if (error.code === error.PERMISSION_DENIED) {
-          this.error.set('Autorisez l’accès à la position dans votre navigateur, puis réessayez.');
+          this.error.set('orchards.gpsDenied');
         } else if (error.code === error.POSITION_UNAVAILABLE) {
-          this.error.set('Position GPS indisponible. Vérifiez le GPS et réessayez.');
+          this.error.set('orchards.gpsUnavailable');
         } else {
-          this.error.set('La mesure GPS a expiré. Réessayez dans un endroit dégagé.');
+          this.error.set('orchards.gpsTimeout');
         }
       },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
@@ -242,7 +243,7 @@ export class OrchardsPage implements OnInit {
   }
 
   remove(orchard: Orchard): void {
-    if (!confirm(`Supprimer le verger « ${orchard.name} » ?`)) return;
+    if (!confirm(translate('orchards.confirmDelete', { name: orchard.name }))) return;
     this.orchardService.delete(orchard.id).subscribe({
       next: () => this.load(),
       error: (response) => this.showError(response),
@@ -250,27 +251,18 @@ export class OrchardsPage implements OnInit {
   }
 
   maturityLabel(status: MaturityStatus): string {
-    return {
-      UNKNOWN: 'Non évaluée',
-      NOT_READY: 'Pas encore mûres',
-      OPTIMAL: 'Prêtes à récolter',
-      URGENT: 'Récolte prioritaire',
-    }[status];
+    return translate('orchards.maturity.' + status);
   }
 
   statusLabel(status: OrchardStatus): string {
-    return {
-      ACTIVE: 'En exploitation',
-      INACTIVE: 'En pause',
-      HARVESTING: 'Récolte en cours',
-    }[status];
+    return translate('orchards.status.' + status);
   }
 
   private showError(response: { status?: number; error?: { error?: string } }): void {
     if (response.status === 0) {
-      this.error.set('Backend injoignable sur le port 8080.');
+      this.error.set('common.errors.unreachable');
     } else {
-      this.error.set(response.error?.error ?? 'Impossible de traiter le verger.');
+      this.error.set(response.error?.error ?? 'orchards.error');
     }
   }
 

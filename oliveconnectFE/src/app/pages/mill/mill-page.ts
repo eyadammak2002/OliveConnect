@@ -1,5 +1,6 @@
+import { TranslatePipe, LocaleNumberPipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { enumLabel, translate } from '../../i18n/i18n.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -24,7 +25,7 @@ function todayIso(): string {
 
 @Component({
   selector: 'app-mill-page',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe],
+  imports: [TranslatePipe, LocaleNumberPipe, LocaleDatePipe, ReactiveFormsModule],
   templateUrl: './mill-page.html',
   styleUrls: ['../resources/resources-shared.css', './mill-page.css'],
 })
@@ -36,10 +37,10 @@ export class MillPage implements OnInit {
   private router = inject(Router);
 
   readonly qualities: { value: ReceiptQuality; label: string }[] = [
-    { value: 'EXCELLENT', label: 'Excellente' },
-    { value: 'GOOD', label: 'Bonne' },
-    { value: 'AVERAGE', label: 'Moyenne' },
-    { value: 'POOR', label: 'Faible' },
+    { value: 'EXCELLENT', get label() { return enumLabel('receiptQuality', 'EXCELLENT'); } },
+    { value: 'GOOD', get label() { return enumLabel('receiptQuality', 'GOOD'); } },
+    { value: 'AVERAGE', get label() { return enumLabel('receiptQuality', 'AVERAGE'); } },
+    { value: 'POOR', get label() { return enumLabel('receiptQuality', 'POOR'); } },
   ];
 
   readonly mills = signal<Mill[]>([]);
@@ -93,7 +94,7 @@ export class MillPage implements OnInit {
   }
 
   statusLabel(status: string): string {
-    return status === 'COMPLETED' ? 'Terminée' : status === 'IN_PROGRESS' ? 'En cours' : status;
+    return enumLabel('tourStatus', status, status);
   }
 
   qualityLabel(quality: ReceiptQuality): string {
@@ -296,19 +297,19 @@ export class MillPage implements OnInit {
       return;
     }
     if (err.status === 403) {
-      this.error.set('Accès refusé : cette action est réservée au responsable du pressoir.');
+      this.error.set('mill.errForbidden');
       return;
     }
     if (err.status === 0) {
-      this.error.set('Serveur injoignable. Vérifiez que le backend est démarré.');
+      this.error.set('common.errors.unreachable');
       return;
     }
     const body = err.error;
     if (body && typeof body === 'object') {
       const message = typeof body.error === 'string' ? body.error : (Object.values(body) as string[]).join(' · ');
-      this.error.set(message || 'Une erreur est survenue.');
+      this.error.set(message || 'common.errors.generic');
       return;
     }
-    this.error.set('Une erreur est survenue.');
+    this.error.set('common.errors.generic');
   }
 }

@@ -1,34 +1,34 @@
 <section class="cm-page">
   <header class="oc-banner">
     <div class="oc-banner-copy">
-      <span class="oc-banner-pill"><span></span> Responsable de collecte</span>
-      <h1>Tableau de bord</h1>
-      <p>Cycle de vie complet des demandes, tournées, récoltes, incidents et livraisons, en temps réel.</p>
+      <span class="oc-banner-pill"><span></span> {{ 'cmDash.kicker' | t }}</span>
+      <h1>{{ 'nav.dashboard' | t }}</h1>
+      <p>{{ 'cmDash.subtitle' | t }}</p>
     </div>
   </header>
 
-  @if (error()) { <div class="cm-alert" role="alert">{{ error() }} <button type="button" (click)="load()">Réessayer</button></div> }
+  @if (error()) { <div class="cm-alert" role="alert">{{ error() | t }} <button type="button" (click)="load()">{{ 'common.retry' | t }}</button></div> }
 
-  <section class="cm-kpis" aria-label="Indicateurs">
+  <section class="cm-kpis" [attr.aria-label]="'cmDash.kpisAria' | t">
     @let s = summary();
-    <article class="cm-kpi"><span>Demandes nouvelles</span><strong>{{ s?.newRequests ?? '—' }}</strong><small>dont {{ s?.urgentRequests ?? 0 }} urgente(s)</small></article>
-    <article class="cm-kpi"><span>Demandes modifiées</span><strong>{{ s?.modifiedRequests7d ?? '—' }}</strong><small>sur 7 jours</small></article>
-    <article class="cm-kpi"><span>Demandes annulées</span><strong>{{ s?.cancelledRequests7d ?? '—' }}</strong><small>par les agriculteurs, 7 jours</small></article>
-    <article class="cm-kpi"><span>Tournées planifiées</span><strong>{{ s?.toursPlanned ?? '—' }}</strong><small>à venir</small></article>
-    <article class="cm-kpi accent-blue"><span>Tournées en cours</span><strong>{{ s?.toursInProgress ?? '—' }}</strong><small>{{ s?.orchardsInProgressTours ?? 0 }} verger(s) sur le terrain</small></article>
-    <article class="cm-kpi"><span>Tournées terminées</span><strong>{{ s?.toursCompleted ?? '—' }}</strong><small>récolte clôturée</small></article>
-    <article class="cm-kpi"><span>Quantité récoltée</span><strong>{{ s ? (s.harvestedKg | number:'1.0-0') + ' kg' : '—' }}</strong><small>tournées en cours et terminées</small></article>
-    <article class="cm-kpi"><span>Vergers terminés</span><strong>{{ s?.orchardsCompleted ?? '—' }}</strong><small>étapes récoltées</small></article>
-    <article class="cm-kpi" [class.accent-red]="(s?.openIncidents ?? 0) > 0"><span>Incidents ouverts</span><strong>{{ s?.openIncidents ?? '—' }}</strong><small>ouverts ou pris en charge</small></article>
-    <article class="cm-kpi" [class.accent-amber]="(s?.deliveriesPending ?? 0) > 0"><span>Livraisons en attente</span><strong>{{ s?.deliveriesPending ?? '—' }}</strong><small>tournées terminées non réceptionnées</small></article>
-    <article class="cm-kpi"><span>Livraisons réceptionnées</span><strong>{{ s?.deliveriesReceived ?? '—' }}</strong><small>pesées au pressoir</small></article>
+    <article class="cm-kpi"><span>{{ 'cmDash.newRequests' | t }}</span><strong>{{ s?.newRequests ?? '—' }}</strong><small>{{ 'cmDash.urgentOf' | t: { count: s?.urgentRequests ?? 0 } }}</small></article>
+    <article class="cm-kpi"><span>{{ 'cmDash.modified' | t }}</span><strong>{{ s?.modifiedRequests7d ?? '—' }}</strong><small>{{ 'cmDash.days7' | t }}</small></article>
+    <article class="cm-kpi"><span>{{ 'cmDash.cancelled' | t }}</span><strong>{{ s?.cancelledRequests7d ?? '—' }}</strong><small>{{ 'cmDash.byFarmers' | t }}</small></article>
+    <article class="cm-kpi"><span>{{ 'cmDash.toursPlanned' | t }}</span><strong>{{ s?.toursPlanned ?? '—' }}</strong><small>{{ 'cmDash.upcoming' | t }}</small></article>
+    <article class="cm-kpi accent-blue"><span>{{ 'cmDash.toursOngoing' | t }}</span><strong>{{ s?.toursInProgress ?? '—' }}</strong><small>{{ 'cmDash.inField' | t: { count: s?.orchardsInProgressTours ?? 0 } }}</small></article>
+    <article class="cm-kpi"><span>{{ 'cmDash.toursDone' | t }}</span><strong>{{ s?.toursCompleted ?? '—' }}</strong><small>{{ 'cmDash.harvestClosed' | t }}</small></article>
+    <article class="cm-kpi"><span>{{ 'collectes.harvested' | t }}</span><strong>{{ s ? (s.harvestedKg | lnumber:'1.0-0') + ' kg' : '—' }}</strong><small>{{ 'cmDash.ongoingAndDone' | t }}</small></article>
+    <article class="cm-kpi"><span>{{ 'cmDash.orchardsDone' | t }}</span><strong>{{ s?.orchardsCompleted ?? '—' }}</strong><small>{{ 'cmDash.stepsDone' | t }}</small></article>
+    <article class="cm-kpi" [class.accent-red]="(s?.openIncidents ?? 0) > 0"><span>{{ 'cmDash.openIncidents' | t }}</span><strong>{{ s?.openIncidents ?? '—' }}</strong><small>{{ 'cmDash.openOrHandled' | t }}</small></article>
+    <article class="cm-kpi" [class.accent-amber]="(s?.deliveriesPending ?? 0) > 0"><span>{{ 'cmDash.pendingDeliveries' | t }}</span><strong>{{ s?.deliveriesPending ?? '—' }}</strong><small>{{ 'cmDash.notReceived' | t }}</small></article>
+    <article class="cm-kpi"><span>{{ 'cmDash.receivedDeliveries' | t }}</span><strong>{{ s?.deliveriesReceived ?? '—' }}</strong><small>{{ 'cmDash.weighed' | t }}</small></article>
   </section>
 
   <div class="cm-columns">
     <article class="cm-panel" aria-labelledby="activity-title">
       <header class="cm-panel-head">
-        <h2 id="activity-title">Activité récente</h2>
-        <span class="cm-updated-dark">@if (lastUpdate()) { Mis à jour à {{ lastUpdate() | date:'HH:mm:ss' }} } <button type="button" (click)="load()" aria-label="Actualiser">↻</button></span>
+        <h2 id="activity-title">{{ 'users.recentActivity' | t }}</h2>
+        <span class="cm-updated-dark">@if (lastUpdate()) { Mis à jour à {{ lastUpdate() | ldate:'HH:mm:ss' }} } <button type="button" (click)="load()" [attr.aria-label]="'common.refresh' | t">↻</button></span>
       </header>
       <ol class="cm-feed">
         @for (e of events(); track e.eventId) {
@@ -39,27 +39,27 @@
             <div class="cm-feed-body">
               <div class="cm-feed-meta">
                 <span class="cm-feed-type" [attr.data-category]="eventCategory(e.eventType)">{{ eventLabel(e.eventType) }}</span>
-                <time [attr.datetime]="e.createdAt" [title]="e.createdAt | date:'dd/MM/yyyy HH:mm'">{{ relative(e.createdAt) }}</time>
+                <time [attr.datetime]="e.createdAt" [title]="e.createdAt | ldate:'dd/MM/yyyy HH:mm'">{{ relative(e.createdAt) }}</time>
               </div>
-              <strong>{{ e.title }}</strong>
+              <strong>{{ eventTitle(e) }}</strong>
               <p>{{ e.description }}</p>
               <div class="cm-feed-actions">
-                @if (actorLabel(e)) { <small>par {{ actorLabel(e) }}</small> }
-                <button type="button" (click)="openTimeline(e)">Chronologie</button>
-                @if (eventLink(e); as link) { <a [routerLink]="link">Ouvrir →</a> }
+                @if (actorLabel(e)) { <small>{{ 'cmDash.by' | t: { name: actorLabel(e) } }}</small> }
+                <button type="button" (click)="openTimeline(e)">{{ 'cmDash.timeline' | t }}</button>
+                @if (eventLink(e); as link) { <a [routerLink]="link">{{ 'cmDash.open' | t }}</a> }
               </div>
             </div>
           </li>
         } @empty {
-          <li class="cm-empty">{{ loading() ? 'Chargement…' : 'Aucune activité enregistrée pour le moment.' }}</li>
+          <li class="cm-empty">{{ (loading() ? 'common.loading' : 'cmDash.noActivity') | t }}</li>
         }
       </ol>
     </article>
 
     <article class="cm-panel" aria-labelledby="incidents-title">
       <header class="cm-panel-head">
-        <h2 id="incidents-title">Incidents terrain</h2>
-        <label class="cm-toggle"><input type="checkbox" [checked]="showClosedIncidents()" (change)="showClosedIncidents.set(!showClosedIncidents())"> Afficher résolus / clôturés</label>
+        <h2 id="incidents-title">{{ 'cmDash.fieldIncidents' | t }}</h2>
+        <label class="cm-toggle"><input type="checkbox" [checked]="showClosedIncidents()" (change)="showClosedIncidents.set(!showClosedIncidents())"> {{ 'cmDash.showClosed' | t }}</label>
       </header>
       @if (incidentError()) { <p class="cm-alert small" role="alert">{{ incidentError() }}</p> }
       <ul class="cm-incidents">
@@ -70,35 +70,35 @@
               <span class="cm-incident-status" [attr.data-status]="i.status">{{ incidentStatusLabel(i.status) }}</span>
             </div>
             <p>{{ i.description }}</p>
-            <small>Tournée du {{ i.tourDate | date:'dd/MM/yyyy' }}@if (i.orchardName) { · {{ i.orchardName }} } · signalé par {{ i.reportedByName ?? '—' }} {{ relative(i.createdAt) }}</small>
+            <small>{{ 'cmDash.tourOf' | t: { date: (i.tourDate | ldate:'shortDate') } }}@if (i.orchardName) { · {{ i.orchardName }} } · {{ 'cmDash.reportedBy' | t: { name: i.reportedByName ?? '—', when: relative(i.createdAt) } }}</small>
             @if (i.resolutionNote) { <small class="cm-note-line">Note : {{ i.resolutionNote }}</small> }
             <div class="cm-incident-controls">
-              <label>Statut
+              <label>{{ 'common.status' | t }}
                 <select [value]="i.status" (change)="updateIncident(i, { status: $any($event.target).value })" [disabled]="savingIncident() === i.id">
                   @for (st of incidentStatuses; track st) { <option [value]="st">{{ incidentStatusLabel(st) }}</option> }
                 </select>
               </label>
-              <label>Priorité
+              <label>{{ 'cmDash.priority' | t }}
                 <select [value]="i.priority" (change)="updateIncident(i, { priority: $any($event.target).value })" [disabled]="savingIncident() === i.id">
                   @for (p of priorities; track p) { <option [value]="p">{{ priorityLabel(p) }}</option> }
                 </select>
               </label>
-              <label>Responsable
+              <label>{{ 'cmDash.assignee' | t }}
                 <select [value]="i.assigneeId ?? ''" (change)="$any($event.target).value && updateIncident(i, { assigneeId: $any($event.target).value })" [disabled]="savingIncident() === i.id">
-                  <option value="">— Non assigné —</option>
+                  <option value="">{{ 'cmDash.unassigned' | t }}</option>
                   @for (a of assignees(); track a.id) { <option [value]="a.id">{{ a.fullName }}</option> }
                 </select>
               </label>
             </div>
             @if (i.status === 'OPEN' || i.status === 'IN_PROGRESS') {
               <div class="cm-resolve">
-                <input #note type="text" maxlength="1000" placeholder="Note de résolution (facultative)" aria-label="Note de résolution">
-                <button type="button" (click)="resolve(i, note.value)" [disabled]="savingIncident() === i.id">Marquer résolu</button>
+                <input #note type="text" maxlength="1000" [placeholder]="'cmDash.notePh' | t" [attr.aria-label]="'pressoirs.notePh' | t">
+                <button type="button" (click)="resolve(i, note.value)" [disabled]="savingIncident() === i.id">{{ 'cmDash.markResolved' | t }}</button>
               </div>
             }
           </li>
         } @empty {
-          <li class="cm-empty">Aucun incident {{ showClosedIncidents() ? '' : 'ouvert' }}.</li>
+          <li class="cm-empty">{{ (showClosedIncidents() ? 'cmDash.noIncident' : 'cmDash.noOpenIncident') | t }}</li>
         }
       </ul>
     </article>
@@ -110,11 +110,11 @@
         <button type="button" role="tab" [class.on]="tab() === 'tours'" [attr.aria-selected]="tab() === 'tours'" (click)="tab.set('tours')">Suivi des tournées ({{ tours().length }})</button>
         <button type="button" role="tab" [class.on]="tab() === 'requests'" [attr.aria-selected]="tab() === 'requests'" (click)="tab.set('requests')">Suivi des demandes ({{ requests().length }})</button>
       </div>
-      <span class="cm-updated">@if (lastUpdate()) { Mis à jour à {{ lastUpdate() | date:'HH:mm:ss' }} } <button type="button" (click)="load()" aria-label="Actualiser">↻</button></span>
+      <span class="cm-updated">@if (lastUpdate()) { Mis à jour à {{ lastUpdate() | ldate:'HH:mm:ss' }} } <button type="button" (click)="load()" [attr.aria-label]="'common.refresh' | t">↻</button></span>
     </header>
 
     @if (tab() === 'tours') {
-      <div class="cm-filters" role="group" aria-label="Filtrer par statut">
+      <div class="cm-filters" role="group" [attr.aria-label]="'cmDash.filterStatus' | t">
         <button type="button" [class.on]="tourFilter() === ''" (click)="tourFilter.set('')">Toutes ({{ countTours('') }})</button>
         @for (st of tourStatuses; track st) {
           <button type="button" [class.on]="tourFilter() === st" (click)="tourFilter.set(st)">{{ tourLabel(st) }} ({{ countTours(st) }})</button>
@@ -122,28 +122,28 @@
       </div>
       <div class="cm-table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Chef d’équipe</th><th>Pressoir</th><th>Étapes récoltées</th><th class="num">Récolté</th><th>Statut</th></tr></thead>
+          <thead><tr><th>{{ 'common.date' | t }}</th><th>{{ 'charts.collectes.teamLeader' | t }}</th><th>{{ 'stats.col.mill' | t }}</th><th>{{ 'cmDash.steps' | t }}</th><th class="num">{{ 'cmDash.harvested' | t }}</th><th>{{ 'common.status' | t }}</th></tr></thead>
           <tbody>
             @for (t of visibleTours(); track t.id) {
               <tr>
-                <td>{{ t.scheduledDate | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ t.scheduledDate | ldate:'dd/MM/yyyy HH:mm' }}</td>
                 <td><strong>{{ t.teamLeaderName }}</strong></td>
                 <td>{{ t.pressoirName ?? '—' }}</td>
                 <td class="progress-cell">
                   <span class="cm-progress"><i [style.width.%]="progress(t).pct"></i></span>
                   <small>{{ progress(t).done }} / {{ progress(t).total }}</small>
                 </td>
-                <td class="num">{{ t.harvestedQuantityKg !== null ? (t.harvestedQuantityKg | number) + ' kg' : '—' }}</td>
+                <td class="num">{{ t.harvestedKg !== null ? (t.harvestedKg | lnumber:'1.0-0') + ' kg' : '—' }}</td>
                 <td><span class="cm-status" [attr.data-status]="t.status">{{ tourLabel(t.status) }}</span></td>
               </tr>
             } @empty {
-              <tr><td colspan="6" class="cm-empty">{{ loading() ? 'Chargement…' : 'Aucune tournée pour ce filtre.' }}</td></tr>
+              <tr><td colspan="6" class="cm-empty">{{ (loading() ? 'common.loading' : 'cmDash.noTour') | t }}</td></tr>
             }
           </tbody>
         </table>
       </div>
     } @else {
-      <div class="cm-filters" role="group" aria-label="Filtrer par statut">
+      <div class="cm-filters" role="group" [attr.aria-label]="'cmDash.filterStatus' | t">
         <button type="button" [class.on]="requestFilter() === ''" (click)="requestFilter.set('')">Toutes ({{ countRequests('') }})</button>
         @for (st of requestStatuses; track st) {
           <button type="button" [class.on]="requestFilter() === st" (click)="requestFilter.set(st)">{{ requestLabel(st) }} ({{ countRequests(st) }})</button>
@@ -151,25 +151,25 @@
       </div>
       <div class="cm-table-wrap">
         <table>
-          <thead><tr><th>Reçue le</th><th>Agriculteur</th><th>Verger</th><th>Type</th><th>Date souhaitée</th><th class="num">Quantité</th><th>Statut</th></tr></thead>
+          <thead><tr><th>{{ 'stats.col.receivedAt' | t }}</th><th>{{ 'stats.col.farmer' | t }}</th><th>{{ 'stats.col.orchard' | t }}</th><th>{{ 'stats.col.type' | t }}</th><th>{{ 'stats.col.preferred' | t }}</th><th class="num">{{ 'cmDash.quantity' | t }}</th><th>{{ 'common.status' | t }}</th></tr></thead>
           <tbody>
             @for (r of visibleRequests(); track r.id) {
               <tr>
-                <td>{{ r.createdAt | date:'dd/MM/yyyy' }}</td>
+                <td>{{ r.createdAt | ldate:'dd/MM/yyyy' }}</td>
                 <td>{{ r.farmerName }}</td>
                 <td><strong>{{ r.orchardName }}</strong></td>
-                <td>@if (r.requestType === 'URGENT') { <span class="cm-urgent">Urgente</span> } @else { Planifiée }</td>
-                <td>{{ r.preferredDate ? (r.preferredDate | date:'dd/MM/yyyy') : '—' }}{{ r.preferredHour !== null ? ' · ' + r.preferredHour + 'h' : '' }}</td>
-                <td class="num">{{ r.estimatedQuantityKg | number }} kg</td>
+                <td>@if (r.requestType === 'URGENT') { <span class="cm-urgent">{{ 'URGENT' | tenum: 'requestType' }}</span> } @else { {{ 'PLANNED' | tenum: 'requestType' }} }</td>
+                <td>{{ r.preferredDate ? (r.preferredDate | ldate:'dd/MM/yyyy') : '—' }}{{ r.preferredHour !== null ? ' · ' + r.preferredHour + 'h' : '' }}</td>
+                <td class="num">{{ r.estimatedQuantityKg | lnumber }} kg</td>
                 <td><span class="cm-status" [attr.data-status]="badge(r)">{{ requestLabel(badge(r)) }}</span></td>
               </tr>
             } @empty {
-              <tr><td colspan="7" class="cm-empty">{{ loading() ? 'Chargement…' : 'Aucune demande pour ce filtre.' }}</td></tr>
+              <tr><td colspan="7" class="cm-empty">{{ (loading() ? 'common.loading' : 'cmDash.noRequest') | t }}</td></tr>
             }
           </tbody>
         </table>
       </div>
-      <p class="cm-note">Pour valider ou refuser une demande, ouvrez <a routerLink="/harvest-requests">Demandes à traiter</a>.</p>
+      <p class="cm-note">{{ 'cmDash.noteOpen' | t }} <a routerLink="/harvest-requests">{{ 'cmDash.toHandle' | t }}</a>.</p>
     }
   </article>
 </section>
@@ -180,31 +180,31 @@
     <header>
       <div>
         <span class="cm-kicker">{{ entityLabel(selected.entityType) }}</span>
-        <h2 id="timeline-title">Chronologie</h2>
+        <h2 id="timeline-title">{{ 'cmDash.timeline' | t }}</h2>
       </div>
-      <button type="button" (click)="closeTimeline()" aria-label="Fermer">✕</button>
+      <button type="button" (click)="closeTimeline()" [attr.aria-label]="'common.close' | t">✕</button>
     </header>
     @if (timelineLoading()) {
-      <p class="cm-empty">Chargement de l’historique…</p>
+      <p class="cm-empty">{{ 'cmDash.loadingHistory' | t }}</p>
     } @else {
       <ol class="cm-timeline">
         @for (e of timeline(); track e.eventId) {
           <li>
-            <time>{{ e.createdAt | date:'dd/MM/yyyy HH:mm' }}</time>
-            <strong>{{ e.title }}</strong>
+            <time>{{ e.createdAt | ldate:'dd/MM/yyyy HH:mm' }}</time>
+            <strong>{{ eventTitle(e) }}</strong>
             @if (e.oldStatus || e.newStatus) {
               <span class="cm-transition">{{ e.oldStatus ?? '∅' }} → {{ e.newStatus ?? '∅' }}</span>
             }
             <p>{{ e.description }}</p>
-            @if (actorLabel(e)) { <small>par {{ actorLabel(e) }}</small> }
+            @if (actorLabel(e)) { <small>{{ 'cmDash.by' | t: { name: actorLabel(e) } }}</small> }
           </li>
         } @empty {
-          <li class="cm-empty">Aucun événement enregistré pour cet objet.</li>
+          <li class="cm-empty">{{ 'cmDash.noEvents' | t }}</li>
         }
       </ol>
     }
     @if (eventLink(selected); as link) {
-      <a class="cm-drawer-link" [routerLink]="link" (click)="closeTimeline()">Ouvrir la page concernée →</a>
+      <a class="cm-drawer-link" [routerLink]="link" (click)="closeTimeline()">{{ 'cmDash.openPage' | t }}</a>
     }
   </aside>
 }

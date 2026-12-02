@@ -4,70 +4,70 @@
       <svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>
     </span>
     <div class="oc-banner-copy">
-      <h1>Supervision des collectes</h1>
-      <p>Suivez en temps réel les collectes des olives dans les vergers.</p>
+      <h1>{{ 'supervision.title' | t }}</h1>
+      <p>{{ 'supervision.subtitle' | t }}</p>
     </div>
   </header>
 
   @if (error()) {
     <p class="dashboard-alert" role="alert">
-      {{ error() }}
-      <button type="button" (click)="load()">Réessayer</button>
+      {{ error() | t }}
+      <button type="button" (click)="load()">{{ 'common.retry' | t }}</button>
     </p>
   }
 
   <!-- ===== KPI ===== -->
-  <section class="kpis" aria-label="Indicateurs de collecte" [attr.aria-busy]="loading()">
-    <article class="kpi" title="Tournées de collecte démarrées et non clôturées">
+  <section class="kpis" [attr.aria-label]="'supervision.kpisAria' | t" [attr.aria-busy]="loading()">
+    <article class="kpi" [title]="'supervision.ongoingHint' | t">
       <span class="kpi-icon">
         <svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>
       </span>
       <div class="kpi-copy">
         <strong>{{ summary() ? summary()!.inProgressCount : '…' }}</strong>
-        <span>Collectes en cours</span>
+        <span>{{ 'supervision.ongoing' | t }}</span>
       </div>
       @if (summary() && summary()!.plannedCount > 0) {
-        <span class="kpi-note" title="Collectes planifiées, en retard ou à venir (14 prochains jours)">{{ summary()!.plannedCount }} planifiée{{ summary()!.plannedCount > 1 ? 's' : '' }}</span>
+        <span class="kpi-note" [title]="'supervision.plannedHint' | t">{{ 'supervision.plannedCount' | t: { count: summary()!.plannedCount } }}</span>
       }
     </article>
 
-    <article class="kpi" [title]="'Tournées de collecte clôturées sur les ' + periodLabel()">
+    <article class="kpi" [title]="'supervision.closedOver' | t: { period: periodLabel() }">
       <span class="kpi-icon">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path class="check" d="m7.5 12.3 3 3 6-6.3"/></svg>
       </span>
       <div class="kpi-copy">
         <strong>{{ summary() ? summary()!.completedCount : '…' }}</strong>
-        <span>Collectes terminées</span>
+        <span>{{ 'charts.completed' | t }}</span>
       </div>
       @if (completedTrend() !== null) {
-        <span class="kpi-trend" [class.down]="completedTrend()! < 0" [title]="'Par rapport aux ' + periodLabel() + ' précédents'">
+        <span class="kpi-trend" [class.down]="completedTrend()! < 0" [title]="'supervision.vsPrevious' | t: { period: periodLabel() }">
           {{ completedTrend()! < 0 ? '↓' : '↑' }} {{ completedTrend()! > 0 ? '+' : '' }}{{ completedTrend() }}%
         </span>
       }
     </article>
 
-    <article class="kpi" [title]="'Quantités collectées sur les ' + periodLabel() + ' (saisies par verger, ou total déclaré à la clôture)'">
+    <article class="kpi" [title]="'supervision.qtyHint' | t: { period: periodLabel() }">
       <span class="kpi-icon">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1.5 3.2c3.4 1.3 5.5 4.6 5.5 8.3 0 3.6-2.8 6.5-7 6.5s-7-2.9-7-6.5c0-3.7 2.1-7 5.5-8.3Z"/></svg>
       </span>
       <div class="kpi-copy">
         <strong>{{ summary() ? kg(summary()!.collectedKg) : '…' }} @if (summary()) { <small>kg</small> }</strong>
-        <span>Quantité collectée</span>
+        <span>{{ 'collectes.harvested' | t }}</span>
       </div>
       @if (quantityTrend() !== null) {
-        <span class="kpi-trend" [class.down]="quantityTrend()! < 0" [title]="'Par rapport aux ' + periodLabel() + ' précédents'">
+        <span class="kpi-trend" [class.down]="quantityTrend()! < 0" [title]="'supervision.vsPrevious' | t: { period: periodLabel() }">
           {{ quantityTrend()! < 0 ? '↓' : '↑' }} {{ quantityTrend()! > 0 ? '+' : '' }}{{ quantityTrend() }}%
         </span>
       }
     </article>
 
-    <article class="kpi" title="Durée moyenne entre le démarrage et la clôture des tournées terminées sur la période">
+    <article class="kpi" [title]="'supervision.avgHint' | t">
       <span class="kpi-icon">
         <svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
       </span>
       <div class="kpi-copy">
         <strong>{{ summary() ? duration(summary()!.averageDurationMinutes) : '…' }}</strong>
-        <span>Temps moyen de collecte</span>
+        <span>{{ 'supervision.avgTime' | t }}</span>
       </div>
       @if (summary()) {
         <span class="kpi-note">
@@ -84,9 +84,9 @@
     <header class="panel-heading">
       <div class="panel-title">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>
-        <h2>Carte des collectes</h2>
+        <h2>{{ 'supervision.mapTitle' | t }}</h2>
       </div>
-      <div class="period-chips map-filters" role="group" aria-label="Filtrer les collectes affichées">
+      <div class="period-chips map-filters" role="group" [attr.aria-label]="'supervision.filterAria' | t">
         @for (filter of mapFilters; track filter.value) {
           <button type="button" [class.on]="mapFilter() === filter.value" [attr.aria-pressed]="mapFilter() === filter.value"
                   [attr.data-filter]="filter.value" [disabled]="!data()" (click)="setMapFilter(filter.value)">
@@ -98,14 +98,14 @@
       </div>
     </header>
     <div class="map-wrap" [class.dimmed]="mapState() !== null && mapState() !== 'EMPTY_FILTER'">
-      <div #mapElement class="map-canvas" role="application" aria-label="Carte satellite des lieux de collecte"></div>
+      <div #mapElement class="map-canvas" role="application" [attr.aria-label]="'supervision.mapAria' | t"></div>
 
       @if (data()) {
-        <div class="map-legend" role="group" aria-label="Légende et filtre des statuts">
+        <div class="map-legend" role="group" [attr.aria-label]="'supervision.legendAria' | t">
           @for (status of statuses; track status) {
             <button type="button" [class.on]="mapFilter() === status" [class.dim]="mapFilter() !== 'ALL' && mapFilter() !== status"
                     [attr.aria-pressed]="mapFilter() === status" [attr.data-status]="status" (click)="toggleLegend(status)"
-                    [title]="mapFilter() === status ? 'Afficher toutes les collectes' : 'Afficher uniquement : ' + legendLabel(status)">
+                    [title]="mapFilter() === status ? ('supervision.showAll' | t) : ('supervision.showOnly' | t: { label: legendLabel(status) })">
               <i [style.background]="statusColors[status]"></i><span>{{ legendLabel(status) }}</span><b>{{ statusCounts()[status] }}</b>
             </button>
           }
@@ -114,35 +114,35 @@
 
       @switch (mapState()) {
         @case ('LOADING') {
-          <div class="map-state" role="status"><span class="spinner" aria-hidden="true"></span>Chargement des collectes…</div>
+          <div class="map-state" role="status"><span class="spinner" aria-hidden="true"></span>{{ 'supervision.loading' | t }}</div>
         }
         @case ('ERROR') {
           <div class="map-state error" role="alert">
-            <strong>Impossible de charger les collectes</strong>
+            <strong>{{ 'supervision.loadError' | t }}</strong>
             <span>{{ error() }}</span>
-            <button type="button" (click)="load()">Réessayer</button>
+            <button type="button" (click)="load()">{{ 'common.retry' | t }}</button>
           </div>
         }
         @case ('EMPTY_PERIOD') {
-          <div class="map-state" role="status">Aucune collecte sur les {{ periodLabel() }}.</div>
+          <div class="map-state" role="status">{{ 'supervision.noneOver' | t: { period: periodLabel() } }}</div>
         }
         @case ('NO_COORDINATES') {
-          <div class="map-state" role="status">Aucune collecte géolocalisée : les vergers concernés n’ont pas de coordonnées.</div>
+          <div class="map-state" role="status">{{ 'supervision.noGeo' | t }}</div>
         }
         @case ('EMPTY_FILTER') {
           <div class="map-state" role="status">
-            Aucune collecte correspondant à ce filtre.
-            <button type="button" (click)="setMapFilter('ALL')">Afficher toutes les collectes</button>
+            {{ 'supervision.noFilter' | t }}
+            <button type="button" (click)="setMapFilter('ALL')">{{ 'supervision.showAll' | t }}</button>
           </div>
         }
       }
       @if (loading() && data()) {
-        <span class="map-refreshing" role="status"><span class="spinner" aria-hidden="true"></span>Mise à jour…</span>
+        <span class="map-refreshing" role="status"><span class="spinner" aria-hidden="true"></span>{{ 'common.updating' | t }}</span>
       }
     </div>
     <p class="map-caption">
-      Collectes des {{ periodLabel() }} et collectes planifiées jusqu’au {{ data() ? (data()!.upcomingTo | date:'dd/MM/yyyy') : '…' }}, positionnées aux coordonnées réelles des vergers.
-      @if (unlocatedCount() > 0) { <span>{{ unlocatedCount() }} collecte{{ unlocatedCount() > 1 ? 's' : '' }} sans coordonnées non affichée{{ unlocatedCount() > 1 ? 's' : '' }}.</span> }
+      {{ 'supervision.mapCaption' | t: { period: periodLabel(), date: data() ? (data()!.upcomingTo | ldate:'shortDate') : '…' } }}
+      @if (unlocatedCount() > 0) { <span>{{ 'supervision.unlocated' | t: { count: unlocatedCount() } }}</span> }
     </p>
   </article>
 
@@ -151,9 +151,9 @@
     <header class="panel-heading">
       <div class="panel-title">
         <svg class="outline" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13A8.5 8.5 0 1 1 11 3.5"/><path d="M14 2.6A8.5 8.5 0 0 1 21.4 10H14Z" class="filled"/></svg>
-        <h2>Répartition des collectes</h2>
+        <h2>{{ 'supervision.breakdown' | t }}</h2>
       </div>
-      <div class="view-toggle" role="group" aria-label="Répartition par">
+      <div class="view-toggle" role="group" [attr.aria-label]="'supervision.splitBy' | t">
         @for (option of distributionOptions; track option.value) {
           <button type="button" [class.on]="distributionView() === option.value" [attr.aria-pressed]="distributionView() === option.value"
                   (click)="setDistributionView(option.value)">{{ option.label }}</button>
@@ -161,14 +161,14 @@
       </div>
     </header>
     @if (loading() && !data()) {
-      <p class="panel-empty">Chargement de la répartition…</p>
+      <p class="panel-empty">{{ 'monitoring.loadingBreakdown' | t }}</p>
     } @else if (!donut().segments.length) {
-      <p class="panel-empty">{{ distributionView() === 'STATUS' ? 'Aucune collecte sur cette période.' : 'Aucune quantité collectée à répartir sur cette période.' }}</p>
+      <p class="panel-empty">{{ (distributionView() === 'STATUS' ? 'supervision.noCollectePeriod' : 'monitoring.noBreakdown') | t }}</p>
     } @else {
       <div class="donut-layout">
         <div class="donut" [style.background]="donut().background" role="img"
-             [attr.aria-label]="'Répartition de ' + kg(donut().total) + ' ' + donut().unit">
-          <div><strong>{{ kg(donut().total) }}@if (donut().unit === 'kg') { kg }</strong><span>{{ donut().unit === 'kg' ? 'Total' : 'Collectes' }}</span></div>
+             [attr.aria-label]="'supervision.donutAria' | t: { value: kg(donut().total), unit: donut().unit }">
+          <div><strong>{{ kg(donut().total) }}@if (donut().unit === 'kg') { kg }</strong><span>{{ (donut().unit === 'kg' ? 'stats.csv.total' : 'stats.drawer.collectes') | t }}</span></div>
         </div>
         <ul class="legend">
           @for (segment of donut().segments; track segment.key) {
@@ -179,7 +179,7 @@
         </ul>
       </div>
       <p class="chart-caption share-caption">
-        {{ distributionView() === 'STATUS' ? 'Nombre de collectes par statut (planifiées à venir incluses).' : 'Quantité collectée sur les ' + periodLabel() + '.' }}
+        {{ distributionView() === 'STATUS' ? ('supervision.byStatusNote' | t) : ('supervision.qtyOver' | t: { period: periodLabel() }) }}
       </p>
     }
   </article>
@@ -189,10 +189,10 @@
     <header class="panel-heading">
       <div class="panel-title">
         <svg class="outline" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>
-        <h2>Évolution des collectes</h2>
+        <h2>{{ 'supervision.evolution' | t }}</h2>
       </div>
       <div class="evolution-tools">
-        <div class="period-chips" role="group" aria-label="Période analysée">
+        <div class="period-chips" role="group" [attr.aria-label]="'stats.aria.period' | t">
           @for (option of periodOptions; track option.value) {
             <button type="button" [class.on]="days() === option.value" [attr.aria-pressed]="days() === option.value"
                     [disabled]="loading() && days() !== option.value" (click)="setDays(option.value)">{{ option.label }}</button>
@@ -203,11 +203,11 @@
         }
       </div>
     </header>
-    <p class="chart-caption">Quantité cumulée collectée (kg), selon la date de la tournée. La période s’applique à toute la page.</p>
+    <p class="chart-caption">{{ 'supervision.evolutionNote' | t }}</p>
     @if (loading() && !data()) {
-      <p class="panel-empty">Chargement des données…</p>
+      <p class="panel-empty">{{ 'adminDash.loadingData' | t }}</p>
     } @else if (!evolution().length || evolutionTotal() === 0) {
-      <p class="panel-empty">Aucune quantité collectée sur les {{ periodLabel() }}.</p>
+      <p class="panel-empty">{{ 'supervision.noQtyOver' | t: { period: periodLabel() } }}</p>
     } @else {
       <div class="line-chart">
         <div class="axis left" aria-hidden="true">
@@ -215,7 +215,7 @@
         </div>
         <div class="plot" #plot (mousemove)="hoverAt($event, plot)" (mouseleave)="hoverIndex.set(null)">
           <svg viewBox="0 0 700 200" preserveAspectRatio="none" role="img"
-               [attr.aria-label]="'Quantité collectée cumulée : ' + kg(evolutionTotal()) + ' kg sur les ' + periodLabel()">
+               [attr.aria-label]="'monitoring.cumulAria' | t: { kg: kg(evolutionTotal()) }">
             <path class="grid" d="M0 10H700M0 55H700M0 100H700M0 145H700M0 190H700"/>
             <path class="area" [attr.d]="chart().area"/>
             <path class="line" [attr.d]="chart().line"/>
@@ -231,8 +231,8 @@
           @if (hovered(); as point) {
             <div class="tooltip" role="status" [style.left.%]="point.x / 7" [style.top.%]="point.y / 2" [class.flip]="point.x > 520">
               <strong>{{ evolutionLabel(point.period) }}</strong>
-              <span>Collecté : {{ kg(point.period.collectedKg) }} kg</span>
-              <span>Cumul : {{ kg(point.cumulative) }} kg</span>
+              <span>{{ 'monitoring.tipHarvested' | t: { kg: kg(point.period.collectedKg) } }}</span>
+              <span>{{ 'monitoring.tipCumul' | t: { kg: kg(point.cumulative) } }}</span>
               <span>Collectes terminées : {{ point.period.completedCount }}</span>
             </div>
           }
@@ -253,16 +253,16 @@
     <header class="panel-heading">
       <div class="panel-title">
         <svg class="outline" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
-        <h2>Dernières opérations</h2>
+        <h2>{{ 'monitoring.lastOps' | t }}</h2>
       </div>
       @if (hasMoreOperations()) {
         <button type="button" class="see-all" (click)="showAllOperations.set(!showAllOperations())" [attr.aria-expanded]="showAllOperations()">
-          {{ showAllOperations() ? 'Voir moins' : 'Voir tout' }} <span aria-hidden="true">{{ showAllOperations() ? '↑' : '→' }}</span>
+          {{ (showAllOperations() ? 'monitoring.seeLess' : 'common.seeAll') | t }} <span aria-hidden="true">{{ showAllOperations() ? '↑' : '→' }}</span>
         </button>
       }
     </header>
     @if (loading() && !data()) {
-      <p class="panel-empty">Chargement des opérations…</p>
+      <p class="panel-empty">{{ 'monitoring.loadingOps' | t }}</p>
     } @else if (operations().length) {
       <ul class="operations cs-timeline">
         @for (operation of operations(); track operation.tourId) {
@@ -279,7 +279,7 @@
             <div class="op-copy">
               <strong [title]="operation.orchardNames.join(', ')">{{ operationTitle(operation) }}</strong>
               <time [attr.datetime]="operation.status === 'PLANNED' ? operation.scheduledDate : operation.occurredAt"
-                    [title]="((operation.status === 'PLANNED' ? operation.scheduledDate : operation.occurredAt) | date:'dd/MM/yyyy HH:mm') ?? ''">
+                    [title]="((operation.status === 'PLANNED' ? operation.scheduledDate : operation.occurredAt) | ldate:'dd/MM/yyyy HH:mm') ?? ''">
                 {{ operationTime(operation) }}@if (operation.quantityKg !== null) { · {{ kg(operation.quantityKg) }} kg }@if (operation.teamLeaderName) { · {{ operation.teamLeaderName }} }
               </time>
             </div>
@@ -288,7 +288,7 @@
         }
       </ul>
     } @else {
-      <p class="panel-empty">Aucune opération de collecte sur cette période.</p>
+      <p class="panel-empty">{{ 'supervision.noOps' | t }}</p>
     }
   </article>
 </main>

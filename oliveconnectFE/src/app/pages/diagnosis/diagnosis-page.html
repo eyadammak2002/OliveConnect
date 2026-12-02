@@ -7,37 +7,37 @@
     <div class="oc-banner-copy">
       @switch (view()) {
         @case ('result') {
-          <h1>Résultat du diagnostic</h1>
+          <h1>{{ 'diagnosis.resultTitle' | t }}</h1>
           @if (selected(); as result) {
-            <p>Analyse du {{ result.createdAt | date:'dd/MM/yyyy' }} à {{ result.createdAt | date:'HH:mm' }} · {{ result.orchardName }}</p>
+            <p>{{ 'diagnosis.analysisOf' | t: { date: (result.createdAt | ldate:'dd/MM/yyyy'), time: (result.createdAt | ldate:'HH:mm') } }} · {{ result.orchardName }}</p>
           }
         }
         @case ('history') {
-          <h1>Historique des diagnostics</h1>
-          <p>Retrouvez et comparez les analyses de vos vergers.</p>
+          <h1>{{ 'diagnosis.historyTitle' | t }}</h1>
+          <p>{{ 'diagnosis.historySub' | t }}</p>
         }
         @default {
-          <h1>Diagnostic intelligent</h1>
-          <p>Analysez l’état sanitaire de vos oliviers à partir d’une photo.</p>
+          <h1>{{ 'diagnosis.title' | t }}</h1>
+          <p>{{ 'diagnosis.subtitle' | t }}</p>
         }
       }
     </div>
-    <nav class="dx-switch" aria-label="Sections du diagnostic">
+    <nav class="dx-switch" [attr.aria-label]="'diagnosis.sections' | t">
       <button type="button" [class.on]="view() === 'analyze' || (view() === 'result' && resultOrigin() === 'analyze')" (click)="openAnalyze()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        Nouvelle analyse
+        {{ 'diagnosis.newAnalysis' | t }}
       </button>
       <button type="button" [class.on]="view() === 'history' || (view() === 'result' && resultOrigin() === 'history')" (click)="openHistory()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
-        Historique
+        {{ 'diagnosis.history' | t }}
       </button>
     </nav>
   </header>
 
   @if (error()) {
     <div class="dx-notice" role="alert">
-      <span aria-hidden="true">!</span>{{ error() }}
-      <button type="button" class="dx-notice-close" aria-label="Fermer le message" (click)="error.set(null)">×</button>
+      <span aria-hidden="true">!</span>{{ error() | t }}
+      <button type="button" class="dx-notice-close" [attr.aria-label]="'diagnosis.closeMsg' | t" (click)="error.set(null)">×</button>
     </div>
   }
 
@@ -47,20 +47,20 @@
         <section class="dx-card dx-form">
           <div class="dx-form-row">
             <div class="dx-field">
-              <label for="diagnosis-orchard"><span class="dx-step">1</span> Verger concerné <em>*</em></label>
+              <label for="diagnosis-orchard"><span class="dx-step">1</span> {{ 'diagnosis.orchardConcerned' | t }} <em>*</em></label>
               <select id="diagnosis-orchard" [(ngModel)]="selectedOrchardId" name="orchardId" required [disabled]="loading()">
-                <option value="">{{ loading() ? 'Chargement des vergers…' : 'Sélectionnez un verger' }}</option>
+                <option value="">{{ (loading() ? 'diagnosis.loadingOrchards' : 'diagnosis.selectOrchard') | t }}</option>
                 @for (orchard of orchards(); track orchard.id) {
                   <option [value]="orchard.id">{{ orchard.name }} — {{ orchard.governorate }}</option>
                 }
               </select>
               @if (!loading() && !orchards().length) {
-                <small class="dx-hint">Aucun verger enregistré : ajoutez d’abord un verger pour lancer une analyse.</small>
+                <small class="dx-hint">{{ 'diagnosis.noOrchard' | t }}</small>
               }
             </div>
 
             <fieldset class="dx-field dx-types">
-              <legend><span class="dx-step">2</span> Partie de l’olivier photographiée</legend>
+              <legend><span class="dx-step">2</span> {{ 'diagnosis.treePart' | t }}</legend>
               <div class="dx-type-list">
                 @for (type of imageTypes; track type.value) {
                   <label class="dx-type" [class.on]="imageType === type.value">
@@ -80,19 +80,19 @@
           </div>
 
           <div class="dx-field dx-upload-field">
-            <span class="dx-label"><span class="dx-step">3</span> Photo à analyser <em>*</em></span>
+            <span class="dx-label"><span class="dx-step">3</span> {{ 'diagnosis.photoToAnalyse' | t }} <em>*</em></span>
             <input #imageInput id="diagnosis-image" class="dx-file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
                    (change)="onFileSelected($event)" />
             @if (previewUrl()) {
               <div class="dx-preview">
-                <img [src]="previewUrl()" alt="Aperçu avant analyse" />
+                <img [src]="previewUrl()" [attr.alt]="'diagnosis.preview' | t" />
                 <div class="dx-preview-bar">
                   <span class="dx-file-name">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
                     {{ selectedFile?.name }}
                   </span>
-                  <label for="diagnosis-image" class="dx-btn dx-btn-light">Changer</label>
-                  <button type="button" class="dx-btn dx-btn-light" (click)="removeImage(imageInput)">Retirer</button>
+                  <label for="diagnosis-image" class="dx-btn dx-btn-light">{{ 'diagnosis.change' | t }}</label>
+                  <button type="button" class="dx-btn dx-btn-light" (click)="removeImage(imageInput)">{{ 'diagnosis.remove' | t }}</button>
                 </div>
               </div>
             } @else {
@@ -101,8 +101,8 @@
                 <span class="dx-drop-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
                 </span>
-                <strong>Glissez votre photo ici ou <u>parcourez vos fichiers</u></strong>
-                <small>JPG, JPEG ou PNG · 5 Mo maximum</small>
+                <strong>{{ 'diagnosis.drop' | t }} <u>{{ 'diagnosis.browse' | t }}</u></strong>
+                <small>{{ 'diagnosis.formats' | t }}</small>
               </label>
             }
           </div>
@@ -110,10 +110,10 @@
           <div class="dx-form-actions">
             <button type="submit" class="dx-btn dx-btn-primary dx-btn-lg" [disabled]="!selectedOrchardId || !selectedFile || analyzing()">
               @if (analyzing()) {
-                <span class="dx-spinner" aria-hidden="true"></span> Analyse en cours…
+                <span class="dx-spinner" aria-hidden="true"></span> {{ 'diagnosis.analyzing' | t }}
               } @else {
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-                Lancer le diagnostic
+                {{ 'diagnosis.launch' | t }}
               }
             </button>
           </div>
@@ -121,30 +121,30 @@
 
         <aside class="dx-side">
           <section class="dx-card dx-checklist">
-            <h2>Avant de lancer</h2>
+            <h2>{{ 'diagnosis.before' | t }}</h2>
             <ul>
               <li [class.done]="!!selectedOrchardId">
                 <span class="dx-check" aria-hidden="true"></span>
-                <div><strong>Verger</strong><small>{{ selectedOrchardId ? 'Sélectionné' : 'À sélectionner' }}</small></div>
+                <div><strong>{{ 'diagnosis.orchard' | t }}</strong><small>{{ (selectedOrchardId ? 'diagnosis.selectedState' : 'diagnosis.toSelect') | t }}</small></div>
               </li>
               <li class="done">
                 <span class="dx-check" aria-hidden="true"></span>
-                <div><strong>Partie photographiée</strong><small>{{ imageTypeLabel(imageType) }}</small></div>
+                <div><strong>{{ 'diagnosis.photographedPart' | t }}</strong><small>{{ imageTypeLabel(imageType) }}</small></div>
               </li>
               <li [class.done]="!!selectedFile">
                 <span class="dx-check" aria-hidden="true"></span>
-                <div><strong>Photo</strong><small>{{ selectedFile ? 'Prête à être analysée' : 'À importer' }}</small></div>
+                <div><strong>{{ 'diagnosis.photo' | t }}</strong><small>{{ (selectedFile ? 'diagnosis.readyPhoto' : 'diagnosis.toImport') | t }}</small></div>
               </li>
             </ul>
           </section>
           <section class="dx-card dx-tips">
-            <h2>Pour une photo exploitable</h2>
+            <h2>{{ 'diagnosis.tipsTitle' | t }}</h2>
             <ul>
-              <li>Une seule feuille, branche ou fruit, bien cadré.</li>
-              <li>Lumière naturelle, image nette et non retouchée.</li>
-              <li>Les symptômes visibles au premier plan.</li>
+              <li>{{ 'diagnosis.tip1' | t }}</li>
+              <li>{{ 'diagnosis.tip2' | t }}</li>
+              <li>{{ 'diagnosis.tip3' | t }}</li>
             </ul>
-            <p>Le résultat est une aide : faites-le confirmer avant tout traitement.</p>
+            <p>{{ 'diagnosis.tipNote' | t }}</p>
           </section>
         </aside>
       </form>
@@ -156,12 +156,12 @@
           <div class="dx-result-top">
             <button type="button" class="dx-back" (click)="backFromResult()">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-              {{ resultOrigin() === 'history' ? 'Retour à l’historique' : 'Retour à l’analyse' }}
+              {{ (resultOrigin() === 'history' ? 'diagnosis.backHistory' : 'diagnosis.backAnalyze') | t }}
             </button>
             @if (resultOrigin() === 'analyze') {
               <span class="dx-saved">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
-                Enregistré dans votre historique
+                {{ 'diagnosis.saved' | t }}
               </span>
             }
           </div>
@@ -169,13 +169,13 @@
           <div class="dx-result-main">
             <figure class="dx-card dx-photo">
               @if (imageUrl()) {
-                <img [src]="imageUrl()" [alt]="'Olivier analysé — ' + result.orchardName" />
+                <img [src]="imageUrl()" [alt]="'diagnosis.photoAlt' | t: { name: result.orchardName }" />
               } @else {
-                <div class="dx-photo-empty">Chargement de la photo…</div>
+                <div class="dx-photo-empty">{{ 'diagnosis.loadingPhoto' | t }}</div>
               }
               <figcaption>
                 <span>{{ imageTypeLabel(result.imageType) }}</span>
-                <span>{{ result.detectionCount }} détection(s)</span>
+                <span>{{ 'diagnosis.detections' | t: { count: result.detectionCount } }}</span>
               </figcaption>
             </figure>
 
@@ -192,22 +192,22 @@
                   <span class="dx-pill" [attr.data-status]="result.status">{{ statusLabel(result.status) }}</span>
                   <h2>{{ resultTitle(result) }}</h2>
                   @if (result.diseaseName && result.diseaseName !== diseaseLabel(result.diseaseName)) {
-                    <small>Libellé du modèle : {{ result.diseaseName }}</small>
+                    <small>{{ 'diagnosis.modelLabel' | t: { name: result.diseaseName } }}</small>
                   }
                 </div>
                 @if (result.confidence !== null) {
                   <div class="dx-ring" [style.--p]="confidencePercent(result.confidence)"
-                       title="Niveau de confiance du modèle">
-                    <div><strong>{{ confidencePercent(result.confidence) }}<small>%</small></strong><span>Confiance</span></div>
+                       [title]="'diagnosis.confidenceTitle' | t">
+                    <div><strong>{{ confidencePercent(result.confidence) }}<small>%</small></strong><span>{{ 'diagnosis.confidence' | t }}</span></div>
                   </div>
                 }
               </div>
 
               <dl class="dx-facts">
-                <div><dt>Verger</dt><dd>{{ result.orchardName }}</dd></div>
-                <div><dt>Partie analysée</dt><dd>{{ imageTypeLabel(result.imageType) }}</dd></div>
-                <div><dt>Détections</dt><dd>{{ result.detectionCount }}</dd></div>
-                <div><dt>Date</dt><dd>{{ result.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+                <div><dt>{{ 'diagnosis.orchard' | t }}</dt><dd>{{ result.orchardName }}</dd></div>
+                <div><dt>{{ 'diagnosis.analysedPart' | t }}</dt><dd>{{ imageTypeLabel(result.imageType) }}</dd></div>
+                <div><dt>{{ 'diagnosis.detectionsLabel' | t }}</dt><dd>{{ result.detectionCount }}</dd></div>
+                <div><dt>{{ 'common.date' | t }}</dt><dd>{{ result.createdAt | ldate:'dd/MM/yyyy HH:mm' }}</dd></div>
               </dl>
 
               @if (result.message) {
@@ -220,11 +220,11 @@
             <section class="dx-card dx-about">
               <h3>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>
-                {{ result.status === 'NO_DETECTION' ? 'À propos du résultat' : 'À propos de la maladie' }}
+                {{ (result.status === 'NO_DETECTION' ? 'diagnosis.aboutResult' : 'diagnosis.aboutDisease') | t }}
               </h3>
               @if (result.description) { <p>{{ result.description }}</p> }
               @if (result.symptoms.length) {
-                <h4>Symptômes observables</h4>
+                <h4>{{ 'diagnosis.symptoms' | t }}</h4>
                 <ul class="dx-bullets">
                   @for (item of result.symptoms; track item) { <li>{{ item }}</li> }
                 </ul>
@@ -234,13 +234,13 @@
             <section class="dx-card dx-actions-card">
               <h3>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></svg>
-                Que faire maintenant ?
+                {{ 'diagnosis.whatNow' | t }}
               </h3>
               <ul class="dx-checks">
                 @for (step of actionPlan(result); track step) { <li>{{ step }}</li> }
               </ul>
               @if (extraRecommendations(result).length) {
-                <h4>Recommandations du modèle</h4>
+                <h4>{{ 'diagnosis.modelRecos' | t }}</h4>
                 <ul class="dx-bullets">
                   @for (item of extraRecommendations(result); track item) { <li>{{ item }}</li> }
                 </ul>
@@ -255,15 +255,15 @@
           <div class="dx-result-actions">
             <button type="button" class="dx-btn dx-btn-danger" (click)="deleteDiagnosis(result)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
-              Supprimer
+              {{ 'common.delete' | t }}
             </button>
             <span class="dx-spacer"></span>
             @if (resultOrigin() === 'analyze') {
-              <button type="button" class="dx-btn dx-btn-outline" (click)="openHistory()">Voir l’historique</button>
+              <button type="button" class="dx-btn dx-btn-outline" (click)="openHistory()">{{ 'diagnosis.seeHistory' | t }}</button>
             }
             <button type="button" class="dx-btn dx-btn-primary" (click)="openAnalyze()">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              Nouvelle analyse
+              {{ 'diagnosis.newAnalysis' | t }}
             </button>
           </div>
         </div>
@@ -275,53 +275,53 @@
         <form class="dx-filters" (ngSubmit)="loadHistory(0)">
           <label class="dx-search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-            <input type="search" [(ngModel)]="diseaseFilter" name="diseaseFilter" placeholder="Rechercher une maladie…" aria-label="Rechercher une maladie" />
+            <input type="search" [(ngModel)]="diseaseFilter" name="diseaseFilter" [placeholder]="'diagnosis.searchPh' | t" [attr.aria-label]="'diagnosis.searchAria' | t" />
           </label>
-          <label for="history-orchard" class="dx-sr">Verger</label>
+          <label for="history-orchard" class="dx-sr">{{ 'diagnosis.orchard' | t }}</label>
           <select id="history-orchard" [(ngModel)]="orchardFilter" name="orchardFilter">
-            <option value="">Tous les vergers</option>
+            <option value="">{{ 'diagnosis.allOrchards' | t }}</option>
             @for (orchard of orchards(); track orchard.id) { <option [value]="orchard.id">{{ orchard.name }}</option> }
           </select>
-          <label class="dx-date"><span>Du</span><input type="date" [(ngModel)]="fromDate" name="fromDate" aria-label="Date de début" /></label>
-          <label class="dx-date"><span>Au</span><input type="date" [(ngModel)]="toDate" name="toDate" aria-label="Date de fin" /></label>
-          <button type="submit" class="dx-btn dx-btn-primary">Filtrer</button>
+          <label class="dx-date"><span>{{ 'diagnosis.from' | t }}</span><input type="date" [(ngModel)]="fromDate" name="fromDate" [attr.aria-label]="'diagnosis.fromAria' | t" /></label>
+          <label class="dx-date"><span>{{ 'diagnosis.to' | t }}</span><input type="date" [(ngModel)]="toDate" name="toDate" [attr.aria-label]="'diagnosis.toAria' | t" /></label>
+          <button type="submit" class="dx-btn dx-btn-primary">{{ 'common.filter' | t }}</button>
           @if (hasActiveFilters()) {
-            <button type="button" class="dx-btn dx-btn-ghost" (click)="resetFilters()">Réinitialiser</button>
+            <button type="button" class="dx-btn dx-btn-ghost" (click)="resetFilters()">{{ 'common.reset' | t }}</button>
           }
         </form>
 
         <div class="dx-history-head">
-          <h2>Diagnostics enregistrés</h2>
+          <h2>{{ 'diagnosis.saved2' | t }}</h2>
           @if (!historyLoading()) {
-            <span class="dx-count">{{ totalItems() }} {{ totalItems() > 1 ? 'diagnostics' : 'diagnostic' }}{{ hasActiveFilters() ? ' correspondant aux filtres' : '' }}</span>
+            <span class="dx-count">{{ (hasActiveFilters() ? 'diagnosis.countFiltered' : 'diagnosis.count') | t: { count: totalItems() } }}</span>
           }
         </div>
 
         @if (historyLoading()) {
-          <p class="dx-empty">Chargement de l’historique…</p>
+          <p class="dx-empty">{{ 'diagnosis.loadingHistory' | t }}</p>
         } @else if (history().length) {
           <table class="dx-table">
             <thead>
               <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Verger</th>
-                <th scope="col">Partie analysée</th>
-                <th scope="col">Résultat</th>
-                <th scope="col">Confiance</th>
-                <th scope="col">Statut</th>
-                <th scope="col"><span class="dx-sr">Actions</span></th>
+                <th scope="col">{{ 'common.date' | t }}</th>
+                <th scope="col">{{ 'diagnosis.orchard' | t }}</th>
+                <th scope="col">{{ 'diagnosis.analysedPart' | t }}</th>
+                <th scope="col">{{ 'diagnosis.result' | t }}</th>
+                <th scope="col">{{ 'diagnosis.confidence' | t }}</th>
+                <th scope="col">{{ 'common.status' | t }}</th>
+                <th scope="col"><span class="dx-sr">{{ 'common.actions' | t }}</span></th>
               </tr>
             </thead>
             <tbody>
               @for (item of history(); track item.id) {
                 <tr (click)="openDetail(item)" (keydown.enter)="openDetail(item)">
-                  <td data-label="Date"><strong>{{ item.createdAt | date:'dd/MM/yyyy' }}</strong><small>{{ item.createdAt | date:'HH:mm' }}</small></td>
-                  <td data-label="Verger">{{ item.orchardName }}</td>
-                  <td data-label="Partie analysée">{{ imageTypeLabel(item.imageType) }}</td>
-                  <td data-label="Résultat">
+                  <td [attr.data-label]="'common.date' | t"><strong>{{ item.createdAt | ldate:'dd/MM/yyyy' }}</strong><small>{{ item.createdAt | ldate:'HH:mm' }}</small></td>
+                  <td [attr.data-label]="'diagnosis.orchard' | t">{{ item.orchardName }}</td>
+                  <td [attr.data-label]="'diagnosis.analysedPart' | t">{{ imageTypeLabel(item.imageType) }}</td>
+                  <td [attr.data-label]="'diagnosis.result' | t">
                     <span class="dx-result-name" [attr.data-status]="item.status">{{ resultTitle(item) }}</span>
                   </td>
-                  <td data-label="Confiance">
+                  <td [attr.data-label]="'diagnosis.confidence' | t">
                     @if (item.confidence === null) {
                       <span class="dx-muted">—</span>
                     } @else {
@@ -329,10 +329,10 @@
                       <strong class="dx-bar-value">{{ confidencePercent(item.confidence) }} %</strong>
                     }
                   </td>
-                  <td data-label="Statut"><span class="dx-pill" [attr.data-status]="item.status">{{ statusLabel(item.status) }}</span></td>
+                  <td [attr.data-label]="'common.status' | t"><span class="dx-pill" [attr.data-status]="item.status">{{ statusLabel(item.status) }}</span></td>
                   <td class="dx-row-action">
                     <button type="button" class="dx-btn dx-btn-outline dx-btn-sm" (click)="$event.stopPropagation(); openDetail(item)">
-                      Voir le détail
+                      {{ 'diagnosis.seeDetail' | t }}
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                     </button>
                   </td>
@@ -342,23 +342,23 @@
           </table>
 
           @if (totalPages() > 1) {
-            <nav class="dx-pagination" aria-label="Pagination de l’historique">
-              <button type="button" aria-label="Page précédente" [disabled]="page() === 0" (click)="loadHistory(page() - 1)">‹</button>
+            <nav class="dx-pagination" [attr.aria-label]="'diagnosis.pagination' | t">
+              <button type="button" [attr.aria-label]="'common.previousPage' | t" [disabled]="page() === 0" (click)="loadHistory(page() - 1)">‹</button>
               @for (number of pageNumbers(); track number) {
                 <button type="button" [class.on]="number === page()" [attr.aria-current]="number === page() ? 'page' : null" (click)="loadHistory(number)">{{ number + 1 }}</button>
               }
-              <button type="button" aria-label="Page suivante" [disabled]="page() + 1 >= totalPages()" (click)="loadHistory(page() + 1)">›</button>
-              <span>Page {{ page() + 1 }} sur {{ totalPages() }}</span>
+              <button type="button" [attr.aria-label]="'common.nextPage' | t" [disabled]="page() + 1 >= totalPages()" (click)="loadHistory(page() + 1)">›</button>
+              <span>{{ 'common.page' | t: { page: page() + 1, pages: totalPages() } }}</span>
             </nav>
           }
         } @else {
           <div class="dx-empty dx-empty-state">
             @if (hasActiveFilters()) {
-              <strong>Aucun diagnostic ne correspond à ces filtres.</strong>
-              <button type="button" class="dx-btn dx-btn-outline" (click)="resetFilters()">Réinitialiser les filtres</button>
+              <strong>{{ 'diagnosis.noMatch' | t }}</strong>
+              <button type="button" class="dx-btn dx-btn-outline" (click)="resetFilters()">{{ 'common.resetFilters' | t }}</button>
             } @else {
-              <strong>Aucun diagnostic enregistré pour le moment.</strong>
-              <button type="button" class="dx-btn dx-btn-primary" (click)="openAnalyze()">Lancer une première analyse</button>
+              <strong>{{ 'diagnosis.none' | t }}</strong>
+              <button type="button" class="dx-btn dx-btn-primary" (click)="openAnalyze()">{{ 'diagnosis.first' | t }}</button>
             }
           </div>
         }

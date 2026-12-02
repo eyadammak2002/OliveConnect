@@ -1,73 +1,73 @@
 <section class="resources-page">
   <header class="oc-banner">
     <div class="oc-banner-copy">
-      <span class="oc-banner-pill"><span></span> Espace logistique</span>
-      <h1>Gestion des ouvriers</h1>
-      <p>Suivez les ouvriers saisonniers, leur spécialité et leur disponibilité pour les prochaines tournées de récolte.</p>
+      <span class="oc-banner-pill"><span></span> {{ 'res.space' | t }}</span>
+      <h1>{{ 'res.workers.title' | t }}</h1>
+      <p>{{ 'res.workers.subtitle' | t }}</p>
     </div>
   </header>
 
   @if (error()) {
-    <div class="alert" role="alert">{{ error() }}</div>
+    <div class="alert" role="alert">{{ error() | t }}</div>
   }
 
   <div class="stats">
     <article class="stat">
-      <div><span class="stat-label">Ouvriers</span><strong>{{ workers().length }}</strong></div>
-      <span class="stat-caption">enregistrés</span>
+      <div><span class="stat-label">{{ 'res.workers.stat' | t }}</span><strong>{{ workers().length }}</strong></div>
+      <span class="stat-caption">{{ 'res.workers.registered' | t }}</span>
     </article>
     <article class="stat">
-      <div><span class="stat-label">Disponibles</span><strong>{{ availableCount() }}</strong></div>
-      <span class="stat-caption">prêts à partir</span>
+      <div><span class="stat-label">{{ 'res.availablePl' | t }}</span><strong>{{ availableCount() }}</strong></div>
+      <span class="stat-caption">{{ 'res.workers.ready' | t }}</span>
     </article>
     <article class="stat">
-      <div><span class="stat-label">Indisponibles</span><strong>{{ unavailableCount() }}</strong></div>
-      <span class="stat-caption">en repos ou affectés</span>
+      <div><span class="stat-label">{{ 'res.unavailablePl' | t }}</span><strong>{{ unavailableCount() }}</strong></div>
+      <span class="stat-caption">{{ 'res.workers.resting' | t }}</span>
     </article>
   </div>
 
   <div class="grid">
     <form [formGroup]="form" (ngSubmit)="submit()" class="card form-card" novalidate>
-      <span class="section-kicker">{{ editingId() ? 'Mise à jour' : 'Nouvel ouvrier' }}</span>
-      <h2>{{ editingId() ? 'Modifier l’ouvrier' : 'Ajouter un ouvrier' }}</h2>
-      <p class="card-sub">Renseignez l’identité, la spécialité et la disponibilité.</p>
+      <span class="section-kicker">{{ (editingId() ? 'res.updating' : 'res.workers.new') | t }}</span>
+      <h2>{{ (editingId() ? 'res.workers.edit' : 'res.workers.add') | t }}</h2>
+      <p class="card-sub">{{ 'res.workers.formSub' | t }}</p>
 
       <div class="field">
-        <label for="fullName">Nom complet</label>
-        <input id="fullName" type="text" formControlName="fullName" placeholder="Prénom Nom" />
+        <label for="fullName">{{ 'res.workers.fullName' | t }}</label>
+        <input id="fullName" type="text" formControlName="fullName" [placeholder]="'res.workers.namePh' | t" />
         @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
-          <small class="err">Nom obligatoire (120 caractères maximum)</small>
+          <small class="err">{{ 'res.workers.nameErr' | t }}</small>
         }
       </div>
 
       <div class="field">
-        <label for="phone">Téléphone</label>
+        <label for="phone">{{ 'res.workers.phone' | t }}</label>
         <input id="phone" type="tel" formControlName="phone" placeholder="20 123 456" />
         @if (form.controls.phone.touched && form.controls.phone.invalid) {
-          <small class="err">Numéro valide obligatoire (8 à 20 chiffres)</small>
+          <small class="err">{{ 'res.workers.phoneErr' | t }}</small>
         }
       </div>
 
       <div class="field">
-        <label for="skill">Spécialité</label>
+        <label for="skill">{{ 'res.workers.skill' | t }}</label>
         <select id="skill" formControlName="skill">
           @for (s of skillOptions(); track s) {
-            <option [value]="s">{{ s }}{{ s === legacySkill() ? ' (hors liste)' : '' }}</option>
+            <option [value]="s">{{ s | tenum: 'workerSkill' }}{{ s === legacySkill() ? ('res.workers.offList' | t) : '' }}</option>
           }
         </select>
       </div>
 
       <label class="check">
         <input type="checkbox" formControlName="available" />
-        <span>Disponible pour les tournées</span>
+        <span>{{ 'res.workers.availableTours' | t }}</span>
       </label>
 
       <div class="actions">
         <button type="submit" class="btn btn-primary" [disabled]="saving()">
-          {{ editingId() ? 'Enregistrer' : 'Ajouter l’ouvrier' }}
+          {{ (editingId() ? 'common.save' : 'res.workers.addBtn') | t }}
         </button>
         @if (editingId()) {
-          <button type="button" class="btn btn-ghost" (click)="cancelEdit()">Annuler</button>
+          <button type="button" class="btn btn-ghost" (click)="cancelEdit()">{{ 'common.cancel' | t }}</button>
         }
       </div>
     </form>
@@ -75,20 +75,20 @@
     <div class="card table-card">
       <div class="table-head">
         <div>
-          <span class="section-kicker">Annuaire</span>
-          <h2>Ouvriers saisonniers</h2>
+          <span class="section-kicker">{{ 'res.workers.directory' | t }}</span>
+          <h2>{{ 'res.workers.list' | t }}</h2>
         </div>
-        <div class="filters" role="group" aria-label="Filtrer par disponibilité">
-          <button type="button" [class.active]="filter() === 'all'" (click)="setFilter('all')">Tous</button>
-          <button type="button" [class.active]="filter() === 'available'" (click)="setFilter('available')">Disponibles</button>
-          <button type="button" [class.active]="filter() === 'unavailable'" (click)="setFilter('unavailable')">Indisponibles</button>
+        <div class="filters" role="group" [attr.aria-label]="'res.filterAvail' | t">
+          <button type="button" [class.active]="filter() === 'all'" (click)="setFilter('all')">{{ 'res.workers.all' | t }}</button>
+          <button type="button" [class.active]="filter() === 'available'" (click)="setFilter('available')">{{ 'res.availablePl' | t }}</button>
+          <button type="button" [class.active]="filter() === 'unavailable'" (click)="setFilter('unavailable')">{{ 'res.unavailablePl' | t }}</button>
         </div>
       </div>
 
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Ouvrier</th><th>Spécialité</th><th>Disponibilité</th><th></th></tr>
+            <tr><th>{{ 'res.workers.worker' | t }}</th><th>{{ 'res.workers.skill' | t }}</th><th>{{ 'res.availability' | t }}</th><th></th></tr>
           </thead>
           <tbody>
             @for (w of visibleWorkers(); track w.id) {
@@ -102,19 +102,19 @@
                     </div>
                   </div>
                 </td>
-                <td>{{ w.skill }}</td>
+                <td>{{ w.skill | tenum: 'workerSkill' }}</td>
                 <td>
                   <button type="button" class="badge" [class.on]="w.available" (click)="toggleAvailability(w)"
-                          [title]="w.available ? 'Marquer indisponible' : 'Marquer disponible'">
-                    {{ w.available ? 'Disponible' : 'Indisponible' }}
+                          [title]="(w.available ? 'res.markUnavailable' : 'res.markAvailable') | t">
+                    {{ (w.available ? 'res.available' : 'res.unavailable') | t }}
                   </button>
                 </td>
                 <td>
                   <div class="row-actions">
-                    <button class="icon-btn" type="button" (click)="edit(w)" aria-label="Modifier" title="Modifier">
+                    <button class="icon-btn" type="button" (click)="edit(w)" [attr.aria-label]="'common.edit' | t" [title]="'common.edit' | t">
                       <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>
                     </button>
-                    <button class="icon-btn danger" type="button" (click)="remove(w)" aria-label="Supprimer" title="Supprimer">
+                    <button class="icon-btn danger" type="button" (click)="remove(w)" [attr.aria-label]="'common.delete' | t" [title]="'common.delete' | t">
                       <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></svg>
                     </button>
                   </div>
@@ -124,9 +124,9 @@
               <tr class="empty-row">
                 <td colspan="4">
                   <div class="empty">
-                    <p>{{ loading() ? 'Chargement…' : 'Aucun ouvrier à afficher' }}</p>
+                    <p>{{ (loading() ? 'common.loading' : 'res.workers.empty') | t }}</p>
                     @if (!loading()) {
-                      <small>Ajoutez un ouvrier depuis le formulaire ou changez de filtre.</small>
+                      <small>{{ 'res.workers.emptyHint' | t }}</small>
                     }
                   </div>
                 </td>

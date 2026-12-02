@@ -1,38 +1,38 @@
 <section class="page orchard-page">
   <header class="orchard-hero">
     <div>
-      <span class="eyebrow"><span class="eyebrow-dot"></span> Espace agriculteur</span>
-      <h1>Gestion de mes vergers</h1>
-      <p>Centralisez vos parcelles, leurs caractéristiques et leur situation de maturité.</p>
+      <span class="eyebrow"><span class="eyebrow-dot"></span> {{ 'orchards.kicker' | t }}</span>
+      <h1>{{ 'orchards.title' | t }}</h1>
+      <p>{{ 'orchards.subtitle' | t }}</p>
     </div>
     <button type="button" class="hero-action" (click)="cancelEdit()" [disabled]="varietiesLoading()">
-      <span aria-hidden="true">+</span> Ajouter un verger
+      <span aria-hidden="true">+</span> {{ 'orchards.add' | t }}
     </button>
   </header>
 
   @if (error()) {
     <div class="alert" role="alert">
-      <span>{{ error() }}</span>
-      <button type="button" (click)="error.set(null)" aria-label="Fermer le message">×</button>
+      <span>{{ error() | t }}</span>
+      <button type="button" (click)="error.set(null)" [attr.aria-label]="'orchards.closeMsg' | t">×</button>
     </div>
   }
 
-  <section class="overview" aria-label="Résumé de l’exploitation">
+  <section class="overview" [attr.aria-label]="'orchards.summary' | t">
     <article class="overview-card">
       <span class="overview-icon">♧</span>
-      <div><small>Vergers enregistrés</small><strong>{{ orchards().length }}</strong></div>
+      <div><small>{{ 'orchards.registered' | t }}</small><strong>{{ orchards().length }}</strong></div>
     </article>
     <article class="overview-card">
       <span class="overview-icon area-icon">ha</span>
-      <div><small>Superficie totale</small><strong>{{ totalArea() | number:'1.2-2' }} <small>ha</small></strong></div>
+      <div><small>{{ 'farmDash.totalArea' | t }}</small><strong>{{ totalArea() | lnumber:'1.2-2' }} <small>ha</small></strong></div>
     </article>
     <article class="overview-card">
       <span class="overview-icon tree-icon">♣</span>
-      <div><small>Oliviers déclarés</small><strong>{{ totalTrees() | number }}</strong></div>
+      <div><small>{{ 'orchards.trees' | t }}</small><strong>{{ totalTrees() | lnumber }}</strong></div>
     </article>
     <article class="overview-card urgent-overview">
       <span class="overview-icon urgent-icon">!</span>
-      <div><small>Récoltes urgentes</small><strong>{{ urgentCount() }}</strong></div>
+      <div><small>{{ 'orchards.urgent' | t }}</small><strong>{{ urgentCount() }}</strong></div>
     </article>
   </section>
 
@@ -40,19 +40,19 @@
     <section class="card orchard-list" aria-labelledby="orchards-heading">
       <div class="list-head">
         <div>
-          <span class="section-kicker">Votre exploitation</span>
-          <h2 id="orchards-heading">Mes parcelles <span class="result-count">{{ filteredOrchards().length }}</span></h2>
+          <span class="section-kicker">{{ 'orchards.farm' | t }}</span>
+          <h2 id="orchards-heading">{{ 'orchards.plots' | t }} <span class="result-count">{{ filteredOrchards().length }}</span></h2>
         </div>
         <label class="search-box">
           <span class="search-icon" aria-hidden="true">⌕</span>
           <input type="search" [value]="searchQuery()"
                  (input)="searchQuery.set($any($event.target).value)"
-                 placeholder="Rechercher un verger…" aria-label="Rechercher un verger" />
+                 [placeholder]="'orchards.searchPh' | t" [attr.aria-label]="'charts.ranking.search' | t" />
         </label>
       </div>
 
       @if (loading()) {
-        <div class="list-message">Chargement de vos vergers…</div>
+        <div class="list-message">{{ 'orchards.loading' | t }}</div>
       } @else if (filteredOrchards().length) {
         <div class="orchard-items">
           @for (orchard of filteredOrchards(); track orchard.id) {
@@ -68,9 +68,9 @@
                 </div>
               </div>
               <div class="orchard-facts">
-                <span><small>Superficie</small><strong>{{ orchard.area | number:'1.2-2' }} ha</strong></span>
-                <span><small>Oliviers</small><strong>{{ orchard.oliveTreeCount | number }}</strong></span>
-                <span><small>Variétés</small><strong>{{ orchard.oliveVarieties }}</strong></span>
+                <span><small>{{ 'map.area' | t }}</small><strong>{{ orchard.area | lnumber:'1.2-2' }} ha</strong></span>
+                <span><small>{{ 'orchards.treesShort' | t }}</small><strong>{{ orchard.oliveTreeCount | lnumber }}</strong></span>
+                <span><small>{{ 'map.varieties' | t }}</small><strong>{{ orchard.oliveVarieties }}</strong></span>
               </div>
               <div class="orchard-status">
                 <span class="badge" [attr.data-status]="orchard.orchardStatus">{{ statusLabel(orchard.orchardStatus) }}</span>
@@ -79,80 +79,80 @@
               <div class="row-actions">
                 @if (googleMapsDirectionsUrl(orchard); as mapsUrl) {
                   <a class="icon-btn directions-btn" [href]="mapsUrl" target="_blank" rel="noopener noreferrer"
-                     [attr.aria-label]="'Itinéraire vers ' + orchard.name" title="Itinéraire GPS">↗</a>
+                     [attr.aria-label]="'orchards.routeTo' | t: { name: orchard.name }" [title]="'orchards.gpsRoute' | t">↗</a>
                 }
                 <button type="button" class="icon-btn" (click)="edit(orchard)" [disabled]="varietiesLoading()"
-                        aria-label="Modifier le verger" title="Modifier">✎</button>
+                        [attr.aria-label]="'orchards.editAria' | t" [title]="'common.edit' | t">✎</button>
                 <button type="button" class="icon-btn danger" (click)="remove(orchard)"
-                        aria-label="Supprimer le verger" title="Supprimer">×</button>
+                        [attr.aria-label]="'orchards.deleteAria' | t" [title]="'common.delete' | t">×</button>
               </div>
             </article>
           }
         </div>
       } @else if (searchQuery()) {
         <div class="empty-state">
-          <strong>Aucun résultat</strong>
+          <strong>{{ 'orchards.noResult' | t }}</strong>
           <span>Aucun verger ne correspond à « {{ searchQuery() }} ».</span>
-          <button type="button" class="text-button" (click)="searchQuery.set('')">Effacer la recherche</button>
+          <button type="button" class="text-button" (click)="searchQuery.set('')">{{ 'orchards.clearSearch' | t }}</button>
         </div>
       } @else {
         <div class="empty-state">
           <span class="empty-mark" aria-hidden="true">♧</span>
-          <strong>Commencez par ajouter votre premier verger</strong>
-          <span>Vous pourrez ensuite suivre sa localisation, ses oliviers et sa maturité.</span>
-          <button type="button" class="text-button" (click)="cancelEdit()">Créer un verger</button>
+          <strong>{{ 'orchards.firstTitle' | t }}</strong>
+          <span>{{ 'orchards.firstText' | t }}</span>
+          <button type="button" class="text-button" (click)="cancelEdit()">{{ 'orchards.create' | t }}</button>
         </div>
       }
     </section>
 
     <form [formGroup]="form" (ngSubmit)="submit()" class="card orchard-form">
       <div class="form-heading">
-        <span class="section-kicker">{{ editingId() ? 'Mise à jour des informations' : 'Nouvelle parcelle' }}</span>
-        <h2>{{ editingId() ? 'Modifier le verger' : 'Ajouter un verger' }}</h2>
-        <p>Les champs marqués d’un astérisque sont obligatoires.</p>
+        <span class="section-kicker">{{ (editingId() ? 'orchards.updKicker' : 'orchards.newKicker') | t }}</span>
+        <h2>{{ (editingId() ? 'orchards.editTitle' : 'orchards.add') | t }}</h2>
+        <p>{{ 'orchards.required' | t }}</p>
       </div>
 
       <fieldset>
-        <legend>Identification et localisation</legend>
+        <legend>{{ 'orchards.identity' | t }}</legend>
         <div class="field">
-          <label for="name">Nom du verger <span>*</span></label>
-          <input id="name" type="text" formControlName="name" placeholder="Ex. Verger El Jem" />
+          <label for="name">{{ 'orchards.name' | t }} <span>*</span></label>
+          <input id="name" type="text" formControlName="name" [placeholder]="'orchards.namePh' | t" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
-            <small class="field-error">Saisissez le nom du verger.</small>
+            <small class="field-error">{{ 'orchards.nameErr' | t }}</small>
           }
         </div>
         <div class="field-row">
           <div class="field">
-            <label for="governorate">Gouvernorat <span>*</span></label>
-            <input id="governorate" type="text" formControlName="governorate" placeholder="Ex. Sfax" />
+            <label for="governorate">{{ 'auth.reg.governorate' | t }} <span>*</span></label>
+            <input id="governorate" type="text" formControlName="governorate" [placeholder]="'orchards.govPh' | t" />
           </div>
           <div class="field">
-            <label for="delegation">Délégation <span>*</span></label>
-            <input id="delegation" type="text" formControlName="delegation" placeholder="Ex. Sakiet Ezzit" />
+            <label for="delegation">{{ 'auth.reg.delegation' | t }} <span>*</span></label>
+            <input id="delegation" type="text" formControlName="delegation" [placeholder]="'orchards.delPh' | t" />
           </div>
         </div>
         <div class="field">
-          <label for="address">Adresse ou indication d’accès <span>*</span></label>
-          <input id="address" type="text" formControlName="address" placeholder="Route, localité ou repère" />
+          <label for="address">{{ 'orchards.address' | t }} <span>*</span></label>
+          <input id="address" type="text" formControlName="address" [placeholder]="'orchards.addressPh' | t" />
         </div>
         <div class="location-capture">
           <div class="location-copy">
-            <strong>Position GPS exacte du verger <span>*</span></strong>
-            <small>Sur place, autorisez le GPS pour enregistrer les coordonnées de destination de la récolte.</small>
+            <strong>{{ 'orchards.gps' | t }} <span>*</span></strong>
+            <small>{{ 'orchards.gpsHint' | t }}</small>
           </div>
           <button type="button" class="gps-button" (click)="readCurrentPosition()" [disabled]="locating()">
-            {{ locating() ? 'Lecture GPS…' : 'Relever ma position actuelle' }}
+            {{ (locating() ? 'orchards.locating' : 'orchards.locate') | t }}
           </button>
           <div class="field-row coordinate-fields">
             <div class="field">
-              <label for="latitude">Latitude</label>
+              <label for="latitude">{{ 'map.latitude' | t }}</label>
               <input id="latitude" type="number" step="0.000001" min="-90" max="90"
-                     formControlName="latitude" placeholder="Ex. 34.740600" />
+                     formControlName="latitude" [placeholder]="'orchards.latPh' | t" />
             </div>
             <div class="field">
-              <label for="longitude">Longitude</label>
+              <label for="longitude">{{ 'map.longitude' | t }}</label>
               <input id="longitude" type="number" step="0.000001" min="-180" max="180"
-                     formControlName="longitude" placeholder="Ex. 10.760300" />
+                     formControlName="longitude" [placeholder]="'orchards.lngPh' | t" />
             </div>
           </div>
           @if (hasPosition()) {
@@ -160,33 +160,33 @@
               [latitude]="form.controls.latitude.value"
               [longitude]="form.controls.longitude.value"
               (positionChange)="onPositionChange($event)" />
-            <small class="field-hint">Vous pouvez déplacer le marqueur ou cliquer sur la carte pour ajuster la position.</small>
+            <small class="field-hint">{{ 'orchards.dragHint' | t }}</small>
           }
           @if (gpsAccuracy() !== null) {
-            <small class="field-hint">Position relevée. Précision annoncée par l’appareil : ±{{ gpsAccuracy() | number:'1.0-0' }} m.</small>
+            <small class="field-hint">{{ 'orchards.accuracy' | t: { m: (gpsAccuracy() | lnumber:'1.0-0') } }}</small>
           }
-          <small class="field-hint">Pour une mesure fiable, relevez la position à l’extérieur du verger. Vérifiez les coordonnées avant d’enregistrer.</small>
+          <small class="field-hint">{{ 'orchards.reliable' | t }}</small>
           @if ((form.controls.latitude.touched && form.controls.latitude.invalid)
             || (form.controls.longitude.touched && form.controls.longitude.invalid)) {
-            <small class="field-error">Une latitude et une longitude valides sont obligatoires pour le guidage GPS.</small>
+            <small class="field-error">{{ 'orchards.coordsReq' | t }}</small>
           }
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>Caractéristiques agricoles</legend>
+        <legend>{{ 'orchards.agri' | t }}</legend>
         <div class="field-row">
           <div class="field">
             <label for="area">Superficie (hectares) <span>*</span></label>
             <input id="area" type="number" min="0.01" step="0.01" formControlName="area" placeholder="0,00" />
           </div>
           <div class="field">
-            <label for="oliveTreeCount">Nombre d’oliviers <span>*</span></label>
+            <label for="oliveTreeCount">{{ 'orchards.treeCount' | t }} <span>*</span></label>
             <input id="oliveTreeCount" type="number" min="1" step="1" formControlName="oliveTreeCount" />
           </div>
         </div>
         <div class="field">
-          <span class="field-label" id="oliveVarieties-label">Variétés cultivées <span>*</span></span>
+          <span class="field-label" id="oliveVarieties-label">{{ 'farmers.varieties' | t }} <span>*</span></span>
           <div class="variety-picker" role="group" aria-labelledby="oliveVarieties-label" [attr.aria-busy]="varietiesLoading()">
             @for (variety of oliveVarieties(); track variety.code) {
               <label class="variety-chip" [class.on]="isVarietySelected(variety.code)">
@@ -195,49 +195,47 @@
               </label>
             }
           </div>
-          <small class="field-hint">{{ form.controls.oliveVarieties.value.length
-            ? form.controls.oliveVarieties.value.length + ' variété(s) sélectionnée(s)'
-            : 'Cochez une ou plusieurs variétés présentes dans votre verger.' }}</small>
+          <small class="field-hint">{{ form.controls.oliveVarieties.value.length ? ('orchards.selectedVarieties' | t: { count: form.controls.oliveVarieties.value.length }) : ('orchards.checkVarieties' | t) }}</small>
           @if (varietiesLoading()) {
-            <small class="field-hint">Chargement du catalogue…</small>
+            <small class="field-hint">{{ 'varieties.loading' | t }}</small>
           }
           @if (form.controls.oliveVarieties.touched && form.controls.oliveVarieties.invalid) {
-            <small class="field-error">Sélectionnez au moins une variété.</small>
+            <small class="field-error">{{ 'orchards.varietyErr' | t }}</small>
           }
         </div>
       </fieldset>
 
       <fieldset>
-        <legend>Suivi du verger</legend>
+        <legend>{{ 'orchards.tracking' | t }}</legend>
         <div class="field-row">
           <div class="field">
-            <label for="orchardStatus">Activité de la parcelle</label>
+            <label for="orchardStatus">{{ 'orchards.activity' | t }}</label>
             <select id="orchardStatus" formControlName="orchardStatus">
-              <option value="ACTIVE">En exploitation</option>
-              <option value="INACTIVE">En pause</option>
-              <option value="HARVESTING">Récolte en cours</option>
+              <option value="ACTIVE">{{ 'orchards.status.ACTIVE' | t }}</option>
+              <option value="INACTIVE">{{ 'orchards.status.INACTIVE' | t }}</option>
+              <option value="HARVESTING">{{ 'orchards.status.HARVESTING' | t }}</option>
             </select>
-            <small class="field-hint">Indique si la parcelle est exploitée actuellement, indépendamment de la maturité des olives.</small>
+            <small class="field-hint">{{ 'orchards.activityHint' | t }}</small>
           </div>
           <div class="field">
-            <label for="maturityStatus">Maturité des olives</label>
+            <label for="maturityStatus">{{ 'orchards.ripeness' | t }}</label>
             <select id="maturityStatus" formControlName="maturityStatus">
-              <option value="UNKNOWN">Non évaluée</option>
-              <option value="NOT_READY">Pas encore mûres</option>
-              <option value="OPTIMAL">Prêtes à récolter</option>
-              <option value="URGENT">Récolte prioritaire</option>
+              <option value="UNKNOWN">{{ 'orchards.maturity.UNKNOWN' | t }}</option>
+              <option value="NOT_READY">{{ 'orchards.maturity.NOT_READY' | t }}</option>
+              <option value="OPTIMAL">{{ 'orchards.maturity.OPTIMAL' | t }}</option>
+              <option value="URGENT">{{ 'orchards.maturity.URGENT' | t }}</option>
             </select>
-            <small class="field-hint">« Récolte prioritaire » signifie que les olives sont mûres et doivent être récoltées rapidement.</small>
+            <small class="field-hint">{{ 'orchards.priorityHint' | t }}</small>
           </div>
         </div>
       </fieldset>
 
       <div class="form-actions">
         <button type="submit" class="submit-button" [disabled]="form.invalid || saving()">
-          {{ saving() ? 'Enregistrement…' : (editingId() ? 'Enregistrer les modifications' : 'Ajouter le verger') }}
+          {{ (saving() ? 'users.saving' : (editingId() ? 'requests.saveChanges' : 'orchards.addBtn')) | t }}
         </button>
         @if (editingId()) {
-          <button type="button" class="cancel-button" (click)="cancelEdit()">Annuler</button>
+          <button type="button" class="cancel-button" (click)="cancelEdit()">{{ 'common.cancel' | t }}</button>
         }
       </div>
     </form>

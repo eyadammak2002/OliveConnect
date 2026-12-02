@@ -214,7 +214,11 @@ public class TourServiceImpl implements TourService {
         }
         Instant now = Instant.now();
         tour.setStatus(TourStatus.COMPLETED);
-        tour.setHarvestedQuantityKg(request.harvestedQuantityKg());
+        // Les saisies par verger du chef d'équipe font foi : le total de clôture en est la somme. Le total saisi
+        // n'est retenu que pour une tournée sans aucune saisie par verger.
+        tour.setHarvestedQuantityKg(HarvestQuantities.recordedStopsKg(tour)
+                .map(kg -> (int) Math.round(kg))
+                .orElse(request.harvestedQuantityKg()));
         if (request.notes() != null && !request.notes().isBlank()) {
             tour.setNotes(request.notes().trim());
         }
@@ -276,7 +280,9 @@ public class TourServiceImpl implements TourService {
         }
         Instant now = Instant.now();
         tour.setStatus(TourStatus.COMPLETED);
-        tour.setHarvestedQuantityKg(receivedKg);
+        // La réception au pressoir est un événement distinct de la récolte : le poids reçu est enregistré dans la
+        // réception, jamais comme quantité récoltée. Seules les saisies par verger du chef d'équipe sont reprises.
+        HarvestQuantities.recordedStopsKg(tour).ifPresent(kg -> tour.setHarvestedQuantityKg((int) Math.round(kg)));
         if (notes != null && !notes.isBlank()) tour.setNotes(notes.trim());
         tour.setUpdatedAt(now);
         for (HarvestRequest row : loadRequests(requestIds(tour))) {
@@ -669,7 +675,8 @@ public class TourServiceImpl implements TourService {
                 tractors.isEmpty() ? null : tractors.get(0), tractors,
                 resourceIds(tour, ResourceCategory.BENNE), resourceIds(tour, ResourceCategory.WORKER),
                 resourceIds(tour, ResourceCategory.EQUIPMENT), tour.getPressoirId(), tour.getPressoirName(),
-                tour.getStops(), tour.getAssignedResources(), tour.getResourcesSummary(), tour.getHarvestedQuantityKg(), tour.getNotes(),
+                tour.getStops(), tour.getAssignedResources(), tour.getResourcesSummary(), tour.getHarvestedQuantityKg(),
+                HarvestQuantities.harvestedKg(tour), tour.getNotes(),
                 tour.getCreatedAt(), tour.getUpdatedAt());
     }
 }

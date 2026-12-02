@@ -1,6 +1,6 @@
+import { TranslatePipe, TranslateEnumPipe, LocaleNumberPipe, LocaleDatePipe } from '../../../i18n/i18n.pipes';
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, effect, inject, output, signal } from '@angular/core';
-import { DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
-import localeFr from '@angular/common/locales/fr';
+import { locale, translate } from '../../../i18n/i18n.service';
 import { FormsModule } from '@angular/forms';
 import { Subscription, finalize } from 'rxjs';
 import * as L from 'leaflet';
@@ -10,8 +10,6 @@ import {
   AvailableResource, CalendarDaySummary, OptimizedRoute, PlanningContext, PlanningRequest, PressoirCapacity, ResourceCategory, Tour,
   TourSubmission,
 } from '../../../models/tour.model';
-
-registerLocaleData(localeFr, 'fr-TN');
 
 interface CalendarCell {
   date: string;
@@ -27,7 +25,7 @@ const KG_PER_WORKER_PER_DAY = 300;
 
 @Component({
   selector: 'app-tour-planner',
-  imports: [FormsModule, DatePipe, DecimalPipe],
+  imports: [TranslatePipe, TranslateEnumPipe, LocaleNumberPipe, LocaleDatePipe, FormsModule],
   templateUrl: './tour-planner.html',
   styleUrl: './tour-planner.css',
 })
@@ -37,7 +35,12 @@ export class TourPlanner implements OnInit, OnDestroy {
   /** Émis après création/modification d'une tournée, pour rafraîchir la liste de la page. */
   readonly saved = output<void>();
 
-  readonly weekDays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  get weekDays(): string[] {
+    return Array.from({ length: 7 }, (_, i) => {
+      const label = new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(new Date(2024, 0, 1 + i)).replace('.', '');
+      return label.charAt(0).toUpperCase() + label.slice(1);
+    });
+  }
   readonly month = signal(this.startOfMonth(new Date()));
   readonly days = signal<CalendarDaySummary[]>([]);
   readonly calendarLoading = signal(false);
@@ -76,7 +79,7 @@ export class TourPlanner implements OnInit, OnDestroy {
       this.map = createOliveMap(element.nativeElement, {
         center: [34.7406, 10.7603],
         zoom: 9,
-        recenter: { title: 'Recentrer sur l’itinéraire', onClick: () => this.fitRoute() },
+        recenter: { title: () => translate('planner.recenter'), onClick: () => this.fitRoute() },
       });
       this.mapLayer = L.layerGroup().addTo(this.map);
       setTimeout(() => { this.map?.invalidateSize(); this.renderMap(); });
@@ -89,7 +92,7 @@ export class TourPlanner implements OnInit, OnDestroy {
 
   // ------------------------------------------------------------------ calendrier
 
-  readonly monthLabel = computed(() => this.month().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }));
+  readonly monthLabel = computed(() => this.month().toLocaleDateString(locale(), { month: 'long', year: 'numeric' }));
   readonly canGoBack = computed(() => this.month() > this.startOfMonth(new Date()));
   readonly cells = computed<(CalendarCell | null)[]>(() => {
     const month = this.month();
@@ -127,14 +130,14 @@ export class TourPlanner implements OnInit, OnDestroy {
 
   readonly blockingReasons = computed<string[]>(() => {
     const reasons: string[] = [];
-    if (!this.orderedRequestIds().length) reasons.push('Sélectionnez au moins un verger.');
-    if (!this.pressoirId()) reasons.push('Choisissez un pressoir de destination.');
-    if (!this.teamLeaderId()) reasons.push('Affectez un chef d’équipe.');
-    if (!this.selected().TRACTOR.length) reasons.push('Affectez au moins un tracteur.');
-    if (!this.selected().BENNE.length) reasons.push('Affectez au moins une benne.');
-    else if (this.benneRatio() > 1) reasons.push('La capacité des bennes est insuffisante.');
-    if (this.pressoir() && this.pressoirRatio() > 1) reasons.push('La capacité libre du pressoir est dépassée.');
-    if (this.rainWarning() && !this.rainAcknowledged()) reasons.push('Confirmez la planification malgré le risque de pluie.');
+    if (!this.orderedRequestIds().length) reasons.push(translate('planner.r.orchard'));
+    if (!this.pressoirId()) reasons.push(translate('planner.r.mill'));
+    if (!this.teamLeaderId()) reasons.push(translate('planner.r.leader'));
+    if (!this.selected().TRACTOR.length) reasons.push(translate('planner.r.tractor'));
+    if (!this.selected().BENNE.length) reasons.push(translate('planner.r.benne'));
+    else if (this.benneRatio() > 1) reasons.push(translate('planner.r.benneCap'));
+    if (this.pressoir() && this.pressoirRatio() > 1) reasons.push(translate('planner.r.millCap'));
+    if (this.rainWarning() && !this.rainAcknowledged()) reasons.push(translate('planner.r.rain'));
     return reasons;
   });
   readonly canSubmit = computed(() => !this.blockingReasons().length && !this.saving());
@@ -167,7 +170,7 @@ export class TourPlanner implements OnInit, OnDestroy {
       .pipe(finalize(() => this.calendarLoading.set(false)))
       .subscribe({
         next: (days) => this.days.set(days),
-        error: (error) => this.calendarError.set(this.message(error, 'Impossible de charger le calendrier.')),
+        error: (error) => this.calendarError.set(this.message(error, 'planner.errCalendar')),
       });
   }
 
@@ -186,13 +189,13 @@ export class TourPlanner implements OnInit, OnDestroy {
 
   dayTitle(cell: CalendarCell): string {
     const info = cell.info;
-    if (!info) return 'Chargement…';
-    if (info.isPast) return 'Date passée';
-    const resources = `${info.availableBennesCount} benne(s), ${info.availableTractorsCount} tracteur(s), `
-      + `${info.availableTeamLeadersCount} chef(s) d’équipe libres`;
-    if (info.isBlocked) return `Complet / Indisponible — ${resources}`;
-    const rain = info.weatherAvailable ? ` · pluie ${info.rainProbability} %` : '';
-    return `${info.toursCount} tournée(s)${rain} · ${resources}`;
+    if (!info) return translate('common.loading');
+    if (info.isPast) return translate('requests.pastDate');
+    const resources = translate('planner.dayResources',
+      { bennes: info.availableBennesCount, tractors: info.availableTractorsCount, leaders: info.availableTeamLeadersCount });
+    if (info.isBlocked) return translate('planner.dayBlocked', { resources });
+    const rain = info.weatherAvailable ? translate('planner.dayRain', { pct: info.rainProbability }) : '';
+    return translate('planner.dayTours', { count: info.toursCount, rain, resources });
   }
 
   // ------------------------------------------------------------------ panneau de planification
@@ -287,10 +290,10 @@ export class TourPlanner implements OnInit, OnDestroy {
           this.routeDistanceKm.set(route.totalDistanceKm);
           this.optimizedRoute.set(route);
           if (route.unlocatedRequestIds.length) {
-            this.error.set(`${route.unlocatedRequestIds.length} verger(s) sans coordonnées GPS placé(s) en fin d’itinéraire.`);
+            this.error.set(translate('planner.unlocated', { count: route.unlocatedRequestIds.length }));
           }
         },
-        error: (error) => this.error.set(this.message(error, 'Optimisation impossible.')),
+        error: (error) => this.error.set(this.message(error, 'planner.errOptimize')),
       });
   }
 
@@ -330,13 +333,13 @@ export class TourPlanner implements OnInit, OnDestroy {
     request$.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         this.showToast(editing
-          ? 'Tournée mise à jour.'
-          : `Tournée planifiée le ${new Date(`${date}T00:00`).toLocaleDateString('fr-FR')} — agriculteurs et chef d’équipe notifiés.`);
+          ? translate('planner.updated')
+          : translate('planner.planned', { date: new Date(`${date}T00:00`).toLocaleDateString(locale()) }));
         this.closePanel();
         this.loadCalendar();
         this.saved.emit();
       },
-      error: (error) => this.error.set(this.message(error, 'Impossible d’enregistrer la tournée.')),
+      error: (error) => this.error.set(this.message(error, 'planner.errSave')),
     });
   }
 
@@ -358,7 +361,7 @@ export class TourPlanner implements OnInit, OnDestroy {
           if (context.pressoirs.length === 1) this.pressoirId.set(context.pressoirs[0].pressoirId);
           afterLoad?.();
         },
-        error: (error) => this.error.set(this.message(error, 'Impossible de charger les données de cette date.')),
+        error: (error) => this.error.set(this.message(error, 'planner.errDate')),
       });
   }
 
@@ -390,7 +393,7 @@ export class TourPlanner implements OnInit, OnDestroy {
       L.marker(position, {
         icon: ocMarkerIcon({ color: urgent ? OC_MAP_COLORS.red : OC_MAP_COLORS.forest, text: String(index + 1), size: 32 }),
         riseOnHover: true,
-      }).bindTooltip(`${index + 1}. ${request.orchardName ?? 'Verger'} — ${request.estimatedQuantityKg ?? 0} kg`)
+      }).bindTooltip(`${index + 1}. ${request.orchardName ?? translate('map.orchard')} — ${request.estimatedQuantityKg ?? 0} kg`)
         .addTo(this.mapLayer!);
     });
     const pressoir = this.pressoir();
@@ -429,7 +432,7 @@ export class TourPlanner implements OnInit, OnDestroy {
   }
 
   private message(error: { status?: number; error?: { error?: string } }, fallback: string): string {
-    return error.status === 0 ? 'Backend injoignable sur le port 8080.' : error.error?.error ?? fallback;
+    return error.status === 0 ? 'common.errors.unreachable' : error.error?.error ?? fallback;
   }
 
   private startOfMonth(date: Date): Date { return new Date(date.getFullYear(), date.getMonth(), 1); }

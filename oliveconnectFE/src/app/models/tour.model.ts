@@ -41,7 +41,10 @@ export interface Tour {
   stops: TourStop[];
   assignedResources: ResourceSnapshot[];
   resourcesSummary: string | null;
+  /** Total déclaré à la clôture par le chef d'équipe. */
   harvestedQuantityKg: number | null;
+  /** Quantité récoltée selon la règle commune du serveur (saisies par verger, sinon total de clôture) : à afficher. */
+  harvestedKg: number | null;
   notes: string | null;
   createdAt: string;
   updatedAt: string;

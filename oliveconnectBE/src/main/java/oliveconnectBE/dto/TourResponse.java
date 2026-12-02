@@ -28,7 +28,10 @@ public record TourResponse(
         List<TourStop> stops,
         List<ResourceSnapshot> assignedResources,
         String resourcesSummary,
+        /* Total déclaré à la clôture par le chef d'équipe (somme de ses saisies par verger). */
         Integer harvestedQuantityKg,
+        /* Quantité récoltée selon la règle commune (HarvestQuantities) : à afficher partout ; null si non saisie. */
+        Double harvestedKg,
         String notes,
         Instant createdAt,
         Instant updatedAt) { }

@@ -1,0 +1,12 @@
+{
+  "coop": {
+    "welcome": "Welcome, {name}",
+    "member": "cooperative member",
+    "soon": "the operational features of this profile will be added with the next modules.",
+    "space": "Cooperative area",
+    "cmText": "Validates harvests, plans tours and handles alerts.",
+    "tlText": "Tracks progress, harvested quantities and field work.",
+    "lmText": "Manages workers, tractors, trailers and equipment.",
+    "mmText": "Confirms receptions, weight, quality and capacities."
+  }
+}

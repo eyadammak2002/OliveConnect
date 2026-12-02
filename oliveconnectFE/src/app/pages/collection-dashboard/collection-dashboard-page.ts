@@ -1,5 +1,6 @@
+import { TranslatePipe, TranslateEnumPipe, LocaleNumberPipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { enumLabel, hasKey, lang, translate } from '../../i18n/i18n.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, interval, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -26,7 +27,7 @@ type RequestBadge = HarvestRequestStatus | 'REJECTED';
  */
 @Component({
   selector: 'app-collection-dashboard-page',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [TranslatePipe, TranslateEnumPipe, LocaleNumberPipe, LocaleDatePipe, RouterLink],
   templateUrl: './collection-dashboard-page.html',
   styleUrl: './collection-dashboard-page.css',
 })
@@ -118,7 +119,7 @@ export class CollectionDashboardPage {
         if (!silent) this.scrollToIncident();
       },
       error: () => {
-        this.error.set('Impossible de charger le suivi des tournées et des demandes.');
+        this.error.set('cmDash.errLoad');
         this.loading.set(false);
       },
     });
@@ -132,21 +133,17 @@ export class CollectionDashboardPage {
   eventLink(event: BusinessEvent): string | null { return notificationRoute(event.eventType, 'COLLECTION_MANAGER'); }
 
   actorLabel(event: BusinessEvent): string {
-    const roles: Record<string, string> = {
-      FARMER: 'agriculteur', COLLECTION_MANAGER: 'resp. collecte', TEAM_LEADER: "chef d'équipe",
-      LOGISTICS_MANAGER: 'logistique', MILL_MANAGER: 'pressoir', ADMIN: 'admin', SYSTEM: 'automatique',
-    };
-    const role = event.actorRole ? roles[event.actorRole] ?? event.actorRole : '';
+    const role = event.actorRole ? enumLabel('role', event.actorRole, event.actorRole).toLowerCase() : '';
     return [event.actorName, role ? `(${role})` : ''].filter(Boolean).join(' ');
   }
 
   relative(iso: string): string {
     const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
-    if (minutes < 1) return "à l'instant";
-    if (minutes < 60) return `il y a ${minutes} min`;
+    if (minutes < 1) return translate('common.justNow').toLowerCase();
+    if (minutes < 60) return translate('common.minutesAgo', { count: minutes }).toLowerCase();
     const hours = Math.round(minutes / 60);
-    if (hours < 24) return `il y a ${hours} h`;
-    return `il y a ${Math.round(hours / 24)} j`;
+    if (hours < 24) return translate('common.hoursAgo', { count: hours }).toLowerCase();
+    return translate('common.daysAgo', { count: Math.round(hours / 24) }).toLowerCase();
   }
 
   openTimeline(event: BusinessEvent): void {
@@ -164,10 +161,13 @@ export class CollectionDashboardPage {
   closeTimeline(): void { this.timelineFor.set(null); }
 
   entityLabel(type: string): string {
-    return ({
-      HARVEST_REQUEST: 'Demande de récolte', TOUR: 'Tournée', ORCHARD: 'Verger', INCIDENT: 'Incident',
-      RECEIPT: 'Réception', RESOURCE: 'Ressource', MILL: 'Pressoir',
-    } as Record<string, string>)[type] ?? type;
+    return hasKey('activity.entity.' + type) ? translate('activity.entity.' + type) : type;
+  }
+
+  /** Titre d'un événement : enregistré (français) ; en anglais, libellé de son type s'il est connu. */
+  eventTitle(event: BusinessEvent): string {
+    if (lang() === 'en' && hasKey('activity.event.' + event.eventType)) return translate('activity.event.' + event.eventType);
+    return event.title ?? event.eventType;
   }
 
   // ------------------------------------------------------------------ incidents
@@ -180,11 +180,11 @@ export class CollectionDashboardPage {
   }
 
   incidentStatusLabel(s: IncidentStatus): string {
-    return { OPEN: 'Ouvert', IN_PROGRESS: 'Pris en charge', RESOLVED: 'Résolu', CLOSED: 'Clôturé' }[s];
+    return s === 'IN_PROGRESS' ? translate('pressoirs.takenOver') : enumLabel('incidentStatus', s);
   }
 
   priorityLabel(p: IncidentPriority): string {
-    return { HIGH: 'Haute', MEDIUM: 'Moyenne', LOW: 'Basse' }[p];
+    return enumLabel('incidentPriority', p);
   }
 
   updateIncident(incident: Incident, change: IncidentUpdate): void {
@@ -197,7 +197,7 @@ export class CollectionDashboardPage {
         this.load(true);
       },
       error: (e) => {
-        this.incidentError.set(e?.error?.message ?? "La mise à jour de l'incident a échoué.");
+        this.incidentError.set(e?.error?.message ?? 'pressoirs.errIncidentUpdate');
         this.savingIncident.set(null);
       },
     });
@@ -220,7 +220,7 @@ export class CollectionDashboardPage {
   }
 
   tourLabel(status: TourStatus): string {
-    return { PLANNED: 'Planifiée', IN_PROGRESS: 'En cours', COMPLETED: 'Terminée', CANCELLED: 'Annulée' }[status];
+    return enumLabel('tourStatus', status);
   }
 
   badge(request: HarvestRequest): RequestBadge {
@@ -228,10 +228,7 @@ export class CollectionDashboardPage {
   }
 
   requestLabel(status: RequestBadge): string {
-    return {
-      PENDING: 'En attente', APPROVED: 'Validée', SCHEDULED: 'Planifiée', COMPLETED: 'Terminée',
-      REJECTED: 'Refusée', CANCELLED: 'Annulée',
-    }[status];
+    return status === 'REJECTED' ? enumLabel('registrationStatus', 'REJECTED') : enumLabel('requestStatus', status);
   }
 
   countTours(status: TourStatus | ''): number {

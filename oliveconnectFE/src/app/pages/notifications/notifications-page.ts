@@ -1,4 +1,5 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { TranslatePipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { NotificationsService } from '../../services/notifications.service';
 import { NotificationItem } from '../../models/notification.model';
@@ -10,7 +11,7 @@ import {
 
 @Component({
   selector: 'app-notifications-page',
-  imports: [DatePipe, NgTemplateOutlet],
+  imports: [TranslatePipe, LocaleDatePipe, NgTemplateOutlet],
   templateUrl: './notifications-page.html',
   styleUrl: './notifications-page.css',
 })
@@ -32,7 +33,7 @@ export class NotificationsPage {
     this.notifications.loadHistory().subscribe({
       next: () => this.loading.set(false),
       error: () => {
-        this.error.set('Impossible de charger les notifications.');
+        this.error.set('notif.errLoad');
         this.loading.set(false);
       },
     });
@@ -44,7 +45,7 @@ export class NotificationsPage {
     this.notifications.markAllRead().subscribe({
       next: () => this.markingRead.set(false),
       error: () => {
-        this.error.set('Impossible de marquer les notifications comme lues.');
+        this.error.set('notif.errRead');
         this.markingRead.set(false);
       },
     });

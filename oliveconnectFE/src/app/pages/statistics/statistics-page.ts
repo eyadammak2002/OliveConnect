@@ -1,12 +1,15 @@
-import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { TranslatePipe, TranslateEnumPipe } from '../../i18n/i18n.pipes';
+import { Component, DestroyRef, HostListener, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
-import {
-  AdminStats, Insight, InsightSeverity, Kpi, OrchardRank, StatsPeriodParam, StatsQuery,
-} from '../../models/admin-stats.model';
+import { Insight, InsightSeverity, OrchardRank, StatsPeriodParam, StatsQuery } from '../../models/admin-stats.model';
 import { HarvestGranularity } from '../../models/harvest-monitoring.model';
-import { AdminStatsService } from '../../services/admin-stats.service';
+import {
+  HarvestRequestStatus, KpiCard as KpiData, ReceiptStatus, StatsSection, UserStats,
+} from '../../models/user-stats.model';
+import { UserStatsService } from '../../services/user-stats.service';
+import { enumLabel, lang, locale, translate } from '../../i18n/i18n.service';
 import { StatsActivityChart } from './charts/activity-chart';
 import { StatsCollectesChart } from './charts/collectes-chart';
 import { DonutSlice, StatsDonut } from './charts/donut-chart';
@@ -14,10 +17,28 @@ import { StatsOrchardRanking, downloadCsv, num } from './charts/orchard-ranking'
 import { StatsPressoirs } from './charts/pressoirs-chart';
 import { QualityMetric, StatsQualityCompare } from './charts/quality-compare-chart';
 import { StatsQualityTrend } from './charts/quality-trend-chart';
+import { StatsTable, StatsTableColumn, StatsTableRow } from './charts/stats-table';
 import {
   OTHERS_COLOR, QUALITY_COLORS, SERIES_COLORS, SEVERITY_LABELS, fmtAcidity, fmtDay, fmtDuration,
   fmtInt, fmtPercent, fmtSigned, fmtTonnes, linePath, parseDay, trendDirection,
 } from './stats-format';
+
+const REQUEST_COLORS: Record<HarvestRequestStatus, string> = {
+  PENDING: '#e08a1c', APPROVED: '#2f74c0', SCHEDULED: '#8a5cc7', COMPLETED: '#2f7d3c', CANCELLED: '#a3aba0',
+};
+/** Statut métier → style de pastille existant (charts.css). */
+const REQUEST_CHIPS: Record<HarvestRequestStatus, string> = {
+  PENDING: 'IN_PROGRESS', APPROVED: 'PLANNED', SCHEDULED: 'PLANNED', COMPLETED: 'COMPLETED', CANCELLED: 'CANCELLED',
+};
+const requestStatus = (s: HarvestRequestStatus) => enumLabel('requestStatus', s);
+const receiptStatus = (s: ReceiptStatus) => enumLabel('receiptStatus', s);
+const RECEIPT_CHIPS: Record<ReceiptStatus, string> = { RECEIVED: 'PLANNED', VALIDATED: 'COMPLETED', REFUSED: 'CANCELLED', CLOSED: 'COMPLETED' };
+const resourceStatus = (s: string | null) => enumLabel('resourceStatus', s);
+const RESOURCE_CHIPS: Record<string, string> = { AVAILABLE: 'COMPLETED', IN_TOUR: 'PLANNED', MAINTENANCE: 'IN_PROGRESS', UNAVAILABLE: 'CANCELLED' };
+const RESOURCE_ROUTES: Record<string, string> = {
+  TRACTOR: '/resources/tractors', BENNE: '/resources/bennes', WORKER: '/resources/workers', EQUIPMENT: '/resources/equipment',
+};
+const quality = (q: string | null) => enumLabel('receiptQuality', q);
 
 interface KpiCard {
   key: string;
@@ -39,26 +60,26 @@ const MAX_DAY_GRANULARITY = 92;
 
 @Component({
   selector: 'app-statistics-page',
-  imports: [RouterLink, StatsActivityChart, StatsDonut, StatsPressoirs, StatsCollectesChart, StatsQualityTrend, StatsQualityCompare,
-    StatsOrchardRanking],
+  imports: [TranslatePipe, TranslateEnumPipe, RouterLink, StatsActivityChart, StatsDonut, StatsPressoirs, StatsCollectesChart, StatsQualityTrend, StatsQualityCompare,
+    StatsOrchardRanking, StatsTable],
   templateUrl: './statistics-page.html',
   styleUrls: ['./statistics-page.css', './statistics-drawer.css'],
 })
 export class StatisticsPage implements OnInit {
-  private readonly api = inject(AdminStatsService);
+  private readonly api = inject(UserStatsService);
   private subscription?: Subscription;
 
   readonly periodOptions: { value: StatsPeriodParam; label: string }[] = [
-    { value: 'week', label: 'Cette semaine' },
-    { value: 'month', label: 'Ce mois' },
-    { value: 'season', label: 'Cette saison' },
-    { value: 'year', label: 'Cette année' },
-    { value: 'custom', label: 'Personnalisée' },
+    { value: 'week', label: 'stats.period.week' },
+    { value: 'month', label: 'stats.period.month' },
+    { value: 'season', label: 'stats.period.season' },
+    { value: 'year', label: 'stats.period.year' },
+    { value: 'custom', label: 'stats.period.custom' },
   ];
   readonly granularityOptions: { value: HarvestGranularity; label: string }[] = [
-    { value: 'DAY', label: 'Jour' },
-    { value: 'WEEK', label: 'Semaine' },
-    { value: 'MONTH', label: 'Mois' },
+    { value: 'DAY', label: 'enums.granularity.DAY' },
+    { value: 'WEEK', label: 'enums.granularity.WEEK' },
+    { value: 'MONTH', label: 'enums.granularity.MONTH' },
   ];
   readonly severityLabels = SEVERITY_LABELS;
 
@@ -67,64 +88,52 @@ export class StatisticsPage implements OnInit {
   readonly customTo = signal('');
   readonly granularity = signal<HarvestGranularity | null>(null);
   readonly millId = signal<string | null>(null);
-  readonly data = signal<AdminStats | null>(null);
+  readonly data = signal<UserStats | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly selectedOrchard = signal<OrchardRank | null>(null);
   readonly qualityMetric = signal<QualityMetric>('weight');
 
   readonly isDefault = computed(() => this.period() === DEFAULT_PERIOD && !this.granularity() && !this.millId());
+  /** Aucune activité sur la période : tous les indicateurs de période sont vides ou nuls (états actuels exclus). */
+  readonly noActivity = computed(() => {
+    const periodKpis = this.data()?.kpis.filter((k) => !k.snapshot) ?? [];
+    return periodKpis.length > 0 && periodKpis.every((k) => !k.value);
+  });
   readonly periodDays = computed(() => {
     const d = this.data();
     return d ? Math.round((parseDay(d.period.to).getTime() - parseDay(d.period.from).getTime()) / 86400000) + 1 : 0;
   });
-  readonly selectedMillName = computed(() => this.data()?.filters.mills.find((m) => m.id === this.millId())?.name ?? null);
+  readonly selectedMillName = computed(() => this.data()?.filters?.mills.find((m) => m.id === this.millId())?.name ?? null);
+  /** Profil statistique renvoyé par le serveur (rôle, périmètre, sections). */
+  readonly scope = computed(() => this.data()?.scope ?? null);
 
   /* ----- KPI ----- */
-  readonly kpis = computed<KpiCard[]>(() => {
-    const d = this.data();
-    if (!d) return [];
-    const k = d.kpis;
-    const receipts = d.pressoirs.items.reduce((sum, p) => sum + p.receipts, 0);
-    return [
-      this.card('harvested', 'Production récoltée', 'Somme des quantités saisies par verger par les chefs d’équipe.',
-        k.harvested, this.tonnesValue(k.harvested.value), k.harvested.value === null ? null : 't',
-        d.orchards.orchardsWithHarvest ? `${d.orchards.orchardsWithHarvest} verger(s) avec saisie` : null),
-      this.card('collected', 'Quantité collectée', 'Quantités déclarées à la clôture des collectes terminées.',
-        k.collected, this.tonnesValue(k.collected.value), k.collected.value === null ? null : 't', null),
-      this.card('received', 'Réceptionné au pressoir', 'Poids des réceptions au pressoir non refusées.',
-        k.received, this.tonnesValue(k.received.value), 't', receipts ? `${receipts} réception${receipts > 1 ? 's' : ''}` : null),
-      this.card('collectes', 'Collectes terminées', 'Collectes terminées sur les collectes non annulées de la période.',
-        k.collectes, fmtInt(k.collectes.value), `/ ${fmtInt(k.collectes.total)}`,
-        d.collectes.completionRatePercent !== null ? `Taux de réalisation ${fmtPercent(d.collectes.completionRatePercent)}` : null),
-      this.card('orchards', 'Vergers actifs', 'Vergers ayant au moins une collecte non annulée sur la période, sur le total des vergers enregistrés.',
-        k.orchards, fmtInt(k.orchards.value), `/ ${fmtInt(k.orchards.total)}`, null),
-    ];
-  });
+  readonly kpis = computed<KpiCard[]>(() => (this.data()?.kpis ?? []).map((k) => this.card(k)));
 
   /* ----- Donuts ----- */
   /** Répartition de la quantité récoltée saisie par verger (seule quantité attribuable à un verger). */
   readonly orchardSlices = computed<DonutSlice[]>(() => {
-    const d = this.data();
-    const total = d?.orchards.totalTonnes ?? null;
-    if (!d || total === null || total <= 0) return [];
-    const producing = d.orchards.ranking.filter((o) => (o.harvestedTonnes ?? 0) > 0);
+    const orchards = this.data()?.orchards;
+    const total = orchards?.totalTonnes ?? null;
+    if (!orchards || total === null || total <= 0) return [];
+    const producing = orchards.ranking.filter((o) => (o.harvestedTonnes ?? 0) > 0);
     const top = producing.length <= TOP_ORCHARDS + 1 ? producing : producing.slice(0, TOP_ORCHARDS);
     const slices: DonutSlice[] = top.map((o, i) => ({
-      key: o.orchardId, label: o.name ?? 'Verger sans nom', value: o.harvestedTonnes ?? 0, percent: o.contributionPercent ?? 0,
+      key: o.orchardId, label: o.name ?? translate('stats.unnamedOrchard'), value: o.harvestedTonnes ?? 0, percent: o.contributionPercent ?? 0,
       color: SERIES_COLORS[i], clickable: true,
-      details: [[`${o.completedCollectes}/${o.collectes} collecte(s) terminée(s)`, o.region,
-        o.estimatedTonnes !== null ? `estimé ${fmtTonnes(o.estimatedTonnes)} t` : null].filter((v): v is string => !!v).join(' · ')],
+      details: [[translate('stats.donut.collectesDone', { done: o.completedCollectes, total: o.collectes }), o.region,
+        o.estimatedTonnes !== null ? translate('stats.donut.estimated', { value: fmtTonnes(o.estimatedTonnes) }) : null].filter((v): v is string => !!v).join(' · ')],
     }));
     const others = producing.slice(top.length);
     if (others.length) {
       const value = Math.round(others.reduce((sum, o) => sum + (o.harvestedTonnes ?? 0), 0) * 100) / 100;
-      slices.push({ key: 'others', label: `Autres vergers (${others.length})`, value, percent: this.share(value, total), color: OTHERS_COLOR,
-        details: [others.map((o) => o.name ?? 'Verger sans nom').join(', ')] });
+      slices.push({ key: 'others', label: translate('stats.donut.others', { count: others.length }), value, percent: this.share(value, total), color: OTHERS_COLOR,
+        details: [others.map((o) => o.name ?? translate('stats.unnamedOrchard')).join(', ')] });
     }
     return slices;
   });
-  readonly producingOrchards = computed(() => this.data()?.orchards.orchardsWithHarvest ?? 0);
+  readonly producingOrchards = computed(() => this.data()?.orchards?.orchardsWithHarvest ?? 0);
 
   /** Catégories enregistrées sur la période ; part en poids ou en nombre de réceptions. */
   readonly qualitySlices = computed<DonutSlice[]>(() => {
@@ -132,9 +141,9 @@ export class StatisticsPage implements OnInit {
     if (!q) return [];
     const lots = this.qualityMetric() === 'lots';
     return q.items.filter((i) => i.lots > 0).map((i) => ({
-      key: i.quality, label: i.label, value: lots ? i.lots : i.tonnes, percent: lots ? i.lotsPercent : i.percent,
+      key: i.quality, label: quality(i.quality), value: lots ? i.lots : i.tonnes, percent: lots ? i.lotsPercent : i.percent,
       color: QUALITY_COLORS[i.quality],
-      details: [lots ? `${fmtTonnes(i.tonnes)} t` : `${i.lots} réception${i.lots > 1 ? 's' : ''}`],
+      details: [lots ? `${fmtTonnes(i.tonnes)} t` : translate('stats.receiptsCount', { count: i.lots })],
     }));
   });
   /** Écart du taux de réalisation avec la période précédente (points). */
@@ -143,7 +152,7 @@ export class StatisticsPage implements OnInit {
     return c && c.completionRatePercent !== null && c.previousCompletionRatePercent !== null
       ? Math.round((c.completionRatePercent - c.previousCompletionRatePercent) * 10) / 10 : null;
   });
-  readonly hasPreviousQuality = computed(() => (this.data()?.quality.previousTotalLots ?? 0) > 0);
+  readonly hasPreviousQuality = computed(() => (this.data()?.quality?.previousTotalLots ?? 0) > 0);
   readonly qualityAnalysis = computed(() => {
     const q = this.data()?.quality;
     if (!q || !q.totalLots) return null;
@@ -156,6 +165,105 @@ export class StatisticsPage implements OnInit {
     return { dominant, goodDelta, acidityDelta, attention };
   });
 
+  /* ----- Demandes de récolte ----- */
+  readonly requestSlices = computed<DonutSlice[]>(() => {
+    const r = this.data()?.requests;
+    if (!r || !r.total) return [];
+    return r.byStatus.filter((s) => s.count > 0).map((s) => ({
+      key: s.status, label: enumLabel('requestStatusPlural', s.status), value: s.count, percent: this.share(s.count, r.total), color: REQUEST_COLORS[s.status],
+      details: [s.previousCount !== null ? translate('common.previousPeriod', { value: s.previousCount }) : translate('stats.noPreviousRequests')],
+    }));
+  });
+  readonly requestColumns = computed<StatsTableColumn[]>(() => [
+    { key: 'submitted', label: translate('stats.col.submitted') },
+    { key: 'orchard', label: translate('stats.col.orchard'), wrap: true },
+    ...(this.data()?.requests?.items.some((i) => i.farmerName) ? [{ key: 'farmer', label: translate('stats.col.farmer') }] : []),
+    { key: 'type', label: translate('stats.col.type') },
+    { key: 'status', label: translate('common.status'), chip: true },
+    { key: 'preferred', label: translate('stats.col.preferred') },
+    { key: 'scheduled', label: translate('stats.col.scheduled') },
+    { key: 'estimated', label: translate('stats.col.estimated'), num: true },
+  ]);
+  readonly requestRows = computed<StatsTableRow[]>(() => (this.data()?.requests?.items ?? []).map((i) => ({
+    id: i.id,
+    cells: {
+      submitted: fmtDay(i.submittedOn), orchard: i.orchardName ?? '—', farmer: i.farmerName ?? '—',
+      type: enumLabel('requestType', i.type), status: requestStatus(i.status),
+      preferred: fmtDay(i.preferredDate), scheduled: fmtDay(i.scheduledDay), estimated: this.t(i.estimatedTonnes),
+    },
+    chips: { status: REQUEST_CHIPS[i.status] },
+    flags: i.type === 'URGENT' && i.status === 'PENDING' ? { type: translate('stats.toHandle') } : undefined,
+  })));
+
+  /* ----- Ressources logistiques ----- */
+  readonly resourceSlices = computed<DonutSlice[]>(() => {
+    const r = this.data()?.resources;
+    if (!r || !r.total) return [];
+    return r.categories.filter((c) => c.total > 0).map((c, i) => ({
+      key: c.category, label: enumLabel('resourceCategory', c.category), value: c.total, percent: this.share(c.total, r.total), color: SERIES_COLORS[i],
+      details: [translate('stats.donut.resourceDetail', { available: c.available, inTour: c.inTour, maintenance: c.maintenance })],
+    }));
+  });
+  readonly categoryColumns = computed<StatsTableColumn[]>(() => [
+    { key: 'category', label: translate('stats.col.category') }, { key: 'total', label: translate('stats.col.registered'), num: true },
+    { key: 'available', label: translate('stats.col.available'), num: true }, { key: 'inTour', label: enumLabel('resourceStatus', 'IN_TOUR'), num: true },
+    { key: 'maintenance', label: enumLabel('resourceStatus', 'MAINTENANCE'), num: true }, { key: 'unavailable', label: translate('stats.col.unavailable'), num: true },
+    { key: 'used', label: translate('stats.col.used'), num: true }, { key: 'assignments', label: translate('stats.col.assignments'), num: true },
+    { key: 'rate', label: translate('stats.col.rate'), num: true },
+  ]);
+  readonly categoryRows = computed<StatsTableRow[]>(() => (this.data()?.resources?.categories ?? []).map((c) => ({
+    id: c.category,
+    cells: {
+      category: enumLabel('resourceCategory', c.category), total: fmtInt(c.total), available: fmtInt(c.available), inTour: fmtInt(c.inTour),
+      maintenance: fmtInt(c.maintenance), unavailable: fmtInt(c.unavailable), used: fmtInt(c.usedInPeriod),
+      assignments: fmtInt(c.assignments), rate: fmtPercent(c.utilisationPercent),
+    },
+  })));
+  readonly usageColumns = computed<StatsTableColumn[]>(() => [
+    { key: 'name', label: translate('stats.col.resource'), wrap: true }, { key: 'category', label: translate('stats.col.category') },
+    { key: 'status', label: translate('stats.col.currentState'), chip: true }, { key: 'collectes', label: translate('stats.col.collectesPeriod'), num: true },
+    { key: 'completed', label: translate('stats.col.completed'), num: true }, { key: 'previous', label: translate('stats.col.previous'), num: true },
+    { key: 'last', label: translate('stats.col.lastUsed') },
+  ]);
+  readonly usageRows = computed<StatsTableRow[]>(() => {
+    const r = this.data()?.resources;
+    if (!r) return [];
+        return r.usage.map((u) => ({
+      id: u.id,
+      cells: {
+        name: u.name ?? '—', category: enumLabel('resourceCategory', u.category), status: resourceStatus(u.status),
+        collectes: fmtInt(u.collectes), completed: fmtInt(u.completedCollectes), previous: fmtInt(u.previousCollectes),
+        last: fmtDay(u.lastUsedDay),
+      },
+      chips: { status: RESOURCE_CHIPS[u.status ?? ''] ?? 'CANCELLED' },
+    }));
+  });
+
+  /* ----- Réceptions ----- */
+  readonly receiptColumns = computed<StatsTableColumn[]>(() => [
+    { key: 'at', label: translate('stats.col.receivedAt') }, { key: 'pressoir', label: translate('stats.col.mill') }, { key: 'benne', label: translate('stats.col.benne') },
+    { key: 'weight', label: translate('stats.col.weight'), num: true }, { key: 'quality', label: translate('stats.col.quality') },
+    { key: 'acidity', label: translate('stats.col.acidity'), num: true }, { key: 'status', label: translate('common.status'), chip: true },
+  ]);
+  readonly receiptRows = computed<StatsTableRow[]>(() => (this.data()?.receipts?.items ?? []).map((r) => ({
+    id: r.id,
+    cells: {
+      at: this.dateTime(r.receivedAt), pressoir: r.pressoirName ?? '—', benne: r.benneReference ?? '—',
+      weight: this.t(r.weightTonnes), quality: quality(r.quality),
+      acidity: r.acidityPercent === null ? '—' : fmtAcidity(r.acidityPercent), status: receiptStatus(r.status),
+    },
+    chips: { status: RECEIPT_CHIPS[r.status] },
+  })));
+
+  /** Liens du tiroir « verger » : uniquement les pages accessibles au rôle, sans doublon. */
+  readonly drawerLinks = computed(() => {
+    const links = this.scope()?.links ?? {};
+    const seen = new Set<string>();
+    return [{ key: 'orchards', label: translate('stats.drawer.orchards') }, { key: 'harvests', label: translate('nav.harvestMonitoring') }, { key: 'collectes', label: translate('stats.drawer.collectes') }]
+      .filter((l) => links[l.key] && !seen.has(links[l.key]) && !!seen.add(links[l.key]))
+      .map((l) => ({ label: l.label, route: links[l.key] }));
+  });
+
   readonly insights = computed(() => [...(this.data()?.insights ?? [])]
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]));
 
@@ -166,6 +274,12 @@ export class StatisticsPage implements OnInit {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.subscription?.unsubscribe());
+    // Les libellés calculés par le serveur (KPI, insights, périmètre) suivent la langue : rechargement, filtres conservés.
+    let current = lang();
+    effect(() => {
+      const next = lang();
+      if (next !== current) { current = next; untracked(() => { if (this.data()) this.load(); }); }
+    });
   }
 
   ngOnInit(): void {
@@ -177,7 +291,7 @@ export class StatisticsPage implements OnInit {
     if (query.period === 'custom') {
       if (!this.customFrom() || !this.customTo()) return;
       if (this.customTo() < this.customFrom()) {
-        this.error.set('La date de fin doit être postérieure ou égale à la date de début.');
+        this.error.set('stats.errEndBeforeStart');
         this.data.set(null);
         this.loading.set(false);
         return;
@@ -244,7 +358,7 @@ export class StatisticsPage implements OnInit {
   }
 
   openOrchardSlice(slice: DonutSlice): void {
-    const row = this.data()?.orchards.ranking.find((o) => o.orchardId === slice.key);
+    const row = this.data()?.orchards?.ranking.find((o) => o.orchardId === slice.key);
     if (row) this.selectedOrchard.set(row);
   }
 
@@ -253,60 +367,129 @@ export class StatisticsPage implements OnInit {
     this.selectedOrchard.set(null);
   }
 
-  /** Rapport complet des filtres courants (CSV « ; », UTF-8, lisible dans Excel). */
+  /** Rapport complet du périmètre et des filtres courants (CSV « ; », UTF-8, lisible dans Excel). */
   exportReport(): void {
     const d = this.data();
     if (!d) return;
     const rows: (string | number)[][] = [];
     const section = (title: string, header: string[]) => { rows.push([], [title], header); };
-    rows.push(['Rapport OliveConnect — Statistiques & Analyses']);
-    rows.push(['Période', `${d.period.from} → ${d.period.to}`], ['Comparaison', `${d.period.previousFrom} → ${d.period.previousTo}`]);
-    rows.push(['Pressoir', this.selectedMillName() ?? 'Tous les pressoirs'], ['Granularité', this.granularityLabel(d.period.granularity)]);
-    rows.push(['Généré le', d.period.generatedAt], ['Données mises à jour le', d.period.dataUpdatedAt ?? '']);
+    rows.push([translate('stats.csv.title')]);
+    rows.push([translate('stats.csv.profile'), enumLabel('role', d.scope.role)], [translate('stats.csv.perimeter'), d.scope.perimeter]);
+    rows.push([translate('stats.csv.period'), `${d.period.from} → ${d.period.to}`], [translate('stats.csv.comparison'), `${d.period.previousFrom} → ${d.period.previousTo}`]);
+    if (d.filters) rows.push([translate('stats.col.mill'), this.selectedMillName() ?? translate('stats.allMills')]);
+    rows.push([translate('stats.csv.granularity'), this.granularityLabel(d.period.granularity)]);
+    rows.push([translate('stats.csv.generated'), d.period.generatedAt], [translate('stats.csv.updated'), d.period.dataUpdatedAt ?? '']);
 
-    section('Indicateurs', ['Indicateur', 'Valeur', 'Total', 'Période précédente', 'Évolution (%)']);
-    const k = d.kpis;
-    ([['Production récoltée (t)', k.harvested], ['Quantité collectée (t)', k.collected], ['Réceptionné au pressoir (t)', k.received],
-      ['Collectes terminées', k.collectes], ['Vergers actifs', k.orchards]] as [string, Kpi][])
-      .forEach(([label, kpi]) => rows.push([label, num(kpi.value), num(kpi.total), num(kpi.previous), num(kpi.variationPercent)]));
+    section(translate('stats.csv.kpis'), [translate('stats.csv.kpi'), translate('stats.csv.value'), translate('stats.csv.total'), translate('stats.csv.previous'), translate('stats.csv.change')]);
+    d.kpis.forEach((k) => rows.push([`${k.label}${this.unitSuffix(k)}`, num(k.value), num(k.total), num(k.previous),
+      k.variation === null ? '' : `${num(k.variation)}${k.unit === 'PERCENT' ? ' pt' : ' %'}`]));
 
-    section('Activité par période', ['Début', 'Fin', 'Récolté (t)', 'Collecté (t)', 'Réceptionné (t)', 'Collectes terminées',
-      'Récolté préc. (t)', 'Collecté préc. (t)', 'Réceptionné préc. (t)', 'Collectes terminées préc.']);
-    d.activity.forEach((p) => rows.push([p.from, p.to, num(p.harvestedTonnes), num(p.collectedTonnes), num(p.receivedTonnes),
-      p.completedCollectes, num(p.previousHarvestedTonnes), num(p.previousCollectedTonnes), num(p.previousReceivedTonnes),
-      num(p.previousCompletedCollectes)]));
+    if (d.activity && this.has('activity')) {
+      const labels: Record<string, string> = { harvested: translate('stats.csv.harvestedT'), received: translate('stats.csv.receivedT'), completed: translate('stats.csv.completedCollectes') };
+      const value = (p: NonNullable<UserStats['activity']>[number], key: string, previous: boolean) => {
+        switch (key) {
+          case 'harvested': return previous ? p.previousHarvestedTonnes : p.harvestedTonnes;
+          case 'received': return previous ? p.previousReceivedTonnes : p.receivedTonnes;
+          default: return previous ? p.previousCompletedCollectes : p.completedCollectes;
+        }
+      };
+      section(translate('stats.csv.activity'), [translate('stats.csv.start'), translate('stats.csv.end'), ...d.activitySeries.map((k) => labels[k]), ...d.activitySeries.map((k) => translate('stats.csv.prev', { label: labels[k] }))]);
+      d.activity.forEach((p) => rows.push([p.from, p.to, ...d.activitySeries.map((k) => num(value(p, k, false))),
+        ...d.activitySeries.map((k) => num(value(p, k, true)))]));
+    }
 
-    section('Production récoltée par verger', ['Rang', 'Verger', 'Agriculteur', 'Région', 'Récolté (t)', 'Estimé (t)', 'Collectes',
-      'Terminées', 'Contribution (%)', 'Évolution (%)', 'Statut']);
-    d.orchards.ranking.forEach((o, i) => rows.push([i + 1, o.name ?? '', o.farmerName ?? '', o.region ?? '', num(o.harvestedTonnes),
-      num(o.estimatedTonnes), o.collectes, o.completedCollectes, num(o.contributionPercent), num(o.variationPercent),
-      o.status === 'ACTIVE' ? 'Actif' : 'Sans activité']));
+    if (d.orchards && this.has('orchardRanking')) {
+      section(translate('stats.csv.ranking'), [translate('stats.csv.rank'), translate('stats.col.orchard'), translate('stats.col.farmer'), translate('stats.csv.region'), translate('stats.csv.harvestedT'), translate('stats.csv.estimatedT'), translate('stats.drawer.collectes'),
+        translate('stats.col.completed'), translate('stats.csv.contribution'), translate('stats.csv.changePct'), translate('common.status')]);
+      d.orchards.ranking.forEach((o, i) => rows.push([i + 1, o.name ?? '', o.farmerName ?? '', o.region ?? '', num(o.harvestedTonnes),
+        num(o.estimatedTonnes), o.collectes, o.completedCollectes, num(o.contributionPercent), num(o.variationPercent),
+        o.status === 'ACTIVE' ? translate('stats.csv.active') : translate('stats.csv.inactive')]));
+    }
 
-    section('Pressoirs', ['Pressoir', 'Collectes destinées', 'Réceptions', 'Refusées', 'Reçu (t)', 'Refusé (t)', 'Capacité période (t)',
-      'Charge (%)', 'Restant (t)', 'Capacité disponible déclarée (t)', 'Acidité moyenne (%)']);
-    d.pressoirs.items.forEach((p) => rows.push([p.name, p.collectes, p.receipts, p.refusedReceipts, num(p.receivedTonnes),
-      num(p.refusedTonnes), num(p.capacityTonnes), num(p.loadPercent), num(p.remainingTonnes), num(p.availableTonnes),
-      num(p.averageAcidity)]));
+    if (d.pressoirs && this.has('pressoirs')) {
+      section(translate('stats.csv.mills'), [translate('stats.col.mill'), translate('stats.csv.destined'), translate('stats.csv.receipts'), translate('stats.csv.refused'), translate('stats.csv.receivedTonnes'), translate('stats.csv.refusedT'), translate('stats.csv.capacity'),
+        translate('stats.csv.load'), translate('stats.csv.remaining'), translate('stats.csv.declared'), translate('stats.csv.acidity')]);
+      d.pressoirs.items.forEach((p) => rows.push([p.name, p.collectes, p.receipts, p.refusedReceipts, num(p.receivedTonnes),
+        num(p.refusedTonnes), num(p.capacityTonnes), num(p.loadPercent), num(p.remainingTonnes), num(p.availableTonnes),
+        num(p.averageAcidity)]));
+    }
 
-    section('Qualité', ['Qualité', 'Réceptions', 'Tonnes', 'Part en poids (%)', 'Part en nombre (%)', 'Part en poids préc. (%)',
-      'Part en nombre préc. (%)']);
-    d.quality.items.forEach((q) => rows.push([q.label, q.lots, num(q.tonnes), num(q.percent), num(q.lotsPercent),
-      num(q.previousPercent), num(q.previousLotsPercent)]));
-    rows.push(['Part excellente + bonne en poids (%)', '', '', num(d.quality.goodSharePercent), '', num(d.quality.previousGoodSharePercent)]);
+    if (d.quality && this.has('quality')) {
+      section(translate('stats.col.quality'), [translate('stats.col.quality'), translate('stats.csv.receipts'), translate('stats.csv.tonnes'), translate('stats.csv.weightShare'), translate('stats.csv.countShare'), translate('stats.csv.weightSharePrev'),
+        translate('stats.csv.countSharePrev')]);
+      d.quality.items.forEach((q) => rows.push([quality(q.quality), q.lots, num(q.tonnes), num(q.percent), num(q.lotsPercent),
+        num(q.previousPercent), num(q.previousLotsPercent)]));
+      rows.push([translate('stats.csv.goodShare'), '', '', num(d.quality.goodSharePercent), '', num(d.quality.previousGoodSharePercent)]);
+    }
 
-    section('Collectes', ['Total', 'Terminées', 'En cours', 'Planifiées', 'Annulées', 'En retard', 'Taux de réalisation (%)',
-      'Taux préc. (%)', 'Durée moyenne (min)', 'Durées mesurées', 'Quantité collectée (t)', 'Terminées sans quantité']);
-    const c = d.collectes;
-    rows.push([c.total, c.completed, c.inProgress, c.planned, c.cancelled, c.overdue, num(c.completionRatePercent),
-      num(c.previousCompletionRatePercent), num(c.averageDurationMinutes), c.measuredDurations, num(c.collectedTonnes),
-      c.completedWithoutQuantity]);
-    rows.push([], ['Début', 'Fin', 'Terminées', 'En cours', 'Planifiées', 'Annulées']);
-    c.buckets.forEach((b) => rows.push([b.from, b.to, b.completed, b.inProgress, b.planned, b.cancelled]));
+    if (d.collectes && this.has('collectes')) {
+      const c = d.collectes;
+      const header = [translate('stats.csv.total'), enumLabel('tourStatusPlural', 'COMPLETED'), enumLabel('tourStatusPlural', 'IN_PROGRESS'),
+        enumLabel('tourStatusPlural', 'PLANNED'), enumLabel('tourStatusPlural', 'CANCELLED'), translate('stats.csv.overdue'), translate('stats.csv.completionRate'),
+        translate('stats.csv.completionRatePrev'), translate('stats.csv.avgDuration'), translate('stats.csv.measured'), translate('stats.csv.harvestedQty'), translate('stats.csv.withoutQty')];
+      const line: (string | number)[] = [c.total, c.completed, c.inProgress, c.planned, c.cancelled, c.overdue, num(c.completionRatePercent),
+        num(c.previousCompletionRatePercent), num(c.averageDurationMinutes), c.measuredDurations, num(c.harvestedTonnes),
+        c.completedWithoutQuantity];
+      section(translate('stats.drawer.collectes'), header);
+      rows.push(line);
+      rows.push([], [translate('stats.csv.start'), translate('stats.csv.end'), enumLabel('tourStatusPlural', 'COMPLETED'), enumLabel('tourStatusPlural', 'IN_PROGRESS'), enumLabel('tourStatusPlural', 'PLANNED'), enumLabel('tourStatusPlural', 'CANCELLED')]);
+      c.buckets.forEach((b) => rows.push([b.from, b.to, b.completed, b.inProgress, b.planned, b.cancelled]));
+    }
 
-    section('Insights', ['Type', 'Titre', 'Description', 'Valeur']);
+    if (d.requests && this.has('requests')) {
+      const r = d.requests;
+      section(translate('nav.harvestRequests'), [translate('common.status'), translate('stats.csv.requests'), translate('stats.csv.previous')]);
+      r.byStatus.forEach((s) => rows.push([enumLabel('requestStatusPlural', s.status), s.count, num(s.previousCount)]));
+      rows.push([translate('stats.csv.total'), r.total, num(r.previousTotal)], [translate('stats.csv.urgent'), r.urgent], [translate('stats.csv.estimatedQty'), num(r.estimatedTonnes)],
+        [translate('stats.csv.scheduledRate'), num(r.scheduledRatePercent)]);
+      rows.push([], [translate('stats.col.submitted'), translate('stats.col.orchard'), translate('stats.col.farmer'), translate('stats.col.type'), translate('common.status'), translate('stats.col.preferred'), translate('stats.csv.estimatedT')]);
+      r.items.forEach((i) => rows.push([i.submittedOn, i.orchardName ?? '', i.farmerName ?? '', enumLabel('requestType', i.type),
+        requestStatus(i.status), i.preferredDate ?? '', num(i.estimatedTonnes)]));
+    }
+
+    if (d.resources && this.has('resources')) {
+      section(translate('stats.csv.resources'), this.categoryColumns().map((c) => c.label));
+      d.resources.categories.forEach((c) => rows.push([enumLabel('resourceCategory', c.category), c.total, c.available, c.inTour, c.maintenance, c.unavailable,
+        c.usedInPeriod, c.assignments, num(c.utilisationPercent)]));
+      rows.push([], this.usageColumns().map((c) => c.label));
+      d.resources.usage.forEach((u) => rows.push([u.name ?? '', enumLabel('resourceCategory', u.category), resourceStatus(u.status),
+        u.collectes, u.completedCollectes, u.previousCollectes, u.lastUsedDay ?? '']));
+    }
+
+    if (d.receipts && this.has('receipts')) {
+      section(translate('stats.csv.receipts'), this.receiptColumns().map((c) => c.label));
+      d.receipts.items.forEach((r) => rows.push([r.receivedAt ?? '', r.pressoirName ?? '', r.benneReference ?? '', num(r.weightTonnes),
+        r.quality ? quality(r.quality) : '', num(r.acidityPercent), receiptStatus(r.status)]));
+    }
+
+    section(translate('stats.csv.insights'), [translate('stats.col.type'), translate('stats.csv.insightTitle'), translate('stats.csv.description'), translate('stats.csv.value')]);
     d.insights.forEach((i) => rows.push([SEVERITY_LABELS[i.severity], i.title, i.message, i.value ?? '']));
 
-    downloadCsv(`rapport-statistiques-${this.exportName()}.csv`, rows);
+    downloadCsv(`${translate('stats.csv.file')}-${this.exportName()}.csv`, rows);
+  }
+
+  /* ----- Profil ----- */
+
+  /** Section incluse dans le périmètre du rôle connecté. */
+  has(section: StatsSection): boolean {
+    return this.data()?.scope.sections.includes(section) ?? false;
+  }
+
+  /** Route accessible au rôle pour une section (null : pas de lien). */
+  link(key: string): string | null {
+    return this.scope()?.links[key] ?? null;
+  }
+
+  /** Sous-titre du graphique d'évolution selon les séries du profil. */
+  activityText(): string {
+    const series = this.data()?.activitySeries ?? [];
+    const tonnes = series.filter((s) => s !== 'completed');
+    const text = tonnes.length === 2 ? translate('stats.activity.both') : tonnes[0] === 'received' ? translate('stats.activity.received') : tonnes.length ? translate('stats.activity.harvested') : '';
+    return series.includes('completed') ? translate('stats.activity.withCount', { text }) : `${text}.`;
+  }
+
+  resourceRoute(category: string): string | null {
+    return this.link('resources') ? RESOURCE_ROUTES[category] ?? null : null;
   }
 
   /* ----- Formatage ----- */
@@ -322,11 +505,11 @@ export class StatisticsPage implements OnInit {
   }
 
   dateTime(value: string | null): string {
-    return value ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
+    return value ? new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
   }
 
   granularityLabel(value: HarvestGranularity): string {
-    return { DAY: 'Jour', WEEK: 'Semaine', MONTH: 'Mois' }[value];
+    return enumLabel('granularity', value);
   }
 
   t(value: number | null): string {
@@ -354,11 +537,11 @@ export class StatisticsPage implements OnInit {
   }
 
   acid(value: number | null): string {
-    return value === null ? 'Non mesurée' : fmtAcidity(value);
+    return value === null ? translate('stats.notMeasured') : fmtAcidity(value);
   }
 
   attentionText(items: { label: string; lots: number; percent: number }[]): string {
-    return items.map((a) => `${a.label} : ${a.lots} réception${a.lots > 1 ? 's' : ''} (${fmtPercent(a.percent)})`).join(' · ');
+    return items.map((a) => `${a.label} : ${translate('stats.receiptsCount', { count: a.lots })} (${fmtPercent(a.percent)})`).join(' · ');
   }
 
   insightTrack(insight: Insight): string {
@@ -367,18 +550,34 @@ export class StatisticsPage implements OnInit {
 
   /* ----- Utilitaires ----- */
 
-  private card(key: string, label: string, hint: string, kpi: Kpi, value: string, unit: string | null, sub: string | null): KpiCard {
-    const v = kpi.variationPercent;
-    const previous = kpi.previous === null ? '' : unit === 't' ? this.t(kpi.previous) : fmtInt(kpi.previous);
-    const trend: KpiCard['trend'] = v !== null && kpi.previous !== null
-      ? { text: fmtSigned(v), direction: trendDirection(v), good: v === 0 ? null : v > 0, title: `Période précédente : ${previous}` }
-      : { text: 'Non comparable', direction: 'na', good: null,
-          title: kpi.value === null ? 'Donnée non renseignée sur la période' : 'Donnée non renseignée sur la période précédente' };
-    return { key, label, hint, value, unit, sub, coverage: kpi.coverage, trend, spark: this.spark(kpi.sparkline) };
+  private card(k: KpiData): KpiCard {
+    const v = k.variation;
+    const points = k.unit === 'PERCENT';
+    const value = k.unit === 'TONNES' ? this.tonnesValue(k.value)
+      : k.value === null ? translate('common.notProvided')
+      : points ? fmtPercent(k.value).replace(/\s?%$/, '') : fmtInt(k.value);
+    const unit = k.value === null ? null : k.unit === 'TONNES' ? 't' : points ? '%' : k.total !== null ? `/ ${fmtInt(k.total)}` : null;
+    const previous = k.previous === null ? '' : k.unit === 'TONNES' ? this.t(k.previous) : points ? fmtPercent(k.previous) : fmtInt(k.previous);
+    let trend: KpiCard['trend'];
+    if (k.snapshot) {
+      trend = { text: translate('stats.col.currentState'), direction: 'na', good: null, title: translate('stats.snapshotHint') };
+    } else if (v !== null && k.previous !== null) {
+      const good = v === 0 || k.higherIsBetter === null ? null : (v > 0) === k.higherIsBetter;
+      trend = { text: points ? fmtSigned(v, ' pt') : fmtSigned(v), direction: trendDirection(v), good, title: translate('common.previousPeriod', { value: previous }) };
+    } else {
+      trend = { text: translate('common.notComparable'), direction: 'na', good: null,
+        title: k.value === null ? translate('stats.noDataPeriod') : translate('stats.noDataPrevious') };
+    }
+    return { key: k.key, label: k.label, hint: k.hint, value, unit, sub: k.sub, coverage: k.coverage, trend,
+      spark: this.spark(k.sparkline ?? [], !points) };
+  }
+
+  private unitSuffix(k: KpiData): string {
+    return k.unit === 'TONNES' ? ' (t)' : k.unit === 'PERCENT' ? ' (%)' : '';
   }
 
   private tonnesValue(value: number | null): string {
-    return value === null ? 'Non renseignée' : fmtTonnes(value);
+    return value === null ? translate('common.notProvided') : fmtTonnes(value);
   }
 
   /** Volume : aire depuis zéro ; niveau (acidité) : ligne seule sur l'échelle min–max mesurée. */
@@ -401,10 +600,10 @@ export class StatisticsPage implements OnInit {
   }
 
   private errorMessage(error: HttpErrorResponse): string {
-    if (error.status === 0) return 'Serveur injoignable. Vérifiez que le backend est démarré.';
-    if (error.status === 401) return 'Session expirée : reconnectez-vous.';
-    if (error.status === 403) return 'Accès réservé aux administrateurs.';
+    if (error.status === 0) return 'common.errors.unreachable';
+    if (error.status === 401) return 'common.errors.sessionExpired';
+    if (error.status === 403) return 'common.errors.forbidden';
     if ((error.status === 422 || error.status === 400) && typeof error.error?.error === 'string') return error.error.error;
-    return 'Impossible de charger les statistiques.';
+    return 'stats.errLoad';
   }
 }

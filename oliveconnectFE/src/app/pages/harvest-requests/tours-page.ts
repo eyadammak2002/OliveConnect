@@ -1,6 +1,6 @@
+import { TranslatePipe, LocaleNumberPipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
 import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
-import localeFr from '@angular/common/locales/fr';
+import { enumLabel, translate } from '../../i18n/i18n.service';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
@@ -8,11 +8,9 @@ import { TourService } from '../../services/tour.service';
 import { Tour } from '../../models/tour.model';
 import { TourPlanner } from './tour-planner/tour-planner';
 
-registerLocaleData(localeFr, 'fr-TN');
-
 @Component({
   selector: 'app-tours-page',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, TourPlanner],
+  imports: [TranslatePipe, LocaleNumberPipe, LocaleDatePipe, ReactiveFormsModule, TourPlanner],
   templateUrl: './tours-page.html',
   styleUrl: './tours-page.css',
 })
@@ -54,10 +52,10 @@ export class ToursPage implements OnInit {
   }
 
   cancel(tour: Tour): void {
-    if (!confirm('Annuler cette tournée et remettre ses demandes en file approuvée ?')) return;
+    if (!confirm(translate('toursPage.confirmCancel'))) return;
     this.service.cancel(tour.id).subscribe({
       next: () => {
-        this.success.set('La tournée a été annulée : ressources et capacité du pressoir libérées.');
+        this.success.set('toursPage.cancelled');
         this.load();
         this.planner?.loadCalendar();
       },
@@ -67,28 +65,33 @@ export class ToursPage implements OnInit {
 
   start(tour: Tour): void {
     this.service.start(tour.id).subscribe({
-      next: () => { this.success.set('La tournée a démarré.'); this.load(); },
+      next: () => { this.success.set('toursPage.started'); this.load(); },
       error: (error) => this.showError(error),
     });
   }
 
   beginCompletion(tour: Tour): void {
     this.completingId.set(tour.id);
-    this.completionForm.reset({ harvestedQuantityKg: 0, notes: '' });
+    // Les saisies par verger font foi : leur somme est reprise et non modifiable (le serveur applique la même règle).
+    const recorded = (tour.stops ?? []).filter((s) => s.harvestedQuantity !== null && s.harvestedQuantity !== undefined);
+    const total = recorded.reduce((sum, s) => sum + (s.harvestedQuantity ?? 0), 0);
+    this.completionForm.reset({ harvestedQuantityKg: Math.round(total), notes: '' });
+    const control = this.completionForm.controls.harvestedQuantityKg;
+    if (recorded.length) control.disable(); else control.enable();
   }
 
   complete(tour: Tour): void {
     this.completionForm.markAllAsTouched();
     if (this.completionForm.invalid) return;
-    const value = this.completionForm.getRawValue();
+    const value = this.completionForm.getRawValue();   // valeur reprise même si le champ est verrouillé
     this.service.complete(tour.id, Number(value.harvestedQuantityKg), value.notes.trim() || null).subscribe({
-      next: () => { this.completingId.set(null); this.success.set('La tournée a été clôturée.'); this.load(); },
+      next: () => { this.completingId.set(null); this.success.set('toursPage.closed'); this.load(); },
       error: (error) => this.showError(error),
     });
   }
 
   statusLabel(status: Tour['status']): string {
-    return { PLANNED: 'Planifiée', IN_PROGRESS: 'En cours', COMPLETED: 'Terminée', CANCELLED: 'Annulée' }[status];
+    return { PLANNED: enumLabel('tourStatus', 'PLANNED'), IN_PROGRESS: enumLabel('tourStatus', 'IN_PROGRESS'), COMPLETED: enumLabel('tourStatus', 'COMPLETED'), CANCELLED: enumLabel('tourStatus', 'CANCELLED') }[status];
   }
 
   /** Étapes dans l'ordre de passage (stopOrder), avec repli sur l'ordre des demandes. */
@@ -98,14 +101,14 @@ export class ToursPage implements OnInit {
   }
 
   resourceNames(tour: Tour): string[] {
-    const labels: Record<string, string> = { TRACTOR: 'Tracteur', BENNE: 'Benne', EQUIPMENT: 'Matériel', WORKER: '' };
+    const labels: Record<string, string> = { TRACTOR: translate('supervision.tractor'), BENNE: translate('supervision.benne'), EQUIPMENT: translate('nav.equipment'), WORKER: '' };
     return (tour.assignedResources ?? []).map((resource) =>
       `${labels[resource.category] ?? ''} ${resource.nameOrMatricule ?? ''}`.trim());
   }
 
   private showError(error: { status?: number; error?: { error?: string } }): void {
     this.error.set(error.status === 0
-      ? 'Backend injoignable sur le port 8080.'
-      : error.error?.error ?? 'Impossible de traiter cette tournée.');
+      ? 'common.errors.unreachable'
+      : error.error?.error ?? 'toursPage.error');
   }
 }

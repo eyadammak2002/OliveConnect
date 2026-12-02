@@ -1,5 +1,6 @@
+import { TranslatePipe, LocaleNumberPipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { enumLabel, locale, translate } from '../../i18n/i18n.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   HarvestGranularity, HarvestMonitoring, HarvestOperation, HarvestPeriod, OrchardHarvestProgress,
@@ -27,7 +28,7 @@ const RECENT_PREVIEW = 4;
 
 @Component({
   selector: 'app-harvest-monitoring-page',
-  imports: [DatePipe],
+  imports: [TranslatePipe, LocaleNumberPipe, LocaleDatePipe],
   templateUrl: './harvest-monitoring-page.html',
   // Styles du tableau de bord administrateur réutilisés tels quels, puis spécificités de la page.
   styleUrls: ['../admin-dashboard/admin-dashboard-page.css', './harvest-monitoring-page.css'],
@@ -36,15 +37,15 @@ export class HarvestMonitoringPage implements OnInit {
   private readonly api = inject(HarvestMonitoringService);
 
   readonly rangeOptions: { value: RangeKey; label: string }[] = [
-    { value: 'SEASON', label: 'Cette saison' },
-    { value: 'YEAR', label: 'Cette année' },
-    { value: 'LAST_YEAR', label: 'Dernière année' },
-    { value: 'CUSTOM', label: 'Personnalisée' },
+    { value: 'SEASON', label: 'stats.period.season' },
+    { value: 'YEAR', label: 'stats.period.year' },
+    { value: 'LAST_YEAR', label: 'monitoring.lastYear' },
+    { value: 'CUSTOM', label: 'stats.period.custom' },
   ];
   readonly granularityOptions: { value: HarvestGranularity; label: string }[] = [
-    { value: 'DAY', label: 'Par jour' },
-    { value: 'WEEK', label: 'Par semaine' },
-    { value: 'MONTH', label: 'Par mois' },
+    { value: 'DAY', label: 'monitoring.byDay' },
+    { value: 'WEEK', label: 'monitoring.byWeek' },
+    { value: 'MONTH', label: 'monitoring.byMonth' },
   ];
 
   readonly range = signal<RangeKey>('SEASON');
@@ -95,7 +96,7 @@ export class HarvestMonitoringPage implements OnInit {
     const shares = distribution.shares;
     const segments: DonutSegment[] = shares.slice(0, MAX_SHARES).map((share, index) => ({
       key: share.orchardId,
-      label: share.orchardName ?? 'Verger sans nom',
+      label: share.orchardName ?? translate('stats.unnamedOrchard'),
       kg: share.harvestedKg,
       percent: share.percent,
       color: SHARE_COLORS[index],
@@ -103,11 +104,11 @@ export class HarvestMonitoringPage implements OnInit {
     const others = shares.slice(MAX_SHARES);
     if (others.length) {
       const kg = others.reduce((sum, share) => sum + share.harvestedKg, 0);
-      segments.push({ key: 'others', label: `Autres vergers (${others.length})`, kg, percent: this.percent(kg, total), color: OTHERS_COLOR });
+      segments.push({ key: 'others', label: translate('stats.donut.others', { count: others.length }), kg, percent: this.percent(kg, total), color: OTHERS_COLOR });
     }
     if (distribution.unallocatedKg > 0) {
       segments.push({
-        key: 'unallocated', label: 'Non ventilé par verger', kg: distribution.unallocatedKg,
+        key: 'unallocated', label: translate('monitoring.unallocated'), kg: distribution.unallocatedKg,
         percent: this.percent(distribution.unallocatedKg, total), color: UNALLOCATED_COLOR,
       });
     }
@@ -176,7 +177,7 @@ export class HarvestMonitoringPage implements OnInit {
     const { from, to } = this.bounds();
     if (!from || !to) return;
     if (to < from) {
-      this.error.set('La date de fin doit être postérieure à la date de début.');
+      this.error.set('stats.errEndBeforeStart');
       return;
     }
     const id = ++this.requestId;
@@ -193,8 +194,8 @@ export class HarvestMonitoringPage implements OnInit {
         if (id !== this.requestId) return;
         this.loading.set(false);
         this.error.set(error.status === 0
-          ? 'Backend injoignable. Vérifiez que le service est disponible.'
-          : error.error?.error ?? 'Les données de suivi des récoltes sont indisponibles.');
+          ? 'common.errors.unreachable'
+          : error.error?.error ?? 'monitoring.errLoad');
       },
     });
   }
@@ -251,42 +252,40 @@ export class HarvestMonitoringPage implements OnInit {
 
   kg(value: number | null | undefined): string {
     return value === null || value === undefined ? '—'
-      : new Intl.NumberFormat('fr-FR', { maximumFractionDigits: value < 100 ? 1 : 0 }).format(value);
+      : new Intl.NumberFormat(locale(), { maximumFractionDigits: value < 100 ? 1 : 0 }).format(value);
   }
 
   area(value: number | null): string {
-    return value === null ? '—' : `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(value)} ha`;
+    return value === null ? '—' : `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(value)} ha`;
   }
 
   axisLabel(value: number): string {
-    return new Intl.NumberFormat('fr-FR', { notation: value >= 100000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(value);
+    return new Intl.NumberFormat(locale(), { notation: value >= 100000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(value);
   }
 
   periodLabel(period: HarvestPeriod, short = false): string {
     const start = this.parseDay(period.start);
     const granularity = this.data()?.granularity ?? 'DAY';
     if (granularity === 'MONTH') {
-      return new Intl.DateTimeFormat('fr-FR', short ? { month: 'short' } : { month: 'long', year: 'numeric' }).format(start);
+      return new Intl.DateTimeFormat(locale(), short ? { month: 'short' } : { month: 'long', year: 'numeric' }).format(start);
     }
-    const day = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(start);
+    const day = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(start);
     if (granularity === 'DAY' || short) return day;
     const last = this.parseDay(period.end);
     last.setDate(last.getDate() - 1);
-    return `${day} – ${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(last)}`;
+    return `${day} – ${new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(last)}`;
   }
 
   statusLabel(status: TourStatus | string | null): string {
-    const labels: Record<string, string> = {
-      PLANNED: 'Planifiée', IN_PROGRESS: 'En cours', COMPLETED: 'Terminée', CANCELLED: 'Annulée',
-      SCHEDULED: 'Planifiée', APPROVED: 'Validée', PENDING: 'En attente',
-    };
-    return status ? labels[status] ?? status : '—';
+    if (!status) return '—';
+    const tour = enumLabel('tourStatus', status, status);
+    return tour !== status ? tour : enumLabel('requestStatus', status, status);
   }
 
   operationTitle(operation: HarvestOperation): string {
-    const verb = operation.status === 'COMPLETED' ? 'Récolte terminée'
-      : operation.status === 'IN_PROGRESS' ? (operation.quantityKg ? 'Récolte enregistrée' : 'Récolte démarrée')
-        : 'Récolte planifiée';
+    const verb = operation.status === 'COMPLETED' ? translate('monitoring.op.done')
+      : operation.status === 'IN_PROGRESS' ? (operation.quantityKg ? translate('monitoring.op.recorded') : translate('monitoring.op.started'))
+        : translate('monitoring.op.planned');
     const names = operation.orchardNames;
     const place = names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
     return place ? `${verb} — ${place}` : verb;
@@ -295,14 +294,14 @@ export class HarvestMonitoringPage implements OnInit {
   relativeTime(date: string | null): string {
     if (!date) return '—';
     const minutes = Math.round((Date.now() - new Date(date).getTime()) / 60000);
-    if (minutes < 0) return `Prévue le ${new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(date))}`;
-    if (minutes < 1) return 'À l’instant';
-    if (minutes < 60) return `Il y a ${minutes} min`;
+    if (minutes < 0) return translate('monitoring.plannedOn', { date: new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(date)) });
+    if (minutes < 1) return translate('common.justNow');
+    if (minutes < 60) return translate('common.minutesAgo', { count: minutes });
     const hours = Math.round(minutes / 60);
-    if (hours < 24) return `Il y a ${hours} h`;
+    if (hours < 24) return translate('common.hoursAgo', { count: hours });
     const days = Math.round(hours / 24);
-    if (days < 30) return `Il y a ${days} j`;
-    return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(date));
+    if (days < 30) return translate('common.daysAgo', { count: days });
+    return new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(date));
   }
 
   barWidth(percent: number): number {

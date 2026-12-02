@@ -72,6 +72,18 @@ public class BusinessEventStore {
         return result;
     }
 
+    /**
+     * Événements de [{@code first}, {@code last}] (jours inclus), du plus récent au plus ancien, au plus {@code max} :
+     * une lecture par partition journalière.
+     */
+    public List<BusinessEventByDay> between(LocalDate first, LocalDate last, int max) {
+        List<BusinessEventByDay> result = new ArrayList<>();
+        for (LocalDate day = last; !day.isBefore(first) && result.size() < max; day = day.minusDays(1)) {
+            result.addAll(byDay.findByDay(day, max - result.size()));
+        }
+        return result;
+    }
+
     /** Chronologie d'un objet (et des événements des objets qui lui sont liés). */
     public List<BusinessEventByEntity> timeline(UUID entityId, int limit) {
         return byEntity.findTimeline(entityId, limit);

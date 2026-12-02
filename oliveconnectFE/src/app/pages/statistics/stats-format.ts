@@ -1,5 +1,6 @@
 import { HarvestGranularity } from '../../models/harvest-monitoring.model';
 import { InsightSeverity, ReceiptQuality } from '../../models/admin-stats.model';
+import { enumLabel, locale } from '../../i18n/i18n.service';
 
 /**
  * Palettes validées (scripts/validate_palette.js du guide dataviz, surface blanche) :
@@ -15,14 +16,37 @@ export const QUALITY_COLORS: Record<ReceiptQuality, string> = {
 };
 /** Niveaux d'utilisation (couleurs de statut, toujours avec un libellé). */
 export const LEVEL_COLORS = { ok: '#3f8f3a', high: '#c2701c', saturated: '#b5432f' } as const;
+/** Libellés traduits des niveaux d'insight (lus à chaque affichage : suivent la langue courante). */
 export const SEVERITY_LABELS: Record<InsightSeverity, string> = {
-  SUCCESS: 'Tendance positive', INFO: 'Information', WARNING: 'À surveiller', CRITICAL: 'Alerte',
+  get SUCCESS() { return enumLabel('severity', 'SUCCESS'); },
+  get INFO() { return enumLabel('severity', 'INFO'); },
+  get WARNING() { return enumLabel('severity', 'WARNING'); },
+  get CRITICAL() { return enumLabel('severity', 'CRITICAL'); },
 };
 
-const tonnesFormat = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-const oneDecimal = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
-const twoDecimals = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const integer = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+/* Formats selon la langue courante (fr-FR : « 1 245,75 » ; en-US : « 1,245.75 »), mis en cache par locale. */
+const numberFormats = new Map<string, Intl.NumberFormat>();
+function nf(options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = locale() + JSON.stringify(options);
+  let format = numberFormats.get(key);
+  if (!format) numberFormats.set(key, format = new Intl.NumberFormat(locale(), options));
+  return format;
+}
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+function df(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = locale() + JSON.stringify(options);
+  let format = dateFormats.get(key);
+  if (!format) dateFormats.set(key, format = new Intl.DateTimeFormat(locale(), options));
+  return format;
+}
+/** Suffixe pourcentage typographique : « 12,5 % » en français, « 12.5% » en anglais. */
+export function pctSuffix(): string {
+  return locale() === 'fr-FR' ? ' %' : '%';
+}
+const tonnesFormat = { format: (v: number) => nf({ minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(v) };
+const oneDecimal = { format: (v: number) => nf({ minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(v) };
+const twoDecimals = { format: (v: number) => nf({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) };
+const integer = { format: (v: number) => nf({ maximumFractionDigits: 0 }).format(v) };
 
 export function fmtTonnes(value: number | null | undefined): string {
   return value === null || value === undefined ? '—' : tonnesFormat.format(value);
@@ -33,18 +57,19 @@ export function fmtInt(value: number | null | undefined): string {
 }
 
 export function fmtPercent(value: number | null | undefined): string {
-  return value === null || value === undefined ? '—' : `${oneDecimal.format(value)} %`;
+  return value === null || value === undefined ? '—' : `${oneDecimal.format(value)}${pctSuffix()}`;
 }
 
 export function fmtAcidity(value: number | null | undefined): string {
-  return value === null || value === undefined ? '—' : `${twoDecimals.format(value)} %`;
+  return value === null || value === undefined ? '—' : `${twoDecimals.format(value)}${pctSuffix()}`;
 }
 
 /** Variation signée (« +12,5 % », « −3 % ») ; null : non comparable. */
 export function fmtSigned(value: number | null | undefined, unit = ' %', digits = 1): string {
   if (value === null || value === undefined) return '—';
-  const abs = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits }).format(Math.abs(value));
-  return `${value > 0 ? '+' : value < 0 ? '−' : ''}${abs}${unit}`;
+  const abs = nf({ maximumFractionDigits: digits }).format(Math.abs(value));
+  const suffix = unit === ' %' ? pctSuffix() : unit === ' pt' && locale() !== 'fr-FR' ? ' pts' : unit;
+  return `${value > 0 ? '+' : value < 0 ? '−' : ''}${abs}${suffix}`;
 }
 
 export function fmtDuration(minutes: number | null | undefined): string {
@@ -59,10 +84,10 @@ export function parseDay(value: string): Date {
   return new Date(`${value}T00:00:00Z`);
 }
 
-const dayLong = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const dayShort = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit', timeZone: 'UTC' });
-const monthLong = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dayLong = { format: (d: Date) => df({ day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d) };
+const dayShort = { format: (d: Date) => df({ day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d) };
+const monthShort = { format: (d: Date) => df({ month: 'short', year: '2-digit', timeZone: 'UTC' }).format(d) };
+const monthLong = { format: (d: Date) => df({ month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d) };
 
 export function fmtDay(value: string | null | undefined): string {
   return value ? dayLong.format(parseDay(value)) : '—';

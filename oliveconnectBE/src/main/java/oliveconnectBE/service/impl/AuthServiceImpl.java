@@ -36,11 +36,16 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
+    private final oliveconnectBE.events.AccountEventTracker accountEvents;
+    static final java.util.Set<String> SUPPORTED_LANGUAGES = java.util.Set.of("fr", "en");
+
     public AuthServiceImpl(UserRepository userRepository,
                            UserByEmailRepository userByEmailRepository,
                            InvitationTokenRepository invitationTokenRepository,
                            PasswordEncoder passwordEncoder,
-                           JwtService jwtService) {
+                           JwtService jwtService,
+                           oliveconnectBE.events.AccountEventTracker accountEvents) {
+        this.accountEvents = accountEvents;
         this.userRepository = userRepository;
         this.userByEmailRepository = userByEmailRepository;
         this.invitationTokenRepository = invitationTokenRepository;
@@ -60,8 +65,9 @@ public class AuthServiceImpl implements AuthService {
                 || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }
+        accountEvents.login(user);
         return new AuthResponse(jwtService.generateToken(user, role),
-                new AuthUserResponse(user.getId(), user.getEmail(), user.getFullName(), role));
+                new AuthUserResponse(user.getId(), user.getEmail(), user.getFullName(), role, user.getPreferredLanguage()));
     }
 
     @Override
@@ -84,7 +90,21 @@ public class AuthServiceImpl implements AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setEnabled(true);
         userRepository.save(user);
+        accountEvents.accountActivated(user);
         return new MessageResponse("Compte activé avec succès");
+    }
+
+    @Override
+    public UserResponse updateLanguage(UUID userId, String language) {
+        String value = language == null ? "" : language.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!SUPPORTED_LANGUAGES.contains(value)) {
+            throw new IllegalArgumentException("Langue non prise en charge : utilisez fr ou en.");
+        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable"));
+        user.setPreferredLanguage(value);
+        userRepository.save(user);
+        return currentUser(userId);
     }
 
     @Override
@@ -98,7 +118,8 @@ public class AuthServiceImpl implements AuthService {
         if (role == null) {
             throw new InvalidCredentialsException();
         }
-        return new UserResponse(user.getId(), user.getEmail(), user.getFullName(), role.name(), user.getCreatedAt(), user.isEnabled());
+        return new UserResponse(user.getId(), user.getEmail(), user.getFullName(), role.name(), user.getCreatedAt(), user.isEnabled(),
+                user.getPreferredLanguage());
     }
 
     private Role supportedRole(String role) {

@@ -4,6 +4,8 @@
  * Un type inconnu retombe sur la catégorie « default », sans lien.
  */
 
+import { hasKey, lang, translate } from '../i18n/i18n.service';
+
 export type NotificationCategory = 'harvest' | 'tour' | 'alert' | 'pressoir' | 'registration' | 'cancelled' | 'default';
 
 const LABELS: Record<string, string> = {
@@ -106,7 +108,10 @@ export function notificationCategory(type: string | null | undefined): Notificat
 }
 
 export function notificationLabel(type: string | null | undefined): string {
-  return LABELS[type ?? ''] ?? 'Notification';
+  const t = type ?? '';
+  // Anglais : libellé du type d'événement (dictionnaire du journal) ; français : libellés ci-dessus.
+  if (lang() === 'en') return hasKey('activity.event.' + t) ? translate('activity.event.' + t) : translate('notif.generic');
+  return LABELS[t] ?? translate('notif.generic');
 }
 
 export function notificationIcon(type: string | null | undefined): string {

@@ -8,5 +8,9 @@ public enum BusinessEntityType {
     INCIDENT,
     RECEIPT,
     RESOURCE,
-    MILL
+    MILL,
+    /** Compte utilisateur (création, invitation, activation, rôle, suppression, connexion). */
+    USER,
+    /** Demande d'inscription d'un agriculteur (décision de l'administrateur). */
+    REGISTRATION_REQUEST
 }

@@ -1,9 +1,11 @@
+import { TranslatePipe } from '../../../i18n/i18n.pipes';
 import { Component, computed, effect, input, signal, untracked } from '@angular/core';
 import { ActivityPoint } from '../../../models/admin-stats.model';
 import { HarvestGranularity } from '../../../models/harvest-monitoring.model';
+import { enumLabel, locale, translate } from '../../../i18n/i18n.service';
 import { SERIES_COLORS, bucketLabel, fmtInt, fmtTonnes, linePath, niceMax } from '../stats-format';
 
-type SeriesKey = 'harvested' | 'collected' | 'received' | 'completed';
+type SeriesKey = 'harvested' | 'received' | 'completed';
 
 interface TonnesSeries {
   key: Exclude<SeriesKey, 'completed'>;
@@ -20,11 +22,12 @@ const TOP = 16;
 export const COUNT_COLOR = '#6e963f';
 
 /**
- * Évolution de l'activité. Graphique principal en tonnes (axe unique) : récolté, collecté, réceptionné, avec la
+ * Évolution de l'activité. Graphique principal en tonnes (axe unique) : récolté (terrain), réceptionné (pressoir), avec la
  * période précédente en pointillés ; un intervalle sans donnée crée une rupture (jamais un faux zéro). Petit
  * multiple aligné en dessous : nombre de collectes terminées (autre unité, autre axe).
  */
 @Component({
+  imports: [TranslatePipe],
   selector: 'app-stats-activity-chart',
   templateUrl: './activity-chart.html',
   styleUrls: ['./charts.css'],
@@ -32,15 +35,17 @@ export const COUNT_COLOR = '#6e963f';
 export class StatsActivityChart {
   readonly points = input.required<ActivityPoint[]>();
   readonly granularity = input.required<HarvestGranularity>();
+  /** Séries pertinentes pour le profil connecté (les autres ne sont ni tracées ni proposées). */
+  readonly seriesKeys = input<readonly string[]>(['harvested', 'received', 'completed']);
 
-  readonly series: TonnesSeries[] = [
-    { key: 'harvested', label: 'Récolté', hint: 'Quantités saisies par verger par les chefs d’équipe', color: SERIES_COLORS[0],
+  private readonly allSeries: TonnesSeries[] = [
+    { key: 'harvested', get label() { return translate('charts.series.harvested'); }, get hint() { return translate('charts.series.harvestedHint'); }, color: SERIES_COLORS[0],
       value: (p) => p.harvestedTonnes, previous: (p) => p.previousHarvestedTonnes },
-    { key: 'collected', label: 'Collecté', hint: 'Quantités déclarées à la clôture des collectes terminées', color: SERIES_COLORS[1],
-      value: (p) => p.collectedTonnes, previous: (p) => p.previousCollectedTonnes },
-    { key: 'received', label: 'Réceptionné', hint: 'Poids des réceptions non refusées au pressoir', color: SERIES_COLORS[2],
+    { key: 'received', get label() { return translate('charts.series.received'); }, get hint() { return translate('charts.series.receivedHint'); }, color: SERIES_COLORS[2],
       value: (p) => p.receivedTonnes, previous: (p) => p.previousReceivedTonnes },
   ];
+  readonly series = computed(() => this.allSeries.filter((s) => this.seriesKeys().includes(s.key)));
+  readonly hasCount = computed(() => this.seriesKeys().includes('completed'));
   readonly countColor = COUNT_COLOR;
   readonly hidden = signal<ReadonlySet<SeriesKey>>(new Set());
   readonly compare = signal(true);
@@ -55,10 +60,11 @@ export class StatsActivityChart {
     const zoom = this.zoom();
     return { offset: zoom ? zoom[0] : 0, points: zoom ? all.slice(zoom[0], zoom[1] + 1) : all };
   });
-  readonly hasPrevious = computed(() => this.points().some((p) => this.series.some((s) => s.previous(p) !== null)));
-  readonly isEmpty = computed(() => this.points().every((p) => !p.harvestedTonnes && !p.collectedTonnes && !p.receivedTonnes && !p.completedCollectes));
-  readonly visibleSeries = computed(() => this.series.filter((s) => !this.hidden().has(s.key)));
-  readonly showCount = computed(() => !this.hidden().has('completed'));
+  readonly hasPrevious = computed(() => this.points().some((p) => this.series().some((s) => s.previous(p) !== null)));
+  readonly isEmpty = computed(() => this.points().every((p) => this.series().every((s) => !s.value(p))
+    && (!this.hasCount() || !p.completedCollectes)));
+  readonly visibleSeries = computed(() => this.series().filter((s) => !this.hidden().has(s.key)));
+  readonly showCount = computed(() => this.hasCount() && !this.hidden().has('completed'));
   /** Totaux de la vue ; null si la série n'a aucune donnée (affiché « non renseigné »). */
   readonly totals = computed(() => {
     const points = this.view().points;
@@ -67,8 +73,7 @@ export class StatsActivityChart {
       return values.length ? Math.round(values.reduce((a, b) => a + b, 0) * 100) / 100 : null;
     };
     return {
-      harvested: total((p) => p.harvestedTonnes), collected: total((p) => p.collectedTonnes),
-      received: total((p) => p.receivedTonnes), completed: points.reduce((a, p) => a + p.completedCollectes, 0),
+      harvested: total((p) => p.harvestedTonnes), received: total((p) => p.receivedTonnes), completed: points.reduce((a, p) => a + p.completedCollectes, 0),
     };
   });
 
@@ -92,7 +97,7 @@ export class StatsActivityChart {
         dots: coords.map((c, i) => this.isolated(coords, i) ? c : null) };
     });
     let peak: { index: number; value: number } | null = null;
-    if (!this.hidden().has('harvested')) {
+    if (this.visibleSeries().some((s) => s.key === 'harvested')) {
       points.forEach((p, i) => {
         const v = p.harvestedTonnes;
         if (v !== null && v > 0 && (!peak || v > peak.value)) peak = { index: i, value: v };
@@ -133,7 +138,8 @@ export class StatsActivityChart {
 
   toggle(key: SeriesKey): void {
     const next = new Set(this.hidden());
-    if (next.has(key)) next.delete(key); else if (next.size < 3) next.add(key);
+    const available = this.series().length + (this.hasCount() ? 1 : 0);
+    if (next.has(key)) next.delete(key); else if (next.size < available - 1) next.add(key);
     this.hidden.set(next);
   }
 
@@ -145,12 +151,19 @@ export class StatsActivityChart {
     return index === last && index % every >= every / 2;
   }
 
+  ariaLabel(): string {
+    const totals = this.totals();
+    const parts = this.series().map((s) => `${this.t(totals[s.key])} ${s.label.toLowerCase()}`);
+    if (this.hasCount()) parts.push(translate('charts.aria.completed', { count: totals.completed }));
+    return translate('charts.aria.activity', { parts: parts.join(', ') });
+  }
+
   label(point: ActivityPoint, long = false): string {
     return bucketLabel(point.from, point.to, this.granularity(), long);
   }
 
   t(value: number | null): string {
-    return value === null ? 'non renseigné' : `${fmtTonnes(value)} t`;
+    return value === null ? translate('charts.notRecorded') : `${fmtTonnes(value)} t`;
   }
 
   count(value: number | null): string {

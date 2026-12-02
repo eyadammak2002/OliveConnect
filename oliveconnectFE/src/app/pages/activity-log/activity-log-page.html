@@ -1,0 +1,338 @@
+<main class="stats-page activity-page" [attr.aria-busy]="loading()">
+  <!-- ===== Bannière ===== -->
+  <header class="oc-banner log-banner">
+    <div class="oc-banner-copy">
+      <h1>{{ 'activity.title' | t }}</h1>
+      <p>{{ 'activity.subtitle' | t }}</p>
+    </div>
+    <div class="period-select">
+      <button type="button" class="period-trigger" (click)="periodMenuOpen.set(!periodMenuOpen())"
+              [attr.aria-expanded]="periodMenuOpen()" aria-haspopup="listbox">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4m8-4v4"/></svg>
+        <span>{{ periodLabel() }}</span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+      </button>
+      @if (periodMenuOpen()) {
+        <ul class="period-menu" role="listbox" [attr.aria-label]="'activity.periodLabel' | t">
+          @for (o of periodOptions; track o.value) {
+            <li><button type="button" role="option" [attr.aria-selected]="period() === o.value" [class.on]="period() === o.value"
+                        (click)="setPeriod(o.value)">{{ o.label | t }}</button></li>
+          }
+        </ul>
+      }
+    </div>
+  </header>
+
+  @if (error() && !data()) {
+    <section class="state-panel error" role="alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg>
+      <div><strong>{{ 'activity.errTitle' | t }}</strong><span>{{ error() | t }}</span></div>
+      <button type="button" class="action-btn primary" (click)="load()">{{ 'common.retry' | t }}</button>
+    </section>
+  } @else if (!data()) {
+    <!-- ===== Squelettes ===== -->
+    <section class="log-kpis" aria-hidden="true">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="kpi skeleton"><span class="sk sk-line short"></span><span class="sk sk-line big"></span></div> }
+    </section>
+    <div class="analytics-grid" aria-hidden="true">
+      <div class="panel span-8 skeleton-panel"><span class="sk sk-head"></span><span class="sk sk-chart"></span></div>
+      <div class="panel span-4 skeleton-panel"><span class="sk sk-head"></span><span class="sk sk-donut"></span></div>
+      <div class="panel span-8 skeleton-panel"><span class="sk sk-head"></span><span class="sk sk-chart short"></span></div>
+      <div class="panel span-4 skeleton-panel"><span class="sk sk-head"></span><span class="sk sk-chart short"></span></div>
+    </div>
+  } @else {
+    @let d = data()!;
+    <div class="content" [class.refreshing]="loading()">
+      @if (loading()) { <div class="refresh-chip" role="status"><span class="mini-spinner"></span>{{ 'common.updating' | t }}</div> }
+      @if (d.period.truncated) {
+        <p class="truncated-note" role="note">{{ 'activity.truncated' | t: { count: d.kpis.total } }}</p>
+      }
+
+      <!-- ===== KPI ===== -->
+      <section class="log-kpis" [attr.aria-label]="'activity.indicators' | t">
+        @for (k of kpis(); track k.key) {
+          <article class="log-kpi" [title]="k.hint">
+            <span class="log-kpi-ico" [attr.data-kpi]="k.key" aria-hidden="true">
+              @switch (k.key) {
+                @case ('total') { <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg> }
+                @case ('users') { <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.3a3.2 3.2 0 0 1 0 5.9M18 14.4c2 .8 3.5 2.8 3.5 5.6"/></svg> }
+                @default { <svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg> }
+              }
+            </span>
+            <div class="log-kpi-copy">
+              <h2>{{ k.label }}</h2>
+              <div class="log-kpi-value">
+                <strong>{{ k.value }}</strong>
+                @if (k.trend; as t) {
+                  <span class="trend" [attr.data-good]="t.good" [title]="t.title">@if (!t.flat) { {{ t.up ? '↑' : '↓' }} }{{ t.text }}</span>
+                } @else {
+                  <span class="trend" [title]="'activity.noComparable' | t">—</span>
+                }
+              </div>
+            </div>
+            @if (k.spark; as s) {
+              <svg class="log-spark" [attr.data-kpi]="k.key" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+                <path class="spark-area" [attr.d]="s.area"/><path class="spark-line" [attr.d]="s.line"/>
+              </svg>
+            }
+          </article>
+        }
+        <article class="log-kpi" [title]="'activity.lastHint' | t">
+          <span class="log-kpi-ico" data-kpi="last" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <div class="log-kpi-copy">
+            <h2>{{ 'activity.kpi.last' | t }}</h2>
+            @if (lastActivity(); as l) {
+              <div class="log-kpi-value"><strong class="relative" [title]="l.exact">{{ l.relative }}</strong><span class="live-dot" aria-hidden="true"></span></div>
+              <small class="last-detail">{{ l.title }}@if (l.actor) { · {{ l.actor }} }</small>
+            } @else {
+              <div class="log-kpi-value"><strong class="relative muted">{{ 'activity.kpi.none' | t }}</strong></div>
+            }
+          </div>
+        </article>
+      </section>
+
+      <div class="analytics-grid">
+        <!-- ===== Aperçu des activités ===== -->
+        <article class="panel span-8 white-panel">
+          <header class="panel-head">
+            <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M10 20V8M15 20v-9M20 20V4"/></svg>{{ 'activity.overview' | t }}</h2>
+            <div class="seg" role="group" [attr.aria-label]="'activity.chartPeriod' | t">
+              @for (o of periodOptions; track o.value) {
+                <button type="button" [class.on]="period() === o.value" [attr.aria-pressed]="period() === o.value" (click)="setPeriod(o.value)">{{ o.short | t }}</button>
+              }
+            </div>
+          </header>
+          <div class="panel-body">
+            @if (chart().empty) {
+              <div class="panel-empty"><strong>{{ 'activity.emptyPeriod' | t }}</strong><span>{{ 'activity.noActivity' | t }}</span></div>
+            } @else {
+              <div class="area-chart">
+                <div class="y-axis" aria-hidden="true">
+                  @for (t of chart().ticks; track $index) { <span [style.top.%]="t.top">{{ t.value | lnumber }}</span> }
+                </div>
+                <div class="plot" (pointerleave)="hover.set(null)" role="img"
+                     [attr.aria-label]="'activity.chartAria' | t: { count: d.kpis.total }">
+                  <svg viewBox="0 0 760 220" preserveAspectRatio="none" aria-hidden="true">
+                    <defs><linearGradient id="log-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2f7d3c" stop-opacity=".22"/><stop offset="1" stop-color="#2f7d3c" stop-opacity="0"/></linearGradient></defs>
+                    @for (t of chart().ticks; track $index) { <line class="grid" x1="0" x2="760" [attr.y1]="t.top * 2.2" [attr.y2]="t.top * 2.2"/> }
+                    <path class="area" [attr.d]="chart().area"/>
+                    <path class="line" [attr.d]="chart().line"/>
+                  </svg>
+                  @for (dot of chart().dots; track $index) {
+                    <span class="dot" [class.on]="hover() === $index" [style.left.%]="dot.left" [style.top.%]="dot.top"></span>
+                  }
+                  <div class="hit-row">
+                    @for (p of chart().points; track p.from; let i = $index) { <span (pointerenter)="hover.set(i)"></span> }
+                  </div>
+                  @if (hovered(); as h) {
+                    <div class="tip" role="status" [style.left.%]="h.dot.left" [style.top.%]="h.dot.top" [class.flip]="h.dot.left > 70">
+                      <strong>{{ bucket(h.point, true) }}</strong>
+                      <span><i></i>{{ 'activity.tipCount' | t: { count: h.point.count } }}</span>
+                      @if (h.point.important) { <span class="imp"><i></i>{{ 'activity.tipImportant' | t: { count: h.point.important } }}</span> }
+                    </div>
+                  }
+                </div>
+              </div>
+              <div class="x-axis" aria-hidden="true">
+                @for (p of chart().points; track p.from; let i = $index) {
+                  <span [style.left.%]="chart().dots[i].left">{{ showLabel(i) ? bucket(p) : '' }}</span>
+                }
+              </div>
+            }
+          </div>
+        </article>
+
+        <!-- ===== Répartition ===== -->
+        <article class="panel span-4 white-panel">
+          <header class="panel-head">
+            <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9Z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15Z"/></svg>{{ 'activity.breakdown' | t }}</h2>
+          </header>
+          <div class="panel-body">
+            @if (slices().length) {
+              <app-stats-donut [slices]="slices()" [centerValue]="(d.kpis.total | lnumber)" [centerLabel]="'stats.csv.total' | t" unit="" [compact]="true"
+                               (sliceClick)="filterCategory($event)"/>
+              <p class="panel-note">{{ 'activity.clickCategory' | t }}</p>
+            } @else {
+              <div class="panel-empty"><strong>{{ 'activity.noBreakdown' | t }}</strong><span>{{ 'activity.noEvents' | t }}</span></div>
+            }
+          </div>
+        </article>
+
+        <!-- ===== Activités récentes ===== -->
+        <article class="panel span-8 white-panel">
+          <header class="panel-head">
+            <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>{{ 'activity.recent' | t }}</h2>
+            <div class="head-actions">
+              <button type="button" class="ghost-link" (click)="exportCsv()" [disabled]="exporting() || !d.events.total">
+                {{ (exporting() ? 'common.exporting' : 'common.exportCsv') | t }}
+              </button>
+              <button type="button" class="see-all" (click)="toggleAll()">{{ (pageSize() === 10 ? 'common.seeAll' : 'common.collapse') | t }} <span aria-hidden="true">→</span></button>
+            </div>
+          </header>
+          <div class="panel-body">
+            <div class="log-filters">
+              <label class="search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <span class="sr-only">{{ 'activity.search' | t }}</span>
+                <input type="search" [placeholder]="'activity.searchPh' | t" [value]="search()" (change)="setSearch($any($event.target).value)"
+                       (keyup.enter)="setSearch($any($event.target).value)">
+              </label>
+              <select [attr.aria-label]="'activity.actionType' | t" [value]="category()" (change)="setFilter('category', $any($event.target).value)">
+                <option value="">{{ 'activity.allTypes' | t }}</option>
+                @for (o of d.filters.categories; track o.value) { <option [value]="o.value">{{ categoryLabel(o.value) }} ({{ o.count }})</option> }
+              </select>
+              <select [attr.aria-label]="'activity.user' | t" [value]="actorId()" (change)="setFilter('actorId', $any($event.target).value)">
+                <option value="">{{ 'activity.allUsers' | t }}</option>
+                @for (o of d.filters.users; track o.value) { <option [value]="o.value">{{ o.label ?? '—' }} ({{ o.count }})</option> }
+              </select>
+              <select [attr.aria-label]="'activity.meta.role' | t" [value]="role()" (change)="setFilter('role', $any($event.target).value)">
+                <option value="">{{ 'activity.allRoles' | t }}</option>
+                @for (o of d.filters.roles; track o.value) { <option [value]="o.value">{{ roleLabel(o.value) }} ({{ o.count }})</option> }
+              </select>
+              <select [attr.aria-label]="'activity.importance' | t" [value]="importance()" (change)="setFilter('importance', $any($event.target).value)">
+                <option value="">{{ 'activity.allStatuses' | t }}</option>
+                <option value="true">{{ 'activity.important' | t }}</option>
+                <option value="false">{{ 'activity.routine' | t }}</option>
+              </select>
+            </div>
+            @if (activeFilters().length) {
+              <div class="active-filters">
+                @for (f of activeFilters(); track f.key) {
+                  <button type="button" class="filter-chip" (click)="clearFilter(f.key)" [title]="'activity.removeFilter' | t: { label: f.label }">{{ f.label }} <span aria-hidden="true">×</span></button>
+                }
+                <button type="button" class="link-btn" (click)="resetFilters()">{{ 'common.resetFilters' | t }}</button>
+              </div>
+            }
+            @if (exportMessage()) { <p class="export-msg" role="status">{{ exportMessage() }}</p> }
+
+            @if (d.events.items.length) {
+              <div class="table-scroll">
+                <table class="log-table">
+                  <thead><tr><th>{{ 'activity.col.action' | t }}</th><th>{{ 'activity.user' | t }}</th><th>{{ 'common.details' | t }}</th><th>{{ 'activity.col.entity' | t }}</th><th>{{ 'common.date' | t }}</th><th>{{ 'common.status' | t }}</th></tr></thead>
+                  <tbody>
+                    @for (e of d.events.items; track e.eventId) {
+                      <tr (click)="open(e)" tabindex="0" (keydown.enter)="open(e)" [class.important]="e.important">
+                        <td>
+                          <span class="action">
+                            <span class="action-ico" [attr.data-cat]="e.category" aria-hidden="true">
+                              @switch (e.category) {
+                                @case ('HARVESTS') { <svg viewBox="0 0 24 24"><path d="M12 21V9"/><path d="M12 13c-3 0-5-2-5-5 3 0 5 2 5 5Zm0 0c3 0 5-2 5-5-3 0-5 2-5 5Z"/></svg> }
+                                @case ('REQUESTS') { <svg viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12"/><path d="M8 20v-7h8v7"/></svg> }
+                                @case ('COLLECTES') { <svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg> }
+                                @case ('RECEPTIONS') { <svg viewBox="0 0 24 24"><path d="M3 21h18M4 21V10l5 3V10l5 3V5h3v16"/></svg> }
+                                @case ('PRESSOIRS') { <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-6 7 6v11"/></svg> }
+                                @case ('ORCHARDS') { <svg viewBox="0 0 24 24"><path d="M12 21v-6"/><path d="M7 15a4 4 0 0 1-1-7.9A5 5 0 0 1 15.6 6 4 4 0 0 1 17 15Z"/></svg> }
+                                @case ('INCIDENTS') { <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4m0 3h.01"/></svg> }
+                                @case ('RESOURCES') { <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/></svg> }
+                                @case ('ACCOUNTS') { <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg> }
+                                @case ('AUTH') { <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> }
+                                @default { <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg> }
+                              }
+                            </span>
+                            <span class="action-copy"><strong>{{ title(e) }}</strong><small>{{ categoryLabel(e.category) }}</small></span>
+                          </span>
+                        </td>
+                        <td>
+                          <span class="who">
+                            <span class="avatar" [attr.data-role]="e.actorRole" aria-hidden="true">{{ e.actorId ? initials(e.actorName) : '⚙' }}</span>
+                            <span><strong>{{ e.actorId ? (e.actorName ?? '—') : ('common.system' | t) }}</strong><small>{{ roleLabel(e.actorRole) }}</small></span>
+                          </span>
+                        </td>
+                        <td class="wrap">{{ e.description ?? '—' }}</td>
+                        <td>{{ entityLabel(e.entityType) }}</td>
+                        <td class="nowrap" [title]="dateTime(e.createdAt)">{{ shortDate(e.createdAt) }}</td>
+                        <td>
+                          <span class="badge" [attr.data-tone]="statusTone(e)">{{ statusLabel(e) }}</span>
+                          @if (e.important) { <span class="imp-flag" [title]="'activity.importantEvent' | t">!</span> }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <nav class="pager" [attr.aria-label]="'activity.pagination' | t">
+                <span>{{ 'common.range' | t: { from: d.events.page * d.events.size + 1, to: d.events.page * d.events.size + d.events.items.length, total: d.events.total } }}</span>
+                <div>
+                  <button type="button" (click)="goTo(page() - 1)" [disabled]="page() === 0 || loading()" [attr.aria-label]="'common.previousPage' | t">‹</button>
+                  <span class="page-no">{{ 'common.page' | t: { page: page() + 1, pages: pageCount() } }}</span>
+                  <button type="button" (click)="goTo(page() + 1)" [disabled]="page() + 1 >= pageCount() || loading()" [attr.aria-label]="'common.nextPage' | t">›</button>
+                </div>
+              </nav>
+            } @else {
+              <div class="panel-empty">
+                <strong>{{ (hasFilters() ? 'activity.noMatch' : 'activity.emptyPeriod') | t }}</strong>
+                <span>{{ (hasFilters() ? 'activity.noMatchText' : 'activity.emptyText') | t }}</span>
+              </div>
+            }
+          </div>
+        </article>
+
+        <!-- ===== Top utilisateurs ===== -->
+        <article class="panel span-4 white-panel">
+          <header class="panel-head">
+            <h2><svg viewBox="0 0 24 24" aria-hidden="true" class="star"><path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.8Z"/></svg>{{ 'activity.topUsers' | t }}</h2>
+          </header>
+          <div class="panel-body">
+            @if (topUsers().length) {
+              <ol class="top-users">
+                @for (u of topUsers(); track u.actorId) {
+                  <li>
+                    <button type="button" (click)="filterUser(u.actorId)" [class.on]="actorId() === u.actorId"
+                            [title]="'activity.showUser' | t: { name: u.name ?? ('activity.thisUser' | t) }">
+                      <span class="medal" [attr.data-rank]="u.rank">{{ u.rank }}</span>
+                      <span class="avatar big" [attr.data-role]="u.role">{{ u.initials }}</span>
+                      <span class="tu-copy">
+                        <strong>{{ u.name ?? '—' }}</strong>
+                        <small>{{ 'activity.tipCount' | t: { count: u.count } }} · {{ roleLabel(u.role) }}</small>
+                        <span class="tu-bar"><i [style.width.%]="u.width"></i></span>
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ol>
+              <p class="panel-note">{{ 'activity.volumeNote' | t }}</p>
+            } @else {
+              <div class="panel-empty"><strong>{{ 'activity.noUsers' | t }}</strong><span>{{ 'activity.noUsersText' | t }}</span></div>
+            }
+          </div>
+        </article>
+      </div>
+    </div>
+  }
+</main>
+
+<!-- ===== Détail d'une activité ===== -->
+@if (selected(); as e) {
+  <div class="drawer-backdrop" (click)="close()"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="activity-drawer-title">
+    <header class="panel-band">
+      <div>
+        <h2 id="activity-drawer-title">{{ title(e) }}</h2>
+        <p>{{ categoryLabel(e.category) }} · {{ dateTime(e.createdAt) }}</p>
+      </div>
+      <button type="button" class="drawer-close" (click)="close()" [attr.aria-label]="'common.close' | t">×</button>
+    </header>
+    <div class="drawer-body">
+      <div class="drawer-tags">
+        <span class="badge" [attr.data-tone]="statusTone(e)">{{ statusLabel(e) }}</span>
+        @if (e.important) { <span class="badge" data-tone="danger">{{ 'activity.importantBadge' | t }}</span> }
+      </div>
+      @if (e.description) { <p class="drawer-desc">{{ e.description }}</p> }
+      <dl class="detail-list">
+        <div><dt>{{ 'activity.user' | t }}</dt><dd>{{ e.actorId ? (e.actorName ?? '—') : ('common.system' | t) }}</dd></div>
+        <div><dt>{{ 'activity.meta.role' | t }}</dt><dd>{{ roleLabel(e.actorRole) }}</dd></div>
+        <div><dt>{{ 'activity.dateTime' | t }}</dt><dd>{{ dateTime(e.createdAt) }}</dd></div>
+        <div><dt>{{ 'activity.entity' | t }}</dt><dd>{{ entityLabel(e.entityType) }}</dd></div>
+        @if (transition(e); as t) { <div class="full"><dt>{{ 'activity.transition' | t }}</dt><dd>{{ t }}</dd></div> }
+        @for (m of metadata(e); track m[0]) { <div><dt>{{ metaLabel(m[0]) }}</dt><dd>{{ m[1] }}</dd></div> }
+      </dl>
+      <h3 class="sub-title">{{ 'activity.tech' | t }}</h3>
+      <dl class="detail-list tech">
+        <div class="full"><dt>{{ 'activity.eventId' | t }}</dt><dd class="mono">{{ e.eventId }}</dd></div>
+        <div class="full"><dt>{{ 'activity.eventType' | t }}</dt><dd class="mono">{{ e.eventType }}</dd></div>
+        @if (e.entityId) { <div class="full"><dt>{{ 'activity.entityId' | t }}</dt><dd class="mono">{{ e.entityId }}</dd></div> }
+      </dl>
+      <p class="drawer-note">{{ 'activity.readOnly' | t }}</p>
+    </div>
+  </aside>
+}

@@ -1,26 +1,26 @@
 <section class="page cooperative-page">
   <header class="cooperative-hero">
-    <span class="eyebrow"><span class="eyebrow-dot"></span> Espace coopérative</span>
-    <h1>Bienvenue, {{ currentUser()?.fullName ?? 'membre de la coopérative' }}</h1>
-    <p>{{ roleLabel() }} — les fonctionnalités opérationnelles de ce profil seront ajoutées avec les modules suivants.</p>
+    <span class="eyebrow"><span class="eyebrow-dot"></span> {{ 'coop.space' | t }}</span>
+    <h1>{{ 'coop.welcome' | t: { name: currentUser()?.fullName ?? ('coop.member' | t) } }}</h1>
+    <p>{{ roleLabel() }} — {{ 'coop.soon' | t }}</p>
   </header>
 
   <div class="role-grid">
     <article>
-      <strong>Responsable de collecte</strong>
-      <span>Valide les récoltes, planifie les tournées et traite les alertes.</span>
+      <strong>{{ 'enums.role.COLLECTION_MANAGER' | t }}</strong>
+      <span>{{ 'coop.cmText' | t }}</span>
     </article>
     <article>
-      <strong>Chef d’équipe</strong>
-      <span>Suit l’avancement, les quantités récoltées et le terrain.</span>
+      <strong>{{ 'enums.role.TEAM_LEADER' | t }}</strong>
+      <span>{{ 'coop.tlText' | t }}</span>
     </article>
     <article>
-      <strong>Responsable logistique</strong>
-      <span>Gère les ouvriers, tracteurs, bennes et équipements.</span>
+      <strong>{{ 'enums.role.LOGISTICS_MANAGER' | t }}</strong>
+      <span>{{ 'coop.lmText' | t }}</span>
     </article>
     <article>
-      <strong>Responsable du pressoir</strong>
-      <span>Confirme les réceptions, le poids, la qualité et les capacités.</span>
+      <strong>{{ 'enums.role.MILL_MANAGER' | t }}</strong>
+      <span>{{ 'coop.mmText' | t }}</span>
     </article>
   </div>
 </section>

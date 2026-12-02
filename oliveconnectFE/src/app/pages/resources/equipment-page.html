@@ -1,28 +1,28 @@
 <section class="resources-page">
   <header class="oc-banner">
     <div class="oc-banner-copy">
-      <span class="oc-banner-pill"><span></span> Espace logistique</span>
-      <h1>Gestion du matériel</h1>
-      <p>Suivez le stock de filets et de vibrateurs, enregistrez les approvisionnements et repérez les stocks bas avant la récolte.</p>
+      <span class="oc-banner-pill"><span></span> {{ 'res.space' | t }}</span>
+      <h1>{{ 'res.equipment.title' | t }}</h1>
+      <p>{{ 'res.equipment.subtitle' | t }}</p>
     </div>
   </header>
 
   @if (error()) {
-    <div class="alert" role="alert">{{ error() }}</div>
+    <div class="alert" role="alert">{{ error() | t }}</div>
   }
 
   <div class="stats">
     <article class="stat">
-      <div><span class="stat-label">Références</span><strong>{{ items().length }}</strong></div>
-      <span class="stat-caption">filets et vibrateurs</span>
+      <div><span class="stat-label">{{ 'res.equipment.refs' | t }}</span><strong>{{ items().length }}</strong></div>
+      <span class="stat-caption">{{ 'res.equipment.netsShakers' | t }}</span>
     </article>
     <article class="stat">
-      <div><span class="stat-label">Unités en stock</span><strong>{{ totalUnits() }}</strong></div>
-      <span class="stat-caption">toutes références</span>
+      <div><span class="stat-label">{{ 'res.equipment.units' | t }}</span><strong>{{ totalUnits() | lnumber }}</strong></div>
+      <span class="stat-caption">{{ 'res.equipment.allRefs' | t }}</span>
     </article>
     <article class="stat">
-      <div><span class="stat-label">Stock bas</span><strong>{{ lowCount() }}</strong></div>
-      <span class="stat-caption">à réapprovisionner</span>
+      <div><span class="stat-label">{{ 'res.equipment.low' | t }}</span><strong>{{ lowCount() }}</strong></div>
+      <span class="stat-caption">{{ 'res.equipment.toRestock' | t }}</span>
     </article>
   </div>
 
@@ -30,32 +30,32 @@
     <div class="side">
       @if (restockTarget(); as target) {
         <form [formGroup]="restockForm" (ngSubmit)="submitRestock()" class="card form-card restock-card" novalidate>
-          <span class="section-kicker">Approvisionnement</span>
-          <h2>Réapprovisionner</h2>
-          <p class="card-sub">{{ typeLabel(target.type) }} · {{ target.reference }} — stock actuel : {{ target.quantity }}</p>
+          <span class="section-kicker">{{ 'res.equipment.supply' | t }}</span>
+          <h2>{{ 'res.equipment.restock' | t }}</h2>
+          <p class="card-sub">{{ typeLabel(target.type) }} · {{ target.reference }} — {{ 'res.equipment.currentStock' | t: { qty: (target.quantity | lnumber) } }}</p>
 
           <div class="field">
-            <label for="restockQty">Quantité reçue</label>
+            <label for="restockQty">{{ 'res.equipment.received' | t }}</label>
             <input id="restockQty" type="number" min="1" step="1" formControlName="quantity" />
             @if (restockForm.controls.quantity.touched && restockForm.controls.quantity.invalid) {
-              <small class="err">Entier entre 1 et 100 000</small>
+              <small class="err">{{ 'res.equipment.qtyErr' | t }}</small>
             }
           </div>
 
           <div class="actions">
-            <button type="submit" class="btn btn-primary" [disabled]="saving()">Ajouter au stock</button>
-            <button type="button" class="btn btn-ghost" (click)="cancelRestock()">Annuler</button>
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ 'res.equipment.addStock' | t }}</button>
+            <button type="button" class="btn btn-ghost" (click)="cancelRestock()">{{ 'common.cancel' | t }}</button>
           </div>
         </form>
       }
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="card form-card" novalidate>
-        <span class="section-kicker">{{ editingId() ? 'Mise à jour' : 'Nouvelle référence' }}</span>
-        <h2>{{ editingId() ? 'Modifier le matériel' : 'Ajouter du matériel' }}</h2>
-        <p class="card-sub">Type, référence, stock actuel et seuil d’alerte.</p>
+        <span class="section-kicker">{{ (editingId() ? 'res.updating' : 'res.equipment.new') | t }}</span>
+        <h2>{{ (editingId() ? 'res.equipment.edit' : 'res.equipment.add') | t }}</h2>
+        <p class="card-sub">{{ 'res.equipment.formSub' | t }}</p>
 
         <div class="field">
-          <label for="type">Type</label>
+          <label for="type">{{ 'res.equipment.type' | t }}</label>
           <select id="type" formControlName="type">
             @for (t of types; track t.value) {
               <option [value]="t.value">{{ t.label }}</option>
@@ -64,35 +64,35 @@
         </div>
 
         <div class="field">
-          <label for="reference">Référence</label>
+          <label for="reference">{{ 'res.reference' | t }}</label>
           <input id="reference" type="text" formControlName="reference" placeholder="FIL-12x8" />
           @if (form.controls.reference.touched && form.controls.reference.invalid) {
-            <small class="err">Référence obligatoire (60 caractères maximum)</small>
+            <small class="err">{{ 'res.equipment.refErr' | t }}</small>
           }
         </div>
 
         <div class="field">
-          <label for="quantity">Quantité en stock</label>
+          <label for="quantity">{{ 'res.equipment.qty' | t }}</label>
           <input id="quantity" type="number" min="0" step="1" formControlName="quantity" />
           @if (form.controls.quantity.touched && form.controls.quantity.invalid) {
-            <small class="err">Entier positif ou nul</small>
+            <small class="err">{{ 'res.equipment.posErr' | t }}</small>
           }
         </div>
 
         <div class="field">
-          <label for="threshold">Seuil d’alerte</label>
+          <label for="threshold">{{ 'res.equipment.threshold' | t }}</label>
           <input id="threshold" type="number" min="0" step="1" formControlName="lowStockThreshold" />
           @if (form.controls.lowStockThreshold.touched && form.controls.lowStockThreshold.invalid) {
-            <small class="err">Entier positif ou nul</small>
+            <small class="err">{{ 'res.equipment.posErr' | t }}</small>
           }
         </div>
 
         <div class="actions">
           <button type="submit" class="btn btn-primary" [disabled]="saving()">
-            {{ editingId() ? 'Enregistrer' : 'Ajouter le matériel' }}
+            {{ (editingId() ? 'common.save' : 'res.equipment.addBtn') | t }}
           </button>
           @if (editingId()) {
-            <button type="button" class="btn btn-ghost" (click)="cancelEdit()">Annuler</button>
+            <button type="button" class="btn btn-ghost" (click)="cancelEdit()">{{ 'common.cancel' | t }}</button>
           }
         </div>
       </form>
@@ -101,23 +101,23 @@
     <div class="card table-card">
       <div class="table-head">
         <div>
-          <span class="section-kicker">Inventaire</span>
-          <h2>Filets et vibrateurs</h2>
+          <span class="section-kicker">{{ 'res.equipment.inventory' | t }}</span>
+          <h2>{{ 'res.equipment.list' | t }}</h2>
         </div>
         <div class="filter-group">
-          <div class="filters" role="group" aria-label="Filtrer par type">
-            <button type="button" [class.active]="typeFilter() === 'all'" (click)="setTypeFilter('all')">Tous</button>
-            <button type="button" [class.active]="typeFilter() === 'NET'" (click)="setTypeFilter('NET')">Filets</button>
-            <button type="button" [class.active]="typeFilter() === 'SHAKER'" (click)="setTypeFilter('SHAKER')">Vibrateurs</button>
+          <div class="filters" role="group" [attr.aria-label]="'res.equipment.filterType' | t">
+            <button type="button" [class.active]="typeFilter() === 'all'" (click)="setTypeFilter('all')">{{ 'res.equipment.all' | t }}</button>
+            <button type="button" [class.active]="typeFilter() === 'NET'" (click)="setTypeFilter('NET')">{{ 'res.equipment.nets' | t }}</button>
+            <button type="button" [class.active]="typeFilter() === 'SHAKER'" (click)="setTypeFilter('SHAKER')">{{ 'res.equipment.shakers' | t }}</button>
           </div>
-          <button type="button" class="low-toggle" [class.active]="lowOnly()" (click)="toggleLowOnly()">Stock bas</button>
+          <button type="button" class="low-toggle" [class.active]="lowOnly()" (click)="toggleLowOnly()">{{ 'res.equipment.low' | t }}</button>
         </div>
       </div>
 
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Matériel</th><th>Stock</th><th>État</th><th>Dernier appro.</th><th></th></tr>
+            <tr><th>{{ 'res.equipment.item' | t }}</th><th>{{ 'res.equipment.stock' | t }}</th><th>{{ 'res.equipment.state' | t }}</th><th>{{ 'res.equipment.lastRestock' | t }}</th><th></th></tr>
           </thead>
           <tbody>
             @for (e of visibleItems(); track e.id) {
@@ -132,24 +132,24 @@
                   </div>
                 </td>
                 <td>
-                  <strong class="qty">{{ e.quantity }}</strong>
-                  <small class="threshold">seuil {{ e.lowStockThreshold }}</small>
+                  <strong class="qty">{{ e.quantity | lnumber }}</strong>
+                  <small class="threshold">{{ 'res.equipment.thresholdShort' | t: { n: e.lowStockThreshold } }}</small>
                 </td>
                 <td>
                   <span class="badge" [class.on]="!e.lowStock" [class.low]="e.lowStock">
-                    {{ e.lowStock ? 'Stock bas' : 'Stock suffisant' }}
+                    {{ (e.lowStock ? 'res.equipment.low' : 'res.equipment.enough') | t }}
                   </span>
                 </td>
-                <td>{{ e.lastRestockedAt ? (e.lastRestockedAt | date: 'dd/MM/yyyy') : '—' }}</td>
+                <td>{{ e.lastRestockedAt ? (e.lastRestockedAt | ldate: 'dd/MM/yyyy') : '—' }}</td>
                 <td>
                   <div class="row-actions">
-                    <button class="icon-btn" type="button" (click)="openRestock(e)" aria-label="Réapprovisionner" title="Réapprovisionner">
+                    <button class="icon-btn" type="button" (click)="openRestock(e)" [attr.aria-label]="'res.equipment.restock' | t" [title]="'res.equipment.restock' | t">
                       <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
                     </button>
-                    <button class="icon-btn" type="button" (click)="edit(e)" aria-label="Modifier" title="Modifier">
+                    <button class="icon-btn" type="button" (click)="edit(e)" [attr.aria-label]="'common.edit' | t" [title]="'common.edit' | t">
                       <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>
                     </button>
-                    <button class="icon-btn danger" type="button" (click)="remove(e)" aria-label="Supprimer" title="Supprimer">
+                    <button class="icon-btn danger" type="button" (click)="remove(e)" [attr.aria-label]="'common.delete' | t" [title]="'common.delete' | t">
                       <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></svg>
                     </button>
                   </div>
@@ -159,9 +159,9 @@
               <tr class="empty-row">
                 <td colspan="5">
                   <div class="empty">
-                    <p>{{ loading() ? 'Chargement…' : 'Aucun matériel à afficher' }}</p>
+                    <p>{{ (loading() ? 'common.loading' : 'res.equipment.empty') | t }}</p>
                     @if (!loading()) {
-                      <small>Ajoutez une référence depuis le formulaire ou changez de filtre.</small>
+                      <small>{{ 'res.equipment.emptyHint' | t }}</small>
                     }
                   </div>
                 </td>

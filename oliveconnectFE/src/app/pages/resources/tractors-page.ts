@@ -1,4 +1,6 @@
+import { TranslatePipe } from '../../i18n/i18n.pipes';
 
+import { translate } from '../../i18n/i18n.service';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -13,7 +15,7 @@ type AvailabilityFilter = 'all' | 'available' | 'unavailable';
 
 @Component({
   selector: 'app-tractors-page',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule],
   templateUrl: './tractors-page.html',
   styleUrl: './resources-shared.css',
 })
@@ -128,7 +130,7 @@ export class TractorsPage implements OnInit {
   }
 
   remove(tractor: Tractor): void {
-    if (!confirm(`Supprimer le tracteur « ${tractor.reference} » ?`)) return;
+    if (!confirm(translate('res.tractors.confirmDelete', { ref: tractor.reference }))) return;
 
     this.error.set(null);
 
@@ -169,13 +171,13 @@ export class TractorsPage implements OnInit {
 
     if (err.status === 403) {
       this.error.set(
-        'Accès refusé : cette page est réservée au responsable logistique et à l’administrateur.'
+        'res.denied'
       );
       return;
     }
 
     if (err.status === 0) {
-      this.error.set('Serveur injoignable. Vérifiez que le backend est démarré.');
+      this.error.set('res.unreachable');
       return;
     }
 
@@ -187,10 +189,10 @@ export class TractorsPage implements OnInit {
           ? body.error
           : (Object.values(body) as string[]).join(' · ');
 
-      this.error.set(message || 'Une erreur est survenue.');
+      this.error.set(message || 'res.genericErr');
       return;
     }
 
-    this.error.set('Une erreur est survenue.');
+    this.error.set('res.genericErr');
   }
 }

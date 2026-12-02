@@ -143,18 +143,12 @@ public class HarvestMonitoringServiceImpl implements HarvestMonitoringService {
      * aucune saisie par verger compte pour son total déclaré, sans être réparti entre ses vergers.
      */
     static TourHarvest harvestOf(Tour tour) {
-        List<TourStop> stops = stops(tour);
-        boolean recorded = stops.stream().anyMatch(stop -> positive(stop.getHarvestedQuantity()));
-        if (recorded) {
-            double kg = stops.stream().map(TourStop::getHarvestedQuantity).filter(Objects::nonNull)
-                    .mapToDouble(Double::doubleValue).sum();
-            return new TourHarvest(tour, round(kg), true);
-        }
-        Integer declared = tour.getHarvestedQuantityKg();
-        if (tour.getStatus() == TourStatus.COMPLETED && declared != null && declared > 0) {
-            return new TourHarvest(tour, declared, false);
-        }
-        return new TourHarvest(tour, 0, true);
+        // Règle commune (HarvestQuantities) : saisies par verger, sinon total déclaré à la clôture.
+        java.util.Optional<Double> recorded = HarvestQuantities.recordedStopsKg(tour);
+        if (recorded.isPresent()) return new TourHarvest(tour, round(recorded.get()), true);
+        return HarvestQuantities.declaredOnlyKg(tour)
+                .map(kg -> new TourHarvest(tour, round(kg), false))
+                .orElseGet(() -> new TourHarvest(tour, 0, true));
     }
 
     /* ---------- Avancement par verger ---------- */

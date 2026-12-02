@@ -1,5 +1,6 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { TranslatePipe, LocaleNumberPipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
+import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { enumLabel, lang, locale } from '../../i18n/i18n.service';
 import { RouterLink } from '@angular/router';
 import { FarmerDashboardService } from '../../services/farmer-dashboard.service';
 import { AuthService } from '../../services/auth.service';
@@ -10,7 +11,7 @@ import { WeatherBundle } from '../../models/weather.model';
 
 @Component({
   selector: 'app-farmer-dashboard-page',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [TranslatePipe, LocaleNumberPipe, LocaleDatePipe, RouterLink],
   templateUrl: './farmer-dashboard-page.html',
   styleUrl: './farmer-dashboard-page.css',
 })
@@ -25,7 +26,7 @@ export class FarmerDashboardPage implements OnInit {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly farmerName = this.authService.currentUser;
-  readonly today = new Intl.DateTimeFormat('fr-TN', {
+  readonly today = new Intl.DateTimeFormat(locale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -73,6 +74,17 @@ export class FarmerDashboardPage implements OnInit {
     { x: 66, y: 34 }, { x: 79, y: 55 }, { x: 44, y: 25 },
   ];
 
+
+  constructor() {
+    // Textes météo (conditions, alertes, conseils) produits par le serveur dans la langue demandée :
+    // rechargés sans indicateur de chargement quand la langue change.
+    let current = lang();
+    effect(() => {
+      const next = lang();
+      if (next !== current) { current = next; untracked(() => { if (this.weatherSummary()) this.loadWeatherSummary(); }); }
+    });
+  }
+
   ngOnInit(): void {
     this.load();
     this.loadWeatherSummary();
@@ -93,8 +105,8 @@ export class FarmerDashboardPage implements OnInit {
       error: (response: { status?: number; error?: { error?: string } }) => {
         this.loading.set(false);
         this.error.set(response.status === 0
-          ? 'Backend injoignable sur le port 8080.'
-          : response.error?.error ?? 'Impossible de charger le tableau de bord.');
+          ? 'common.errors.unreachable'
+          : response.error?.error ?? 'farmDash.errLoad');
       },
     });
   }
@@ -121,19 +133,10 @@ export class FarmerDashboardPage implements OnInit {
   }
 
   maturityLabel(status: MaturityStatus): string {
-    return {
-      UNKNOWN: 'Unknown',
-      NOT_READY: 'Not ready',
-      OPTIMAL: 'Optimal',
-      URGENT: 'Urgent',
-    }[status];
+    return enumLabel('maturityStatus', status);
   }
 
   statusLabel(status: OrchardStatus): string {
-    return {
-      ACTIVE: 'Actif',
-      INACTIVE: 'Inactif',
-      HARVESTING: 'Récolte en cours',
-    }[status];
+    return enumLabel('orchardStatus', status);
   }
 }
