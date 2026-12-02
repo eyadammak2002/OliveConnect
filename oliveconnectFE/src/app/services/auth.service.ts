@@ -15,11 +15,11 @@ import { I18nService } from '../i18n/i18n.service';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly i18n = inject(I18nService);
   private readonly apiUrl = `${API_BASE_URL}/api/auth`;
   private readonly userState = signal<AuthUser | null>(null);
 
   readonly currentUser = this.userState.asReadonly();
-  i18n: any;
 
   get token(): string | null {
     return sessionStorage.getItem('oliveconnect.accessToken');
