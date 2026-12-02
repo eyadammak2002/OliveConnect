@@ -1,22 +1,24 @@
+import { TranslatePipe } from '../../../i18n/i18n.pipes';
 import { Component, computed, effect, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CollecteBucket, CollecteItem } from '../../../models/admin-stats.model';
 import { HarvestGranularity } from '../../../models/harvest-monitoring.model';
+import { enumLabel, locale, translate } from '../../../i18n/i18n.service';
 import { STATUS_COLORS, bucketLabel, fmtDay, fmtTonnes, niceMax } from '../stats-format';
 
 type StatusKey = 'completed' | 'inProgress' | 'planned' | 'cancelled';
 
 const STATUS_DEFS: { key: StatusKey; label: string; tour: string }[] = [
-  { key: 'completed', label: 'Terminées', tour: 'COMPLETED' },
-  { key: 'inProgress', label: 'En cours', tour: 'IN_PROGRESS' },
-  { key: 'planned', label: 'Planifiées', tour: 'PLANNED' },
-  { key: 'cancelled', label: 'Annulées', tour: 'CANCELLED' },
+  { key: 'completed', get label() { return enumLabel('tourStatusPlural', 'COMPLETED'); }, tour: 'COMPLETED' },
+  { key: 'inProgress', get label() { return enumLabel('tourStatusPlural', 'IN_PROGRESS'); }, tour: 'IN_PROGRESS' },
+  { key: 'planned', get label() { return enumLabel('tourStatusPlural', 'PLANNED'); }, tour: 'PLANNED' },
+  { key: 'cancelled', get label() { return enumLabel('tourStatusPlural', 'CANCELLED'); }, tour: 'CANCELLED' },
 ];
 
 /** Collectes par période (barres empilées par statut) ; clic sur une barre : liste des collectes de la période. */
 @Component({
   selector: 'app-stats-collectes-chart',
-  imports: [RouterLink],
+  imports: [TranslatePipe, RouterLink],
   templateUrl: './collectes-chart.html',
   styleUrls: ['./charts.css'],
 })
@@ -24,6 +26,12 @@ export class StatsCollectesChart {
   readonly buckets = input.required<CollecteBucket[]>();
   readonly items = input.required<CollecteItem[]>();
   readonly granularity = input.required<HarvestGranularity>();
+  /** Page de suivi accessible au profil connecté (null : aucun lien). */
+  readonly link = input<string | null>('/collection-supervision');
+  /** Colonnes du détail visibles pour le profil (un agriculteur ne voit ni chef d'équipe, ni pressoir, ni quantité de collecte). */
+  readonly showTeamLeader = input(true);
+  readonly showPressoir = input(true);
+  readonly showQuantity = input(true);
 
   readonly statuses = STATUS_DEFS;
   readonly colors = STATUS_COLORS;
@@ -40,7 +48,7 @@ export class StatsCollectesChart {
       let base = 0;
       const segments = visible.filter((s) => bucket[s.key] > 0).map((s) => {
         const height = (bucket[s.key] / max) * 100;
-        const segment = { key: s.key, label: s.label, count: bucket[s.key], bottom: base, height };
+        const segment = { key: s.key, get label() { return s.label; }, count: bucket[s.key], bottom: base, height };
         base += height;
         return segment;
       });
@@ -83,7 +91,7 @@ export class StatsCollectesChart {
   }
 
   statusLabel(status: string): string {
-    return { COMPLETED: 'Terminée', IN_PROGRESS: 'En cours', PLANNED: 'Planifiée', CANCELLED: 'Annulée' }[status] ?? status;
+    return enumLabel('tourStatus', status);
   }
 
   day(value: string): string {

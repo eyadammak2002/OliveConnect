@@ -145,7 +145,7 @@ public class ReceiptServiceImpl implements ReceiptService {
         }
         Double fillRate = received > 0 && benneCapacityKg > 0 ? Math.min(1.5, received / benneCapacityKg) : null;
         return new PressoirDtos.PressoirTour(tour.id(), tour.scheduledDate(), tour.teamLeaderName(), estimated,
-                tour.harvestedQuantityKg(), received, fillRate, tour.status(), receipt != null,
+                harvestedKg(tour), received, fillRate, tour.status(), receipt != null,
                 receipt == null ? null : receipt.effectiveStatus(), receipt == null ? null : receipt.getStatusReason(),
                 receipt == null ? null : receipt.getQuality(), receipt == null ? null : receipt.getAcidityPercent());
     }
@@ -359,7 +359,7 @@ public class ReceiptServiceImpl implements ReceiptService {
         for (TourResponse tour : tourService.findAll()) {
             if (tour.status() != TourStatus.IN_PROGRESS && tour.status() != TourStatus.COMPLETED) continue;
             candidates.add(new Candidate(tour.id(), tour.status().name(), tour.scheduledDate(),
-                    tour.teamLeaderName(), tour.harvestedQuantityKg(), tour.resourcesSummary(),
+                    tour.teamLeaderName(), harvestedKg(tour), tour.resourcesSummary(),
                     tour.benneIds() == null ? List.of() : tour.benneIds()));
         }
 
@@ -409,6 +409,11 @@ public class ReceiptServiceImpl implements ReceiptService {
         }
         log.warn("Capacité invalide pour la benne {}.", benneId);
         return null;
+    }
+
+    /** Quantité récoltée de la tournée (règle commune), en kg entiers ; null si non saisie. Jamais le poids reçu. */
+    private static Integer harvestedKg(TourResponse tour) {
+        return tour.harvestedKg() == null ? null : (int) Math.round(tour.harvestedKg());
     }
 
     private record Candidate(UUID tourId, String status, Instant scheduledDate, String teamLeaderName,

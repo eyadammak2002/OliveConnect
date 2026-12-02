@@ -1,3 +1,5 @@
+import { TranslatePipe } from '../../../i18n/i18n.pipes';
+import { enumLabel, locale, translate } from '../../../i18n/i18n.service';
 import { Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { OrchardRank } from '../../../models/admin-stats.model';
 import { fmtDay, fmtPercent, fmtSigned, fmtTonnes, trendDirection } from '../stats-format';
@@ -9,6 +11,7 @@ const PAGE_SIZE = 10;
 
 /** Classement des vergers : tri, recherche, filtres, pagination, export CSV et détail au clic. */
 @Component({
+  imports: [TranslatePipe],
   selector: 'app-stats-orchard-ranking',
   templateUrl: './orchard-ranking.html',
   styleUrls: ['./charts.css', './orchard-ranking.css'],
@@ -26,14 +29,14 @@ export class StatsOrchardRanking {
   readonly page = signal(0);
 
   readonly columns: { key: SortKey; label: string; num?: boolean }[] = [
-    { key: 'rank', label: 'Rang', num: true },
-    { key: 'name', label: 'Verger' },
-    { key: 'harvested', label: 'Récolté', num: true },
-    { key: 'estimated', label: 'Estimé', num: true },
-    { key: 'collectes', label: 'Collectes', num: true },
-    { key: 'contribution', label: 'Contribution' },
-    { key: 'variation', label: 'Évolution', num: true },
-    { key: 'last', label: 'Dernière collecte' },
+    { key: 'rank', get label() { return translate('charts.ranking.rank'); }, num: true },
+    { key: 'name', get label() { return translate('charts.ranking.orchard'); } },
+    { key: 'harvested', get label() { return translate('charts.ranking.harvested'); }, num: true },
+    { key: 'estimated', get label() { return translate('charts.ranking.estimated'); }, num: true },
+    { key: 'collectes', get label() { return translate('charts.ranking.collectes'); }, num: true },
+    { key: 'contribution', get label() { return translate('charts.ranking.contribution'); } },
+    { key: 'variation', get label() { return translate('charts.ranking.change'); }, num: true },
+    { key: 'last', get label() { return translate('charts.ranking.last'); } },
   ];
 
   /** Rang = position dans le classement serveur (récolte décroissante), indépendant du tri d'affichage. */
@@ -95,13 +98,13 @@ export class StatsOrchardRanking {
   }
 
   exportCsv(): void {
-    const header = ['Rang', 'Verger', 'Agriculteur', 'Région', 'Récolté (t)', 'Estimé (t)', 'Collectes', 'Collectes terminées',
-      'Contribution (%)', 'Récolté période précédente (t)', 'Évolution (%)', 'Dernière collecte', 'Statut'];
+    const header = [translate('charts.ranking.rank'), translate('charts.ranking.orchard'), translate('charts.ranking.farmer'), translate('charts.ranking.region'), translate('charts.ranking.harvestedT'), translate('charts.ranking.estimatedT'), translate('charts.ranking.collectes'), translate('charts.completed'),
+      translate('charts.ranking.contributionPct'), translate('charts.ranking.prevHarvestedT'), translate('charts.ranking.changePct'), translate('charts.ranking.last'), translate('common.status')];
     const lines = this.filtered().map(({ row, rank }) => [rank, row.name ?? '', row.farmerName ?? '', row.region ?? '',
       num(row.harvestedTonnes), num(row.estimatedTonnes), row.collectes, row.completedCollectes, num(row.contributionPercent),
       num(row.previousHarvestedTonnes), num(row.variationPercent), row.lastCollecteDay ?? '',
-      row.status === 'ACTIVE' ? 'Actif' : 'Sans activité']);
-    downloadCsv(`classement-vergers${this.exportName() ? '-' + this.exportName() : ''}.csv`, [header, ...lines]);
+      row.status === 'ACTIVE' ? translate('charts.ranking.active') : translate('charts.ranking.inactive')]);
+    downloadCsv(`${translate('charts.ranking.file')}${this.exportName() ? '-' + this.exportName() : ''}.csv`, [header, ...lines]);
   }
 
   t(value: number | null): string {

@@ -1,6 +1,7 @@
+import { TranslatePipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { translate } from '../../i18n/i18n.service';
 import { finalize } from 'rxjs';
 import { DiagnosisService } from '../../services/diagnosis.service';
 import { OrchardService } from '../../services/orchard.service';
@@ -11,7 +12,7 @@ type DiagnosisView = 'analyze' | 'result' | 'history';
 
 @Component({
   selector: 'app-diagnosis-page',
-  imports: [DatePipe, FormsModule],
+  imports: [TranslatePipe, LocaleDatePipe, FormsModule],
   templateUrl: './diagnosis-page.html',
   styleUrl: './diagnosis-page.css',
 })
@@ -39,9 +40,9 @@ export class DiagnosisPage implements OnInit, OnDestroy {
   readonly resultOrigin = signal<'analyze' | 'history'>('analyze');
 
   readonly imageTypes: { value: DiagnosisImageType; label: string }[] = [
-    { value: 'LEAF', label: 'Feuille' },
-    { value: 'BRANCH', label: 'Branche' },
-    { value: 'FRUIT', label: 'Fruit' },
+    { value: 'LEAF', get label() { return translate('diagnosis.imageType.LEAF'); } },
+    { value: 'BRANCH', get label() { return translate('diagnosis.imageType.BRANCH'); } },
+    { value: 'FRUIT', get label() { return translate('diagnosis.imageType.FRUIT'); } },
   ];
 
   /** Numéros de page affichés (fenêtre de 5 pages autour de la page courante). */
@@ -70,7 +71,7 @@ export class DiagnosisPage implements OnInit, OnDestroy {
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Impossible de charger vos vergers.');
+        this.error.set('diagnosis.orchardsErr');
         this.loading.set(false);
       },
     });
@@ -143,11 +144,11 @@ export class DiagnosisPage implements OnInit, OnDestroy {
     this.selectedFile = null;
     if (!file) return;
     if (!['image/jpeg', 'image/png'].includes(file.type)) {
-      this.error.set('Formats acceptés : JPG, JPEG ou PNG uniquement.');
+      this.error.set('diagnosis.formatErr');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      this.error.set('La taille maximale autorisée est de 5 Mo.');
+      this.error.set('diagnosis.sizeErr');
       return;
     }
     this.selectedFile = file;
@@ -164,7 +165,7 @@ export class DiagnosisPage implements OnInit, OnDestroy {
 
   analyze(): void {
     if (!this.selectedOrchardId) {
-      this.error.set('Sélectionnez une exploitation ou un verger.');
+      this.error.set('diagnosis.selectErr');
       return;
     }
     if (!this.selectedFile || this.analyzing()) return;
@@ -175,7 +176,7 @@ export class DiagnosisPage implements OnInit, OnDestroy {
       .subscribe({
         next: (diagnosis) => this.showResult(diagnosis, 'analyze'),
         error: (error) => {
-          this.error.set(error.error?.error ?? 'Impossible de lancer l’analyse. Réessayez plus tard.');
+          this.error.set(error.error?.error ?? 'diagnosis.analyzeErr');
         },
       });
   }
@@ -198,7 +199,7 @@ export class DiagnosisPage implements OnInit, OnDestroy {
         this.totalPages.set(result.totalPages);
         this.totalItems.set(result.totalItems);
       },
-      error: (error) => this.error.set(error.error?.error ?? 'Impossible de charger l’historique.'),
+      error: (error) => this.error.set(error.error?.error ?? 'diagnosis.historyErr'),
     });
   }
 
@@ -219,7 +220,7 @@ export class DiagnosisPage implements OnInit, OnDestroy {
   }
 
   deleteDiagnosis(diagnosis: Diagnosis): void {
-    if (!confirm('Supprimer définitivement ce diagnostic ?')) return;
+    if (!confirm(translate('diagnosis.confirmDelete'))) return;
     this.service.delete(diagnosis.id).subscribe({
       next: () => {
         this.selected.set(null);
@@ -227,18 +228,14 @@ export class DiagnosisPage implements OnInit, OnDestroy {
         this.view.set('history');
         this.loadHistory(this.page());
       },
-      error: (error) => this.error.set(error.error?.error ?? 'Suppression impossible.'),
+      error: (error) => this.error.set(error.error?.error ?? 'diagnosis.deleteErr'),
     });
   }
 
   // ---------- Libellés ----------
 
   statusLabel(status: Diagnosis['status']): string {
-    return {
-      DETECTED: 'Maladie détectée',
-      NO_DETECTION: 'Aucune détection',
-      UNCERTAIN: 'Résultat incertain',
-    }[status];
+    return translate('diagnosis.status.' + status);
   }
 
   imageTypeLabel(type: DiagnosisImageType): string {
@@ -246,7 +243,7 @@ export class DiagnosisPage implements OnInit, OnDestroy {
   }
 
   resultTitle(diagnosis: Diagnosis): string {
-    return diagnosis.status === 'NO_DETECTION' ? 'Aucune maladie détectée' : this.diseaseLabel(diagnosis.diseaseName);
+    return diagnosis.status === 'NO_DETECTION' ? translate('diagnosis.noDisease') : this.diseaseLabel(diagnosis.diseaseName);
   }
 
   confidencePercent(confidence: number | null): number {
@@ -254,43 +251,38 @@ export class DiagnosisPage implements OnInit, OnDestroy {
   }
 
   diseaseLabel(diseaseName: string | null): string {
-    if (!diseaseName) return 'Maladie non identifiée';
+    if (!diseaseName) return translate('diagnosis.unidentified');
+    const code = this.diseaseCode(diseaseName);
+    return code ? translate('diagnosis.disease.' + code) : diseaseName;
+  }
+
+  /** Code interne de la maladie reconnue (indépendant de la langue), sinon null. */
+  private diseaseCode(diseaseName: string | null): string | null {
+    if (!diseaseName) return null;
     const name = diseaseName.toLowerCase();
     if (name.includes('peacock') || name.includes('cycloconium') || name.includes('oeil de paon') || name.includes('œil de paon')) {
-      return 'Œil de paon';
+      return 'peacock';
     }
-    if (name.includes('anthracnose') || name.includes('colletotrichum')) return 'Anthracnose';
+    if (name.includes('anthracnose') || name.includes('colletotrichum')) return 'anthracnose';
     if (name.includes('olive knot') || name.includes('olive_knot') || name.includes('pseudomonas') || name.includes('tuberculose')) {
-      return 'Tuberculose de l’olivier';
+      return 'knot';
     }
     if (name.includes('fruit fly') || name.includes('fruit_fly') || name.includes('bactrocera') || name.includes('mouche')) {
-      return 'Mouche de l’olive';
+      return 'fly';
     }
-    return diseaseName;
+    return null;
   }
 
   actionPlan(diagnosis: Diagnosis): string[] {
     if (diagnosis.status === 'NO_DETECTION') {
-      return [
-        'Continuez l’observation : une absence de détection ne garantit pas que l’arbre est sain.',
-        'Si les symptômes persistent, reprenez des photos nettes de plusieurs parties de l’arbre.',
-        'Notez la date, le verger et l’évolution, puis demandez conseil si l’état se dégrade.',
-      ];
+      return [0, 1, 2].map((i) => translate('diagnosis.plan.none' + i));
     }
     if (diagnosis.status === 'UNCERTAIN') {
-      return [
-        'Ne prenez pas de décision de traitement sur la base de ce score seul.',
-        'Photographiez plusieurs feuilles, rameaux ou fruits, y compris une vue d’ensemble de l’arbre.',
-        'Faites confirmer la suspicion par un conseiller agricole ou un spécialiste local.',
-      ];
+      return [0, 1, 2].map((i) => translate('diagnosis.plan.uncertain' + i));
     }
-    const steps = [
-      'Inspectez quelques arbres voisins pour voir si les mêmes signes sont présents.',
-      'Conservez des photos datées et notez la zone touchée et l’évolution des symptômes.',
-      'Faites confirmer l’identification par un conseiller agricole avant toute intervention.',
-    ];
-    if (this.diseaseLabel(diagnosis.diseaseName) === 'Tuberculose de l’olivier') {
-      steps.splice(1, 0, 'Nettoyez les outils avant de les utiliser sur un autre arbre suspect.');
+    const steps = [0, 1, 2].map((i) => translate('diagnosis.plan.detected' + i));
+    if (this.diseaseCode(diagnosis.diseaseName) === 'knot') {
+      steps.splice(1, 0, translate('diagnosis.plan.cleanTools'));
     }
     return steps;
   }

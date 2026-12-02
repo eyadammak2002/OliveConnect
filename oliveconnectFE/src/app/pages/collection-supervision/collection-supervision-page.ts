@@ -1,7 +1,8 @@
+import { TranslatePipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
 import {
   AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal, untracked,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { enumLabel, locale, translate } from '../../i18n/i18n.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import * as L from 'leaflet';
 import {
@@ -97,7 +98,7 @@ function lucideSvg(icon: LucideIconData, size = 18, strokeWidth = 2): SVGSVGElem
 
 @Component({
   selector: 'app-collection-supervision-page',
-  imports: [DatePipe],
+  imports: [TranslatePipe, LocaleDatePipe],
   templateUrl: './collection-supervision-page.html',
   // Styles du tableau de bord administrateur et du suivi des récoltes réutilisés, puis spécificités de la page.
   styleUrls: [
@@ -123,21 +124,21 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
   private markersSignature = '';
 
   readonly periodOptions: { value: number; label: string }[] = [
-    { value: 7, label: '7 jours' },
-    { value: 30, label: '30 jours' },
-    { value: 90, label: '3 mois' },
+    { value: 7, get label() { return translate('supervision.p7'); } },
+    { value: 30, get label() { return translate('supervision.p30'); } },
+    { value: 90, get label() { return translate('supervision.p90'); } },
   ];
   readonly distributionOptions: { value: DistributionView; label: string }[] = [
-    { value: 'ORCHARD', label: 'Verger' },
-    { value: 'REGION', label: 'Région' },
-    { value: 'STATUS', label: 'Statut' },
+    { value: 'ORCHARD', get label() { return translate('stats.col.orchard'); } },
+    { value: 'REGION', get label() { return translate('charts.ranking.region'); } },
+    { value: 'STATUS', get label() { return translate('common.status'); } },
   ];
   readonly statuses = STATUSES;
   readonly mapFilters: { value: MapFilter; label: string }[] = [
-    { value: 'ALL', label: 'Toutes' },
-    { value: 'IN_PROGRESS', label: 'En cours' },
-    { value: 'COMPLETED', label: 'Terminées' },
-    { value: 'PLANNED', label: 'Planifiées' },
+    { value: 'ALL', get label() { return translate('map.all'); } },
+    { value: 'IN_PROGRESS', get label() { return enumLabel('tourStatusPlural', 'IN_PROGRESS'); } },
+    { value: 'COMPLETED', get label() { return enumLabel('tourStatusPlural', 'COMPLETED'); } },
+    { value: 'PLANNED', get label() { return enumLabel('tourStatusPlural', 'PLANNED'); } },
   ];
   readonly statusColors = STATUS_COLORS;
 
@@ -152,7 +153,7 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
   readonly showAllOperations = signal(false);
   readonly hoverIndex = signal<number | null>(null);
 
-  readonly periodLabel = computed(() => this.periodOptions.find((option) => option.value === this.days())?.label ?? `${this.days()} jours`);
+  readonly periodLabel = computed(() => this.periodOptions.find((option) => option.value === this.days())?.label ?? translate('supervision.nDays', { count: this.days() }));
 
   /* ----- KPI ----- */
   readonly summary = computed(() => this.data()?.summary ?? null);
@@ -203,17 +204,17 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
     if (view === 'STATUS') {
       total = distribution.byStatus.reduce((sum, share) => sum + share.value, 0);
       segments = distribution.byStatus.filter((share) => share.value > 0).map((share) => ({
-        key: share.key, label: share.label ?? share.key, value: share.value, percent: share.percent,
+        key: share.key, label: this.legendLabel(share.key as CollectionStatus) ?? share.label ?? share.key, value: share.value, percent: share.percent,
         color: STATUS_COLORS[share.key as CollectionStatus] ?? OTHERS_COLOR,
       }));
     } else {
       total = distribution.totalKg;
       const shares = view === 'ORCHARD' ? distribution.byOrchard : distribution.byRegion;
-      const fallback = view === 'ORCHARD' ? 'Verger sans nom' : 'Région non renseignée';
-      segments = this.topShares(shares, total, fallback, view === 'ORCHARD' ? 'vergers' : 'régions');
+      const fallback = view === 'ORCHARD' ? translate('stats.unnamedOrchard') : translate('supervision.noRegion');
+      segments = this.topShares(shares, total, fallback, view === 'ORCHARD' ? translate('supervision.orchardsNoun') : translate('supervision.regionsNoun'));
       if (distribution.unallocatedKg > 0) {
         segments.push({
-          key: 'unallocated', label: 'Non ventilé par verger', value: distribution.unallocatedKg,
+          key: 'unallocated', label: translate('monitoring.unallocated'), value: distribution.unallocatedKg,
           percent: this.percent(distribution.unallocatedKg, total), color: UNALLOCATED_COLOR,
         });
       }
@@ -315,7 +316,7 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
     this.baseLayers.SATELLITE.addTo(map);
 
     this.layerControl().addTo(map);
-    L.control.zoom({ position: 'bottomright', zoomInTitle: 'Zoom avant', zoomOutTitle: 'Zoom arrière' }).addTo(map);
+    L.control.zoom({ position: 'bottomright', zoomInTitle: translate('supervision.zoomIn'), zoomOutTitle: translate('supervision.zoomOut') }).addTo(map);
     this.recenterControl().addTo(map);
     this.markerLayer = L.layerGroup().addTo(map);
 
@@ -355,8 +356,8 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
         if (silent && this.data()) return;
         this.data.set(null);
         this.error.set(error.status === 0
-          ? 'Backend injoignable. Vérifiez que le service est disponible.'
-          : error.error?.error ?? 'Les données de supervision des collectes sont indisponibles.');
+          ? 'common.errors.unreachable'
+          : error.error?.error ?? 'supervision.errLoad');
       },
     });
   }
@@ -420,7 +421,7 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
 
   kg(value: number | null | undefined): string {
     return value === null || value === undefined ? '—'
-      : new Intl.NumberFormat('fr-FR', { maximumFractionDigits: value < 100 ? 1 : 0 }).format(value);
+      : new Intl.NumberFormat(locale(), { maximumFractionDigits: value < 100 ? 1 : 0 }).format(value);
   }
 
   duration(minutes: number | null): string {
@@ -433,27 +434,24 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
   }
 
   axisLabel(value: number): string {
-    return new Intl.NumberFormat('fr-FR', { notation: value >= 100000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(value);
+    return new Intl.NumberFormat(locale(), { notation: value >= 100000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(value);
   }
 
   evolutionLabel(period: CollectionPeriod, short = false): string {
     const start = this.parseDay(period.start);
-    const day = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(start);
+    const day = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(start);
     if (this.data()?.granularity !== 'WEEK' || short) return day;
     const last = this.parseDay(period.end);
     last.setDate(last.getDate() - 1);
-    return `${day} – ${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(last)}`;
+    return `${day} – ${new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(last)}`;
   }
 
   statusLabel(status: TourStatus | string | null): string {
-    const labels: Record<string, string> = {
-      PLANNED: 'Planifiée', IN_PROGRESS: 'En cours', COMPLETED: 'Terminée', CANCELLED: 'Annulée',
-    };
-    return status ? labels[status] ?? status : '—';
+    return enumLabel('tourStatus', status);
   }
 
   legendLabel(status: CollectionStatus): string {
-    return { COMPLETED: 'Collecte terminée', IN_PROGRESS: 'Collecte en cours', PLANNED: 'Collecte planifiée' }[status];
+    return { COMPLETED: translate('supervision.legend.done'), IN_PROGRESS: translate('supervision.legend.ongoing'), PLANNED: translate('supervision.legend.planned') }[status];
   }
 
   filterCount(filter: MapFilter): number {
@@ -465,8 +463,7 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
   }
 
   operationTitle(operation: CollectionOperation): string {
-    const verb = operation.status === 'COMPLETED' ? 'Collecte terminée'
-      : operation.status === 'IN_PROGRESS' ? 'Collecte en cours' : 'Collecte planifiée';
+    const verb = this.legendLabel(operation.status === 'COMPLETED' ? 'COMPLETED' : operation.status === 'IN_PROGRESS' ? 'IN_PROGRESS' : 'PLANNED');
     const names = operation.orchardNames;
     const place = names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
     return place ? `${verb} — ${place}` : verb;
@@ -482,13 +479,13 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
     if (!date) return '—';
     const minutes = Math.round((Date.now() - new Date(date).getTime()) / 60000);
     if (minutes < 0) return this.plannedDay(date);
-    if (minutes < 1) return 'À l’instant';
-    if (minutes < 60) return `Il y a ${minutes} min`;
+    if (minutes < 1) return translate('common.justNow');
+    if (minutes < 60) return translate('common.minutesAgo', { count: minutes });
     const hours = Math.round(minutes / 60);
-    if (hours < 24) return `Il y a ${hours} h`;
+    if (hours < 24) return translate('common.hoursAgo', { count: hours });
     const days = Math.round(hours / 24);
-    if (days < 30) return `Il y a ${days} j`;
-    return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(date));
+    if (days < 30) return translate('common.daysAgo', { count: days });
+    return new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(date));
   }
 
   /* ----- Carte : rendu Leaflet ----- */
@@ -549,9 +546,9 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
   }
 
   private createMarker(group: MarkerGroup): L.Marker {
-    const name = group.points[0].orchardName ?? 'Verger sans nom';
+    const name = group.points[0].orchardName ?? translate('stats.unnamedOrchard');
     const count = group.points.length;
-    const label = `${name} — ${this.legendLabel(group.status)}${count > 1 ? ` (${count} collectes)` : ''}`;
+    const label = `${name} — ${this.legendLabel(group.status)}${count > 1 ? ' ' + translate('supervision.countParen', { count }) : ''}`;
     const pin = document.createElement('span');
     pin.className = 'cs-marker';
     pin.dataset['status'] = group.status;
@@ -601,7 +598,7 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
     control.onAdd = () => {
       const bar = L.DomUtil.create('div', 'cs-layers');
       bar.setAttribute('role', 'group');
-      bar.setAttribute('aria-label', 'Fond de carte');
+      bar.setAttribute('aria-label', translate('supervision.baseLayer'));
       const make = (text: string, onClick: () => void): HTMLButtonElement => {
         const button = L.DomUtil.create('button', '', bar) as HTMLButtonElement;
         button.type = 'button';
@@ -613,7 +610,7 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
       this.layerButtons.base.PLAN = make('Plan', () => this.setBaseLayer('PLAN'));
       L.DomUtil.create('span', 'cs-layers-sep', bar);
       this.layerButtons.labels = make('Noms', () => this.toggleLabels());
-      this.layerButtons.labels.title = 'Afficher les noms de lieux';
+      this.layerButtons.labels.title = translate('supervision.showLabels');
       L.DomEvent.disableClickPropagation(bar);
       L.DomEvent.disableScrollPropagation(bar);
       this.syncLayerButtons();
@@ -640,9 +637,9 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
       const bar = L.DomUtil.create('div', 'leaflet-bar cs-recenter');
       const button = L.DomUtil.create('a', '', bar);
       button.href = '#';
-      button.title = 'Recentrer sur les collectes affichées';
+      button.title = translate('supervision.recenter');
       button.setAttribute('role', 'button');
-      button.setAttribute('aria-label', 'Recentrer sur les collectes affichées');
+      button.setAttribute('aria-label', translate('supervision.recenter'));
       button.append(lucideSvg(MapPin, 18, 2));
       L.DomEvent.disableClickPropagation(bar);
       L.DomEvent.on(button, 'click', (event) => {
@@ -664,7 +661,7 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
     icon.dataset['status'] = group.status;
     icon.append(lucideSvg(STATUS_LUCIDE[group.status], 18, 2.2));
     const titles = this.el('div', 'cs-popup-titles');
-    titles.append(this.el('small', '', 'Verger'), this.el('strong', '', first.orchardName ?? 'Verger sans nom'));
+    titles.append(this.el('small', '', translate('map.orchard')), this.el('strong', '', first.orchardName ?? translate('stats.unnamedOrchard')));
     const place = [first.farmerName, first.region].filter((value): value is string => !!value).join(' · ');
     if (place) titles.append(this.el('span', 'cs-popup-sub', place));
     head.append(icon, titles);
@@ -673,7 +670,7 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
     const sorted = [...group.points].sort((a, b) => (b.scheduledDate ?? '').localeCompare(a.scheduledDate ?? ''));
     for (const point of sorted.slice(0, POPUP_MAX_ITEMS)) root.append(this.popupItem(point));
     if (sorted.length > POPUP_MAX_ITEMS) {
-      root.append(this.el('p', 'cs-popup-more', `+ ${sorted.length - POPUP_MAX_ITEMS} autre(s) collecte(s) à cet endroit`));
+      root.append(this.el('p', 'cs-popup-more', translate('supervision.popupMore', { count: sorted.length - POPUP_MAX_ITEMS })));
     }
     return root;
   }
@@ -687,29 +684,29 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
     top.append(badge);
     item.append(top);
 
-    // Quantité mise en évidence : collectée si saisie, sinon prévue.
+    // Quantité mise en évidence : récoltée si saisie, sinon prévue.
     if (point.collectedKg !== null || point.estimatedKg !== null) {
       const qty = this.el('div', 'cs-popup-qty');
       qty.append(lucideSvg(Scale, 18, 2));
       const text = this.el('div');
       if (point.collectedKg !== null) {
-        text.append(this.el('strong', '', `${this.kg(point.collectedKg)} kg`), this.el('span', '', 'collectés'));
-        if (point.estimatedKg !== null) text.append(this.el('small', '', `sur ${this.kg(point.estimatedKg)} kg prévus`));
+        text.append(this.el('strong', '', `${this.kg(point.collectedKg)} kg`), this.el('span', '', translate('supervision.harvestedWord')));
+        if (point.estimatedKg !== null) text.append(this.el('small', '', translate('supervision.ofPlanned', { kg: this.kg(point.estimatedKg) })));
       } else {
-        text.append(this.el('strong', '', `${this.kg(point.estimatedKg)} kg`), this.el('span', '', 'prévus'));
+        text.append(this.el('strong', '', `${this.kg(point.estimatedKg)} kg`), this.el('span', '', translate('supervision.plannedWord')));
       }
       qty.append(text);
       item.append(qty);
     }
 
     const date = point.scheduledDate ? new Date(point.scheduledDate) : null;
-    const vehicles = point.vehicles.map((v) => `${v.category === 'TRACTOR' ? 'Tracteur' : 'Benne'} ${v.name}`).join(', ');
+    const vehicles = point.vehicles.map((v) => `${v.category === 'TRACTOR' ? translate('supervision.tractor') : translate('supervision.benne')} ${v.name}`).join(', ');
     const rows: [LucideIconData, string, string | null][] = [
-      [Calendar, 'Date', date ? new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }).format(date) : null],
-      [Clock, point.status === 'PLANNED' ? 'Heure prévue' : 'Heure', date ? new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(date) : null],
+      [Calendar, translate('common.date'), date ? new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }).format(date) : null],
+      [Clock, point.status === 'PLANNED' ? translate('supervision.plannedTime') : translate('supervision.time'), date ? new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(date) : null],
       [Truck, 'Véhicules', vehicles || null],
       [MapPin, 'Destination', point.pressoirName],
-      [User, 'Responsable', point.teamLeaderName ? `${point.teamLeaderName} (chef d’équipe)` : null],
+      [User, translate('supervision.lead'), point.teamLeaderName ? translate('supervision.teamLeaderOf', { name: point.teamLeaderName }) : null],
     ];
     const list = this.el('ul', 'cs-popup-rows');
     for (const [rowIcon, label, value] of rows) {
@@ -738,7 +735,7 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
     const others = shares.slice(MAX_SHARES);
     if (others.length) {
       const value = others.reduce((sum, share) => sum + share.value, 0);
-      segments.push({ key: 'others', label: `Autres ${othersNoun} (${others.length})`, value, percent: this.percent(value, total), color: OTHERS_COLOR });
+      segments.push({ key: 'others', label: translate('supervision.others', { noun: othersNoun, count: others.length }), value, percent: this.percent(value, total), color: OTHERS_COLOR });
     }
     return segments;
   }
@@ -750,8 +747,8 @@ export class CollectionSupervisionPage implements OnInit, AfterViewInit, OnDestr
       - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86400000);
     if (diff === 0) return 'Aujourd’hui';
     if (diff === 1) return 'Demain';
-    const formatted = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(target);
-    return diff > 1 ? `Prévue le ${formatted}` : `Prévue le ${formatted} (non démarrée)`;
+    const formatted = new Intl.DateTimeFormat(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(target);
+    return diff > 1 ? translate('monitoring.plannedOn', { date: formatted }) : translate('supervision.plannedNotStarted', { date: formatted });
   }
 
   private trend(current: number, previous: number | null): number | null {

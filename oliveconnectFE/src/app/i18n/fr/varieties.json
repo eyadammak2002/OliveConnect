@@ -1,0 +1,33 @@
+{
+  "varieties": {
+    "updated": "La variété a été mise à jour.",
+    "added": "La variété a été ajoutée.",
+    "disabled": "La variété a été désactivée. Elle reste conservée dans les vergers existants.",
+    "enabled": "La variété est de nouveau disponible.",
+    "error": "Impossible de traiter le catalogue des variétés.",
+    "editKicker": "Modifier le catalogue",
+    "newKicker": "Nouvelle entrée",
+    "editTitle": "Modifier une variété",
+    "addTitle": "Ajouter une variété",
+    "addBtn": "Ajouter au catalogue",
+    "count": "variété|variétés",
+    "available": "Disponible",
+    "inactive": "Désactivée",
+    "deactivate": "Désactiver",
+    "reactivate": "Réactiver",
+    "kicker": "Administration",
+    "title": "Variétés d’olivier",
+    "subtitle": "Gérez le catalogue utilisé par les agriculteurs lors de la déclaration de leurs vergers.",
+    "note": "La désactivation masque la variété des nouveaux formulaires sans l’effacer des anciens vergers.",
+    "name": "Nom de la variété",
+    "nameErr": "Saisissez un nom (100 caractères maximum).",
+    "availableLabel": "Variété disponible",
+    "availableHint": "Les agriculteurs peuvent la sélectionner.",
+    "persistent": "Catalogue persistant",
+    "managed": "Variétés gérées",
+    "loading": "Chargement du catalogue…",
+    "availability": "Disponibilité",
+    "empty": "Aucune variété dans le catalogue. Ajoutez-en une pour commencer.",
+    "ph": "Ex. Chemlali"
+  }
+}

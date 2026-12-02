@@ -34,11 +34,15 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
     private final RegistrationDocumentStorageService documentStorageService;
     private final NotificationService notificationService;
 
+    private final oliveconnectBE.events.AccountEventTracker accountEvents;
+
     public RegistrationRequestServiceImpl(RegistrationRequestRepository registrationRequestRepository,
                                           UserByEmailRepository userByEmailRepository,
                                           UserService userService,
                                           RegistrationDocumentStorageService documentStorageService,
-                                          NotificationService notificationService) {
+                                          NotificationService notificationService,
+                                          oliveconnectBE.events.AccountEventTracker accountEvents) {
+        this.accountEvents = accountEvents;
         this.registrationRequestRepository = registrationRequestRepository;
         this.userByEmailRepository = userByEmailRepository;
         this.userService = userService;
@@ -104,6 +108,7 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
 
         request.setStatus(RegistrationRequestStatus.APPROVED);
         registrationRequestRepository.save(request);
+        accountEvents.registrationDecided(request.getFullName(), true, invitedUser.id());
         return invitedUser;
     }
 
@@ -112,6 +117,7 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
         RegistrationRequest request = getPendingRequest(email);
         request.setStatus(RegistrationRequestStatus.REJECTED);
         registrationRequestRepository.save(request);
+        accountEvents.registrationDecided(request.getFullName(), false, null);
         return new MessageResponse("La demande d'inscription a été refusée.");
     }
 

@@ -11,11 +11,12 @@ import java.util.UUID;
 /**
  * Statistiques de l'administrateur ({@code GET /api/admin/stats}). Quantités en tonnes (arrondies à 0,01 t),
  * pourcentages arrondis à 0,1. {@code null} = donnée non renseignée ou non comparable (jamais remplacée par 0).
- * Trois quantités distinctes, chacune issue d'un champ enregistré :
+ * Deux quantités distinctes, jamais additionnées ni substituées l'une à l'autre :
  * <ul>
- *   <li><b>récoltée</b> : saisies par verger du chef d'équipe ({@code tour_stop.harvested_quantity}) ;</li>
- *   <li><b>collectée</b> : total déclaré à la clôture des collectes terminées ({@code tours.harvested_quantity_kg}) ;</li>
- *   <li><b>réceptionnée</b> : poids des réceptions au pressoir non refusées ({@code receipts_by_mill_day.weight_kg}).</li>
+ *   <li><b>récoltée</b> : enregistrée sur le terrain par le chef d'équipe — saisies par verger, ou à défaut total
+ *       déclaré à la clôture d'une collecte sans saisie par verger (règle {@code HarvestQuantities}) ;</li>
+ *   <li><b>réceptionnée</b> : poids des réceptions au pressoir non refusées ({@code receipts_by_mill_day.weight_kg}),
+ *       enregistré par le responsable du pressoir.</li>
  * </ul>
  * Aucune quantité pressée ni d'huile produite n'est enregistrée : elles ne sont pas exposées.
  */
@@ -61,7 +62,7 @@ public final class AdminStatsDtos {
     public record StatsFiltersDTO(UUID millId, List<MillOptionDTO> mills) {
     }
 
-    public record KpisDTO(KpiDTO harvested, KpiDTO collected, KpiDTO received, KpiDTO collectes, KpiDTO orchards) {
+    public record KpisDTO(KpiDTO harvested, KpiDTO received, KpiDTO collectes, KpiDTO orchards) {
     }
 
     /**
@@ -70,7 +71,7 @@ public final class AdminStatsDtos {
      * @param previous         valeur de la période précédente, null si non renseignée
      * @param variationPercent variation relative en %, null si non comparable
      * @param sparkline        valeurs par intervalle de {@link StatsPeriodDTO#granularity()} (null : intervalle sans donnée)
-     * @param coverage         indication de complétude (ex. collectes terminées sans quantité déclarée), sinon null
+     * @param coverage         indication de complétude (ex. collectes terminées sans quantité récoltée saisie), sinon null
      */
     public record KpiDTO(Double value, Double total, Double previous, Double variationPercent, List<Double> sparkline,
                          String coverage) {
@@ -81,9 +82,8 @@ public final class AdminStatsDtos {
      * l'intervalle) ; {@code completedCollectes} : nombre de collectes terminées. « previous* » : intervalle de
      * même rang de la période précédente (null si cette période n'a pas la donnée).
      */
-    public record ActivityPointDTO(LocalDate from, LocalDate to, Double harvestedTonnes, Double collectedTonnes,
-                                   double receivedTonnes, long completedCollectes, Double previousHarvestedTonnes,
-                                   Double previousCollectedTonnes, Double previousReceivedTonnes,
+    public record ActivityPointDTO(LocalDate from, LocalDate to, Double harvestedTonnes, double receivedTonnes,
+                                   long completedCollectes, Double previousHarvestedTonnes, Double previousReceivedTonnes,
                                    Long previousCompletedCollectes) {
     }
 
@@ -100,6 +100,7 @@ public final class AdminStatsDtos {
     }
 
     /** {@code totalTonnes} : somme des saisies par verger (null si aucune saisie sur la période). */
+    /** {@code totalTonnes} : part attribuable aux vergers (saisies par verger uniquement). */
     public record OrchardsDTO(Double totalTonnes, long totalOrchards, long activeOrchards, long orchardsWithHarvest,
                               List<OrchardRankDTO> ranking) {
     }
@@ -140,19 +141,22 @@ public final class AdminStatsDtos {
                                     long cancelled) {
     }
 
-    /** Collecte (tournée) de la période ; {@code overdue} : date prévue dépassée et ni terminée ni annulée. */
+    /**
+     * Collecte (tournée) de la période ; {@code harvestedTonnes} : quantité récoltée (null : non saisie) ;
+     * {@code overdue} : date prévue dépassée et ni terminée ni annulée.
+     */
     public record CollecteItemDTO(UUID tourId, LocalDate day, TourStatus status, List<String> orchardNames,
-                                  String teamLeaderName, String pressoirName, Double collectedTonnes, boolean overdue) {
+                                  String teamLeaderName, String pressoirName, Double harvestedTonnes, boolean overdue) {
     }
 
     /**
      * Collectes de la période, tous statuts. Taux de réalisation = terminées / collectes non annulées (null si
-     * aucune). {@code collectedTonnes} : quantités déclarées à la clôture ({@code completedWithoutQuantity} :
-     * collectes terminées sans quantité déclarée). Durée moyenne mesurée sur {@code measuredDurations} collectes.
+     * aucune). {@code harvestedTonnes} : quantité récoltée des collectes non annulées ({@code completedWithoutQuantity} :
+     * collectes terminées sans quantité récoltée saisie). Durée moyenne mesurée sur {@code measuredDurations} collectes.
      */
     public record CollectesDTO(long completed, long inProgress, long planned, long cancelled, long total, long overdue,
                                Double completionRatePercent, Long previousCompleted, Double previousCompletionRatePercent,
-                               Double averageDurationMinutes, long measuredDurations, Double collectedTonnes,
+                               Double averageDurationMinutes, long measuredDurations, Double harvestedTonnes,
                                long completedWithoutQuantity, List<CollecteBucketDTO> buckets, List<CollecteItemDTO> items) {
     }
 

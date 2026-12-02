@@ -1,7 +1,9 @@
 import {
   AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal,
 } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { lang, locale, translate } from '../../i18n/i18n.service';
+import { LocaleNumberPipe, TranslatePipe } from '../../i18n/i18n.pipes';
+import { LanguageSwitcher } from '../../i18n/language-switcher';
 import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 import { PublicService } from '../../services/public.service';
@@ -25,16 +27,16 @@ interface ShowcaseCard {
 
 /** Couleurs des marqueurs (vert = faible, rouge = optimale), pour les niveaux fournis par l'API. */
 const MATURITY: Record<MaturityStatus, MaturityStyle> = {
-  NOT_READY: { label: 'Maturité faible', color: '#4f9a3a' },
-  OPTIMAL: { label: 'Maturité optimale', color: '#d64541' },
-  URGENT: { label: 'Récolte urgente', color: '#8e2c48' },
-  UNKNOWN: { label: 'Maturité non évaluée', color: '#9aa59c' },
+  NOT_READY: { get label() { return translate('pub.maturity.NOT_READY'); }, color: '#4f9a3a' },
+  OPTIMAL: { get label() { return translate('pub.maturity.OPTIMAL'); }, color: '#d64541' },
+  URGENT: { get label() { return translate('pub.maturity.URGENT'); }, color: '#8e2c48' },
+  UNKNOWN: { get label() { return translate('pub.maturity.UNKNOWN'); }, color: '#9aa59c' },
 };
 
 const STATUS_LABEL: Record<PublicOrchardStatus, string> = {
-  ACTIVE: 'En attente de récolte',
-  HARVESTING: 'Récolte en cours',
-  INACTIVE: 'Inactif',
+  get ACTIVE() { return translate('pub.status.ACTIVE'); },
+  get HARVESTING() { return translate('pub.status.HARVESTING'); },
+  get INACTIVE() { return translate('pub.status.INACTIVE'); },
 };
 
 /** Variétés tunisiennes proposées dans le filtre, complétées par celles réellement déclarées. */
@@ -43,7 +45,7 @@ const SFAX: L.LatLngTuple = [34.74, 10.76];
 
 @Component({
   selector: 'app-public-home-page',
-  imports: [DecimalPipe, RouterLink],
+  imports: [LocaleNumberPipe, TranslatePipe, LanguageSwitcher, RouterLink],
   templateUrl: './public-home-page.html',
   styleUrls: ['./public-home-page.css', './public-showcase.css'],
 })
@@ -55,28 +57,24 @@ export class PublicHomePage implements OnInit, AfterViewInit, OnDestroy {
 
   readonly currentYear = new Date().getFullYear();
   readonly maturityLegend = (['NOT_READY', 'OPTIMAL', 'URGENT', 'UNKNOWN'] as MaturityStatus[])
-    .map((key) => ({ key, ...MATURITY[key] }));
+    .map((key) => ({ key, get label() { return MATURITY[key].label; }, color: MATURITY[key].color }));
 
   // ---------- Bannière : 3 images qui se succèdent (1.jpeg, 2.jpeg, 3.jpeg)
   readonly heroSlides = [0, 1, 2];
   readonly activeSlide = signal(0);
 
   // ---------- Galerie sous « Découvrez nos vergers » (o1, o2, o3)
-  readonly gallery: ShowcaseCard[] = [
-    {
-      key: 'o1', tag: 'Notre coopérative', title: 'Une agriculture', highlight: 'durable pour demain',
-      text: 'Ensemble, cultivons une filière oléicole plus forte et plus responsable.',
-      action: 'Découvrir notre mission', target: 'engagement',
-    },
-    {
-      key: 'o3', tag: 'Nos vergers', title: 'Nos vergers à Sfax', highlight: '',
-      text: 'Une richesse agricole au cœur de notre région', action: 'Voir la carte des vergers', target: 'map-title',
-    },
-    {
-      key: 'o2', tag: 'Qualité', title: 'De l’olivier', highlight: 'à l’huile d’exception',
-      text: 'Un savoir-faire local au service de la qualité.', action: 'En savoir plus', target: 'fonctionnement',
-    },
-  ];
+  readonly gallery: ShowcaseCard[] = (
+    [['o1', 'engagement', true], ['o3', 'map-title', false], ['o2', 'fonctionnement', true]] as const
+  ).map(([key, target, highlighted]) => ({
+    key,
+    target,
+    get tag() { return translate(`pub.gal.${key}.tag`); },
+    get title() { return translate(`pub.gal.${key}.title`); },
+    get highlight() { return highlighted ? translate(`pub.gal.${key}.highlight`) : ''; },
+    get text() { return translate(`pub.gal.${key}.text`); },
+    get action() { return translate(`pub.gal.${key}.action`); },
+  }));
   /** Les 3 cartes visibles, décalées d'un cran à chaque défilement. */
   readonly showcaseCards = computed(() =>
     this.gallery.map((_, i) => this.gallery[(i + this.activePhoto()) % this.gallery.length]));
@@ -133,9 +131,9 @@ export class PublicHomePage implements OnInit, AfterViewInit, OnDestroy {
   readonly harvestUnit = computed(() => ((this.stats()?.harvestedKgSeason ?? 0) >= 1000 ? 't' : 'kg'));
   readonly seasonLabel = computed(() => {
     const start = this.stats()?.seasonStart;
-    if (!start) return 'Campagne en cours';
+    if (!start) return translate('pub.seasonCurrent');
     const year = Number(start.slice(0, 4));
-    return `Campagne ${year}–${year + 1}`;
+    return translate('pub.season', { from: year, to: year + 1 });
   });
 
   private map?: L.Map;
@@ -149,7 +147,11 @@ export class PublicHomePage implements OnInit, AfterViewInit, OnDestroy {
   private static readonly GALLERY_DELAY_MS = 5000;
 
   constructor() {
-    effect(() => this.renderMarkers(this.locatedOrchards()));
+    // Relit la langue : les infobulles sont régénérées lors d'un changement de langue.
+    effect(() => {
+      lang();
+      this.renderMarkers(this.locatedOrchards());
+    });
     effect(() => {
       const stats = this.stats();
       if (stats) this.animateCounts(stats);
@@ -165,7 +167,7 @@ export class PublicHomePage implements OnInit, AfterViewInit, OnDestroy {
         this.orchardsLoading.set(false);
       },
       error: () => {
-        this.orchardsError.set('Les vergers publics sont momentanément indisponibles.');
+        this.orchardsError.set('pub.orchardsErr');
         this.orchardsLoading.set(false);
       },
     });
@@ -264,7 +266,7 @@ export class PublicHomePage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   statusLabel(status: PublicOrchardStatus | null): string {
-    return status ? STATUS_LABEL[status] : 'Non renseigné';
+    return status ? STATUS_LABEL[status] : translate('common.notProvidedMasc');
   }
 
   // ------------------------------------------------------------------ carte
@@ -309,16 +311,16 @@ export class PublicHomePage implements OnInit, AfterViewInit, OnDestroy {
   private popupHtml(orchard: PublicOrchard, style: MaturityStyle): string {
     const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (c) =>
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-    const area = Number(orchard.area).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+    const area = Number(orchard.area).toLocaleString(locale(), { maximumFractionDigits: 2 });
     return `
       <div class="pp">
         <strong class="pp-title">${esc(orchard.name)}</strong>
         <span class="pp-zone">${esc(orchard.delegation)} · ${esc(orchard.governorate)}</span>
         <dl>
-          <dt>Superficie</dt><dd>${esc(area)} ha</dd>
-          <dt>Variété</dt><dd>${esc(orchard.oliveVarieties || 'Non renseignée')}</dd>
-          <dt>Maturité</dt><dd><i style="background:${style.color}"></i>${esc(style.label)}</dd>
-          <dt>Statut</dt><dd>${esc(this.statusLabel(orchard.orchardStatus))}</dd>
+          <dt>${esc(translate('map.area'))}</dt><dd>${esc(area)} ha</dd>
+          <dt>${esc(translate('tl.variety'))}</dt><dd>${esc(orchard.oliveVarieties || translate('common.notProvided'))}</dd>
+          <dt>${esc(translate('tl.maturity'))}</dt><dd><i style="background:${style.color}"></i>${esc(style.label)}</dd>
+          <dt>${esc(translate('common.status'))}</dt><dd>${esc(this.statusLabel(orchard.orchardStatus))}</dd>
         </dl>
       </div>`;
   }

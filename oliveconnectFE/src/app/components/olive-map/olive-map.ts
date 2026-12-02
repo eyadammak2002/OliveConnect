@@ -1,5 +1,6 @@
 import * as L from 'leaflet';
 import { LucideIconData, MapPin } from 'lucide-angular';
+import { onLanguageChange, translate } from '../../i18n/i18n.service';
 
 /**
  * Socle commun des cartes OliveConnect (style de la Supervision des collectes) :
@@ -30,7 +31,7 @@ export interface OliveMapOptions {
   /** Molette : désactivée par défaut (la page défile), comme la carte de référence. */
   scrollWheelZoom?: boolean;
   /** Bouton « Recentrer » sous le zoom : n'est ajouté que si une action réelle est fournie. */
-  recenter?: { title: string; onClick: () => void };
+  recenter?: { title: string | (() => string); onClick: () => void };
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -75,19 +76,19 @@ export function createOliveMap(element: HTMLElement, options: OliveMapOptions): 
       maxZoom: 19,
       maxNativeZoom: 18,
       className: 'oc-tiles-satellite',
-      attribution: 'Imagerie &copy; Esri, Maxar, Earthstar Geographics et la communauté des utilisateurs SIG',
+      attribution: translate('map.attrEsri'),
     }),
     PLAN: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       className: 'oc-tiles-plan',
-      attribution: '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      attribution: translate('map.attrOsm'),
     }),
   };
   const labelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19,
     maxNativeZoom: 18,
     className: 'oc-tiles-labels',
-    attribution: 'Noms de lieux &copy; Esri',
+    attribution: translate('map.attrLabels'),
   });
   let current: OliveBaseLayer = 'SATELLITE';
   baseLayers.SATELLITE.addTo(map);
@@ -116,23 +117,24 @@ export function createOliveMap(element: HTMLElement, options: OliveMapOptions): 
   layerControl.onAdd = () => {
     const bar = L.DomUtil.create('div', 'oc-layers');
     bar.setAttribute('role', 'group');
-    bar.setAttribute('aria-label', 'Fond de carte');
-    const make = (key: OliveBaseLayer | 'LABELS', text: string, onClick: () => void): void => {
+    bar.setAttribute('aria-label', translate('map.baseLayer'));
+    const make = (key: OliveBaseLayer | 'LABELS', textKey: string, onClick: () => void): void => {
       const button = L.DomUtil.create('button', '', bar) as HTMLButtonElement;
       button.type = 'button';
-      button.textContent = text;
+      button.dataset['i18n'] = textKey;
+      button.textContent = translate(textKey);
       L.DomEvent.on(button, 'click', (event) => { L.DomEvent.stop(event); onClick(); });
       buttons[key] = button;
     };
-    make('SATELLITE', 'Satellite', () => setBase('SATELLITE'));
-    make('PLAN', 'Plan', () => setBase('PLAN'));
+    make('SATELLITE', 'map.satellite', () => setBase('SATELLITE'));
+    make('PLAN', 'map.plan', () => setBase('PLAN'));
     L.DomUtil.create('span', 'oc-layers-sep', bar);
-    make('LABELS', 'Noms', () => {
+    make('LABELS', 'map.names', () => {
       if (map.hasLayer(labelsLayer)) map.removeLayer(labelsLayer);
       else labelsLayer.addTo(map);
       sync();
     });
-    buttons.LABELS!.title = 'Afficher les noms de lieux';
+    buttons.LABELS!.title = translate('map.showNames');
     L.DomEvent.disableClickPropagation(bar);
     L.DomEvent.disableScrollPropagation(bar);
     sync();
@@ -140,16 +142,18 @@ export function createOliveMap(element: HTMLElement, options: OliveMapOptions): 
   };
   layerControl.addTo(map);
 
-  L.control.zoom({ position: 'bottomright', zoomInTitle: 'Zoom avant', zoomOutTitle: 'Zoom arrière' }).addTo(map);
+  L.control.zoom({ position: 'bottomright', zoomInTitle: translate('map.zoomIn'), zoomOutTitle: translate('map.zoomOut') }).addTo(map);
 
   if (options.recenter) {
-    const { title, onClick } = options.recenter;
+    const { title: titleOption, onClick } = options.recenter;
+    const title = typeof titleOption === 'function' ? titleOption() : titleOption;
     const recenter = new L.Control({ position: 'bottomright' });
     recenter.onAdd = () => {
       const bar = L.DomUtil.create('div', 'leaflet-bar oc-recenter');
       const button = L.DomUtil.create('a', '', bar);
       button.href = '#';
       button.title = title;
+      button.classList.add('oc-recenter-btn');
       button.setAttribute('role', 'button');
       button.setAttribute('aria-label', title);
       button.append(lucideSvg(MapPin, 18, 2));
@@ -159,6 +163,32 @@ export function createOliveMap(element: HTMLElement, options: OliveMapOptions): 
     };
     recenter.addTo(map);
   }
+
+  // Changement de langue : libellés des contrôles et attributions mis à jour sans recréer la carte.
+  const tiles: [L.TileLayer, string][] = [[baseLayers.SATELLITE, 'map.attrEsri'], [baseLayers.PLAN, 'map.attrOsm'], [labelsLayer, 'map.attrLabels']];
+  const stopListening = onLanguageChange(() => {
+    const container = map.getContainer();
+    container.querySelectorAll<HTMLElement>('.oc-layers [data-i18n]').forEach((node) => { node.textContent = translate(node.dataset['i18n']!); });
+    container.querySelector('.oc-layers')?.setAttribute('aria-label', translate('map.baseLayer'));
+    if (buttons.LABELS) buttons.LABELS.title = translate('map.showNames');
+    container.querySelector('.leaflet-control-zoom-in')?.setAttribute('title', translate('map.zoomIn'));
+    container.querySelector('.leaflet-control-zoom-out')?.setAttribute('title', translate('map.zoomOut'));
+    const recenterTitle = options.recenter?.title;
+    if (typeof recenterTitle === 'function') {
+      const button = container.querySelector('.oc-recenter-btn');
+      button?.setAttribute('title', recenterTitle());
+      button?.setAttribute('aria-label', recenterTitle());
+    }
+    for (const [layer, key] of tiles) {
+      const previous = layer.options.attribution;
+      layer.options.attribution = translate(key);
+      if (map.hasLayer(layer) && map.attributionControl) {
+        if (previous) map.attributionControl.removeAttribution(previous);
+        map.attributionControl.addAttribution(layer.options.attribution);
+      }
+    }
+  });
+  map.on('unload', stopListening);
 
   // La carte suit la taille réelle de son conteneur (grille, sidebar repliée, onglets…).
   if (typeof ResizeObserver !== 'undefined') {

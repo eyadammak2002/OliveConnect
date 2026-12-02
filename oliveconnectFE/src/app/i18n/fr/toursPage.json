@@ -1,0 +1,31 @@
+{
+  "toursPage": {
+    "confirmCancel": "Annuler cette tournée et remettre ses demandes en file approuvée ?",
+    "cancelled": "La tournée a été annulée : ressources et capacité du pressoir libérées.",
+    "started": "La tournée a démarré.",
+    "closed": "La tournée a été clôturée.",
+    "error": "Impossible de traiter cette tournée.",
+    "managerTitle": "Planification des tournées",
+    "calendarTitle": "Calendrier des tournées",
+    "managerSub": "Choisissez une date, composez la tournée et vérifiez capacités et météo avant validation.",
+    "calendarSub": "Suivi des tournées planifiées et des ressources mobilisées.",
+    "leaderTitle": "Mes tournées terrain",
+    "leaderKicker": "Affectations terrain",
+    "opsKicker": "Calendrier opérationnel",
+    "assigned": "Tournées assignées",
+    "noQty": "Quantité récoltée non saisie",
+    "kgHarvested": "{kg} kg récoltés",
+    "leaderSub": "Consultez vos missions et suivez leur avancement.",
+    "kicker": "Opérations de récolte",
+    "loading": "Chargement des tournées…",
+    "destination": "Destination :",
+    "cancelTour": "Annuler la tournée",
+    "start": "Démarrer la tournée",
+    "qty": "Quantité récoltée (kg)",
+    "sumNote": "Somme de vos saisies par verger : elle fait foi.",
+    "notes": "Remarques terrain",
+    "closeTour": "Clôturer la tournée",
+    "finish": "Terminer la tournée",
+    "none": "Aucune tournée à afficher."
+  }
+}

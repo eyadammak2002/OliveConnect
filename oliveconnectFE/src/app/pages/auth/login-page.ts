@@ -1,3 +1,5 @@
+import { LanguageSwitcher } from '../../i18n/language-switcher';
+import { TranslatePipe } from '../../i18n/i18n.pipes';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -8,7 +10,7 @@ import { roleHomeRoute } from '../../services/role-home-route';
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [LanguageSwitcher, TranslatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './login-page.html',
   styleUrls: ['./auth-light.css', './login-page.css'],
 })
@@ -41,8 +43,8 @@ export class LoginPage {
       error: (error: { status?: number }) => {
         this.loading.set(false);
         this.error.set(error.status === 401
-          ? 'Adresse e-mail ou mot de passe incorrect, ou compte non activé.'
-          : 'Connexion impossible. Réessayez dans quelques instants.');
+          ? 'auth.errorCredentials'
+          : 'auth.errorLogin');
       },
     });
   }

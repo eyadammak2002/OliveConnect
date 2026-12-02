@@ -1,6 +1,6 @@
+import { TranslatePipe, LocaleNumberPipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
-import localeFr from '@angular/common/locales/fr';
+import { enumLabel, locale, translate } from '../../i18n/i18n.service';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { HarvestRequestService } from '../../services/harvest-request.service';
@@ -10,17 +10,15 @@ import { DayAvailability, DaySlot, HarvestRequest, HarvestRequestStatus, Harvest
 export interface PipelineStep { label: string; state: 'done' | 'active' | 'todo'; }
 interface CalendarCell { date: string; day: number; available: boolean; freeSlots: number; past: boolean; }
 
-registerLocaleData(localeFr, 'fr');
-
 const pad = (n: number): string => String(n).padStart(2, '0');
 const isoDay = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const PIPELINE_LABELS = ['Demande envoyée', 'Validée', 'Tournée planifiée', 'Récolte en cours', 'Livrée au pressoir'];
+const PIPELINE_LABELS = ['requests.step.s0', 'requests.step.s1', 'requests.step.s2', 'requests.step.s3', 'requests.step.s4'];
 import { Orchard } from '../../models/orchard.model';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-harvest-requests-page',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe],
+  imports: [TranslatePipe, LocaleNumberPipe, LocaleDatePipe, ReactiveFormsModule],
   templateUrl: './harvest-requests-page.html',
   styleUrl: './harvest-requests-page.css',
 })
@@ -59,7 +57,12 @@ export class HarvestRequestsPage implements OnInit {
   });
 
   /* ---------------------------------------------------------------- calendrier des créneaux */
-  readonly weekDays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  get weekDays(): string[] {
+    return Array.from({ length: 7 }, (_, i) => {
+      const label = new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(new Date(2024, 0, 1 + i)).replace('.', '');
+      return label.charAt(0).toUpperCase() + label.slice(1);
+    });
+  }
   readonly calendarMonth = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   readonly availability = signal<Map<string, DayAvailability>>(new Map());
   readonly calendarLoading = signal(false);
@@ -70,7 +73,7 @@ export class HarvestRequestsPage implements OnInit {
   readonly selectedHour = signal<number | null>(null);
 
   readonly monthLabel = computed(() =>
-    this.calendarMonth().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }));
+    this.calendarMonth().toLocaleDateString(locale(), { month: 'long', year: 'numeric' }));
   readonly canGoBack = computed(() => {
     const now = new Date();
     return this.calendarMonth() > new Date(now.getFullYear(), now.getMonth(), 1);
@@ -149,7 +152,7 @@ export class HarvestRequestsPage implements OnInit {
   /** Annulée / refusée : pas d'étapes, un simple état final. */
   closedLabel(request: HarvestRequest): string | null {
     if (request.status !== 'CANCELLED') return null;
-    return request.rejectionReason ? 'Demande refusée' : 'Demande annulée';
+    return request.rejectionReason ? translate('requests.closedRejected') : translate('requests.closedCancelled');
   }
 
   pipeline(request: HarvestRequest): PipelineStep[] {
@@ -191,7 +194,7 @@ export class HarvestRequestsPage implements OnInit {
     this.success.set(null);
     const raw = this.form.getRawValue();
     if (raw.requestType === 'PLANNED' && (!raw.preferredDate || raw.preferredHour === null)) {
-      this.error.set('Choisissez un jour vert dans le calendrier puis un créneau horaire.');
+      this.error.set('requests.errSlot');
       this.saving.set(false);
       return;
     }
@@ -209,8 +212,8 @@ export class HarvestRequestsPage implements OnInit {
     operation.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         this.success.set(id
-          ? 'La demande de récolte a été mise à jour.'
-          : 'Votre demande de récolte a été envoyée au responsable de collecte.');
+          ? 'requests.updated'
+          : 'requests.sent');
         this.cancelEdit();
         this.load();
         this.loadAvailability();
@@ -259,10 +262,10 @@ export class HarvestRequestsPage implements OnInit {
 
   cancelRequest(request: HarvestRequest): void {
     if (!this.canEdit(request)) return;
-    if (!confirm(`Annuler la demande de récolte pour « ${request.orchardName} » ?`)) return;
+    if (!confirm(translate('requests.confirmCancel', { name: request.orchardName }))) return;
     this.service.cancel(request.id).subscribe({
       next: () => {
-        this.success.set('La demande de récolte a été annulée.');
+        this.success.set('requests.cancelled');
         this.load();
         this.loadAvailability();
       },
@@ -271,17 +274,11 @@ export class HarvestRequestsPage implements OnInit {
   }
 
   typeLabel(type: HarvestRequestType): string {
-    return type === 'URGENT' ? 'Récolte urgente' : 'Récolte planifiée';
+    return enumLabel('requestTypeLong', type);
   }
 
   statusLabel(status: HarvestRequestStatus): string {
-    return {
-      PENDING: 'En attente',
-      APPROVED: 'Approuvée',
-      SCHEDULED: 'Planifiée',
-      CANCELLED: 'Annulée',
-      COMPLETED: 'Terminée',
-    }[status];
+    return enumLabel('requestStatus', status);
   }
 
   canEdit(request: HarvestRequest): boolean {
@@ -305,25 +302,25 @@ export class HarvestRequestsPage implements OnInit {
 
   approveRequest(request: HarvestRequest): void {
     this.service.approve(request.id).subscribe({
-      next: () => { this.success.set('La demande a été validée.'); this.load(); },
+      next: () => { this.success.set('requests.accepted'); this.load(); },
       error: (error) => this.showError(error),
     });
   }
 
   rejectRequest(request: HarvestRequest): void {
-    const reason = prompt(`Motif de refus pour « ${request.orchardName} » (facultatif) :`);
+    const reason = prompt(translate('requests.rejectPrompt', { name: request.orchardName }));
     if (reason === null) return;
     this.service.reject(request.id, reason.trim() || null).subscribe({
-      next: () => { this.success.set('La demande a été refusée.'); this.load(); },
+      next: () => { this.success.set('requests.rejected'); this.load(); },
       error: (error) => this.showError(error),
     });
   }
 
   private showError(error: { status?: number; error?: { error?: string } }): void {
     if (error.status === 0) {
-      this.error.set('Backend injoignable sur le port 8080.');
+      this.error.set('common.errors.unreachable');
     } else {
-      this.error.set(error.error?.error ?? 'Impossible de traiter la demande de récolte.');
+      this.error.set(error.error?.error ?? 'requests.errProcess');
     }
   }
 }

@@ -1,5 +1,6 @@
+import { TranslatePipe, TranslateEnumPipe, LocaleNumberPipe, LocaleDatePipe, LocalePercentPipe } from '../../i18n/i18n.pipes';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked } from '@angular/core';
-import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
+import { enumLabel, locale, translate } from '../../i18n/i18n.service';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
@@ -51,7 +52,7 @@ interface IncidentDraft {
  */
 @Component({
   selector: 'app-pressoirs-page',
-  imports: [DatePipe, DecimalPipe, PercentPipe, FormsModule],
+  imports: [TranslatePipe, TranslateEnumPipe, LocaleNumberPipe, LocaleDatePipe, FormsModule, LocalePercentPipe],
   templateUrl: './pressoirs-page.html',
   styleUrl: './pressoirs-page.css',
 })
@@ -87,16 +88,22 @@ export class PressoirsPage {
   });
 
   readonly qualities: { value: ReceiptQuality; label: string }[] = [
-    { value: 'EXCELLENT', label: 'Excellente — extra vierge' },
-    { value: 'GOOD', label: 'Bonne — vierge' },
-    { value: 'AVERAGE', label: 'Moyenne — courante' },
-    { value: 'POOR', label: 'Faible — lampante' },
+    { value: 'EXCELLENT', get label() { return translate('pressoirs.q.excellent'); } },
+    { value: 'GOOD', get label() { return translate('pressoirs.q.good'); } },
+    { value: 'AVERAGE', get label() { return translate('pressoirs.q.average'); } },
+    { value: 'POOR', get label() { return translate('pressoirs.q.poor'); } },
   ];
   readonly incidentTypes = [
     'Olives abîmées ou fermentées', 'Écart de poids important', 'Retard de livraison',
     'Benne non conforme', 'Capacité du pressoir dépassée', 'Autre',
   ];
   readonly incidentStatuses: IncidentStatus[] = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
+
+  /** Libellé affiché d'un type d'incident (la valeur enregistrée reste inchangée). */
+  incidentTypeLabel(type: string): string {
+    const index = this.incidentTypes.indexOf(type);
+    return index >= 0 ? translate('pressoirs.type.t' + index) : type;
+  }
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
@@ -129,7 +136,7 @@ export class PressoirsPage {
         this.error.set(null);
         this.scrollToFocus();
       },
-      error: (e) => this.error.set(this.message(e, 'Impossible de charger la liste des pressoirs.')),
+      error: (e) => this.error.set(this.message(e, 'pressoirs.errLoad')),
     });
   }
 
@@ -152,11 +159,11 @@ export class PressoirsPage {
 
   statusLabel(t: PressoirTour): string {
     if (t.received) return this.receiptLabel(t.receiptStatus ?? 'RECEIVED');
-    return { PLANNED: 'Planifiée', IN_PROGRESS: 'En route', COMPLETED: 'Arrivée', CANCELLED: 'Annulée' }[t.status];
+    return { PLANNED: enumLabel('tourStatus', 'PLANNED'), IN_PROGRESS: translate('pressoirs.onRoute'), COMPLETED: translate('pressoirs.arrived'), CANCELLED: enumLabel('tourStatus', 'CANCELLED') }[t.status];
   }
 
   receiptLabel(s: ReceiptStatus): string {
-    return { RECEIVED: 'Réceptionnée', VALIDATED: 'Réception validée', REFUSED: 'Réception refusée', CLOSED: 'Clôturée' }[s];
+    return { RECEIVED: enumLabel('receiptStatus', 'RECEIVED'), VALIDATED: translate('pressoirs.validated'), REFUSED: translate('pressoirs.refused'), CLOSED: enumLabel('receiptStatus', 'CLOSED') }[s];
   }
 
   /** La réception est possible pour une tournée en cours (en route) ou terminée, pas encore réceptionnée. */
@@ -217,9 +224,9 @@ export class PressoirsPage {
   submitReception(): void {
     const d = this.draft();
     if (!d) return;
-    if (!d.weightKg || d.weightKg <= 0) return this.modalError.set('Saisissez le poids réellement pesé (kg).');
-    if (d.acidityPercent !== null && (d.acidityPercent < 0 || d.acidityPercent > 100)) return this.modalError.set('L’acidité doit être comprise entre 0 et 100 %.');
-    if (d.availableCapacityKg !== null && d.availableCapacityKg < 0) return this.modalError.set('La capacité disponible ne peut pas être négative.');
+    if (!d.weightKg || d.weightKg <= 0) return this.modalError.set('pressoirs.errWeight');
+    if (d.acidityPercent !== null && (d.acidityPercent < 0 || d.acidityPercent > 100)) return this.modalError.set('pressoirs.errAcidity');
+    if (d.availableCapacityKg !== null && d.availableCapacityKg < 0) return this.modalError.set('pressoirs.errCapacity');
     this.saving.set(true);
     this.modalError.set(null);
     this.api.receiveTour(d.tour.tourId, {
@@ -229,11 +236,11 @@ export class PressoirsPage {
       availableCapacityKg: this.num(d.availableCapacityKg),
     }).pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
-        this.success.set(`Réception enregistrée : ${Number(d.weightKg).toLocaleString('fr-FR')} kg pour ${d.pressoir.name}. Validez-la ou refusez-la une fois contrôlée.`);
+        this.success.set(translate('pressoirs.recorded', { kg: Number(d.weightKg).toLocaleString(locale()), mill: d.pressoir.name }));
         this.draft.set(null);
         this.load(true);
       },
-      error: (e) => this.modalError.set(this.message(e, 'La réception n’a pas pu être enregistrée.')),
+      error: (e) => this.modalError.set(this.message(e, 'pressoirs.errRecord')),
     });
   }
 
@@ -261,25 +268,25 @@ export class PressoirsPage {
     if (!d) return;
     let request: ReceiptUpdateRequest;
     if (d.mode === 'REFUSE') {
-      if (!d.reason.trim()) return this.modalError.set('Indiquez le motif du refus.');
+      if (!d.reason.trim()) return this.modalError.set('pressoirs.errReason');
       request = { action: 'REFUSE', reason: d.reason.trim() };
     } else {
-      if (!d.weightKg || d.weightKg <= 0) return this.modalError.set('Saisissez le poids réellement pesé (kg).');
+      if (!d.weightKg || d.weightKg <= 0) return this.modalError.set('pressoirs.errWeight');
       request = {
         action: 'UPDATE', weightKg: Number(d.weightKg), quality: d.quality,
         acidityPercent: this.num(d.acidityPercent), notes: d.notes.trim() || null,
       };
     }
-    this.sendReceipt(d.tour, request, d.mode === 'REFUSE' ? 'Réception refusée.' : 'Réception corrigée.', () => this.receiptDraft.set(null));
+    this.sendReceipt(d.tour, request, d.mode === 'REFUSE' ? translate('pressoirs.doneRefused') : translate('pressoirs.doneCorrected'), () => this.receiptDraft.set(null));
   }
 
   validateReceipt(tour: PressoirTour): void {
-    this.sendReceipt(tour, { action: 'VALIDATE' }, 'Réception validée.');
+    this.sendReceipt(tour, { action: 'VALIDATE' }, translate('pressoirs.doneValidated'));
   }
 
   closeReceipt(tour: PressoirTour): void {
-    if (!confirm('Clôturer cette réception ? Elle ne pourra plus être modifiée.')) return;
-    this.sendReceipt(tour, { action: 'CLOSE' }, 'Réception clôturée.');
+    if (!confirm(translate('pressoirs.confirmClose'))) return;
+    this.sendReceipt(tour, { action: 'CLOSE' }, translate('pressoirs.doneClosed'));
   }
 
   private sendReceipt(tour: PressoirTour, request: ReceiptUpdateRequest, done: string, after?: () => void): void {
@@ -293,7 +300,7 @@ export class PressoirsPage {
         this.load(true);
       },
       error: (e) => {
-        const text = this.message(e, 'La réception n’a pas pu être mise à jour.');
+        const text = this.message(e, 'pressoirs.errUpdate');
         if (after) this.modalError.set(text); else this.error.set(text);
       },
     });
@@ -318,16 +325,16 @@ export class PressoirsPage {
   submitIncident(): void {
     const d = this.incidentDraft();
     if (!d) return;
-    if (d.description.trim().length < 10) return this.modalError.set('Décrivez l’incident (10 caractères minimum).');
+    if (d.description.trim().length < 10) return this.modalError.set('pressoirs.errDescription');
     this.saving.set(true);
     this.activity.reportIncident({ tourId: d.tour.tourId, type: d.type, priority: d.priority, description: d.description.trim() })
       .pipe(finalize(() => this.saving.set(false))).subscribe({
         next: () => {
-          this.success.set('Incident signalé au responsable de collecte.');
+          this.success.set(translate('pressoirs.incidentSent'));
           this.incidentDraft.set(null);
           this.load(true);
         },
-        error: (e) => this.modalError.set(this.message(e, 'L’incident n’a pas pu être signalé.')),
+        error: (e) => this.modalError.set(this.message(e, 'pressoirs.errIncident')),
       });
   }
 
@@ -335,17 +342,17 @@ export class PressoirsPage {
     this.saving.set(true);
     this.activity.updateIncident(incident.id, { status, resolutionNote: note?.trim() || undefined })
       .pipe(finalize(() => this.saving.set(false))).subscribe({
-        next: () => { this.success.set('Incident mis à jour.'); this.load(true); },
-        error: (e) => this.error.set(this.message(e, 'L’incident n’a pas pu être mis à jour.')),
+        next: () => { this.success.set(translate('pressoirs.incidentUpdated')); this.load(true); },
+        error: (e) => this.error.set(this.message(e, 'pressoirs.errIncidentUpdate')),
       });
   }
 
   incidentStatusLabel(s: IncidentStatus): string {
-    return { OPEN: 'Ouvert', IN_PROGRESS: 'Pris en charge', RESOLVED: 'Résolu', CLOSED: 'Clôturé' }[s];
+    return s === 'IN_PROGRESS' ? translate('pressoirs.takenOver') : enumLabel('incidentStatus', s);
   }
 
   priorityLabel(p: IncidentPriority): string {
-    return { HIGH: 'Haute', MEDIUM: 'Moyenne', LOW: 'Basse' }[p];
+    return enumLabel('incidentPriority', p);
   }
 
   // ------------------------------------------------------------------ utilitaires
@@ -356,7 +363,7 @@ export class PressoirsPage {
 
   private message(e: unknown, fallback: string): string {
     if (e instanceof HttpErrorResponse) {
-      if (e.status === 0) return 'Backend injoignable sur le port 8080.';
+      if (e.status === 0) return 'common.errors.unreachable';
       const body = e.error as { error?: string; message?: string } | null;
       return body?.error || body?.message || fallback;
     }

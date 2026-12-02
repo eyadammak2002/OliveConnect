@@ -87,25 +87,25 @@ public class WeatherServiceImpl {
 
         if (!forceRefresh) {
             Bundle cached = cache.get(orchardId);
-            if (isFresh(cached)) return cached;
+            if (isFresh(cached)) return WeatherTexts.localize(cached);
 
             var stored = snapshotRepository.findLatestByOrchardId(orchardId);
             if (stored.isPresent()) {
                 Bundle snapshot = deserialize(stored.get().getPayload());
                 if (isFresh(snapshot)) {
                     cache.put(orchardId, snapshot);
-                    return snapshot;
+                    return WeatherTexts.localize(snapshot);
                 }
             }
         }
 
-        return fetchAndSave(orchard);
+        return WeatherTexts.localize(fetchAndSave(orchard));
     }
 
     public List<Alert> getAlerts(UUID farmerId, UUID orchardId) {
         findOwnedOrchard(farmerId, orchardId);
         return alertRepository.findByOrchardId(orchardId).stream()
-                .map(row -> deserialize(row.getPayload(), Alert.class))
+                .map(row -> WeatherTexts.localize(deserialize(row.getPayload(), Alert.class)))
                 .sorted(Comparator.comparing(Alert::generatedAt).reversed())
                 .toList();
     }
@@ -113,7 +113,7 @@ public class WeatherServiceImpl {
     public List<Recommendation> getRecommendations(UUID farmerId, UUID orchardId) {
         findOwnedOrchard(farmerId, orchardId);
         return recommendationRepository.findByOrchardId(orchardId).stream()
-                .map(row -> deserialize(row.getPayload(), Recommendation.class))
+                .map(row -> WeatherTexts.localize(deserialize(row.getPayload(), Recommendation.class)))
                 .sorted(Comparator.comparing(Recommendation::generatedAt).reversed())
                 .toList();
     }
@@ -138,7 +138,7 @@ public class WeatherServiceImpl {
         String cacheKey = String.format(java.util.Locale.ROOT, "%.2f,%.2f", latitude, longitude);
         PlanningForecast cached = planningCache.get(cacheKey);
         if (cached != null && Duration.between(cached.fetchedAt(), Instant.now()).compareTo(PLANNING_CACHE_DURATION) < 0) {
-            return cached.days();
+            return WeatherTexts.localizeDaily(cached.days());
         }
         try {
             String uri = UriComponentsBuilder.fromUriString(apiUrl)
@@ -156,10 +156,10 @@ public class WeatherServiceImpl {
             if (response == null || response.path("daily").isMissingNode()) return List.of();
             List<Daily> days = readDaily(response);
             planningCache.put(cacheKey, new PlanningForecast(Instant.now(), days));
-            return days;
+            return WeatherTexts.localizeDaily(days);
         } catch (RestClientException exception) {
             log.warn("Open-Meteo planning forecast failed for {}: {}", cacheKey, exception.getMessage());
-            return cached == null ? List.of() : cached.days();
+            return cached == null ? List.of() : WeatherTexts.localizeDaily(cached.days());
         }
     }
 
@@ -370,19 +370,19 @@ public class WeatherServiceImpl {
             String dates = favorableDays.stream().map(Daily::date).limit(3)
                     .collect(java.util.stream.Collectors.joining(", "));
             recommendations.add(new Recommendation(UUID.randomUUID(),
-                    "Fenêtre météo favorable · " + favorableDays.size() + " jour(s)",
+                    WeatherTexts.FAVORABLE_PREFIX + favorableDays.size() + " jour(s)",
                     "Peu de pluie et vent modéré sont prévus notamment le " + dates
                             + ". Cette indication météo ne remplace pas l’évaluation de la maturité des olives.",
                     "low", generatedAt.toString(),
                     "Envisagez une récolte entre 8 h et 11 h et confirmez les conditions la veille."));
         }
         if (recommendations.isEmpty()) {
-            recommendations.add(new Recommendation(UUID.randomUUID(), "Surveiller les conditions de récolte",
+            recommendations.add(new Recommendation(UUID.randomUUID(), WeatherTexts.MONITOR_TITLE,
                     "Les prévisions ne réunissent pas les critères météo retenus pour un créneau favorable. Les conditions locales peuvent varier.",
                     "medium", generatedAt.toString(), "Consultez les prévisions horaires et réévaluez la planification avant la récolte."));
         }
         if (daily.stream().anyMatch(day -> day.precipitation() >= 20)) {
-            recommendations.add(new Recommendation(UUID.randomUUID(), "Inspection après les pluies",
+            recommendations.add(new Recommendation(UUID.randomUUID(), WeatherTexts.INSPECTION_TITLE,
                     "Des cumuls de pluie élevés sont prévus ; les chemins et les zones basses peuvent être temporairement affectés.",
                     "medium", generatedAt.toString(), "Inspectez les accès et les zones de ruissellement après l’épisode."));
         }
@@ -413,19 +413,9 @@ public class WeatherServiceImpl {
         return parent.path(field).path(index);
     }
 
+    /** Libellé enregistré (français) ; traduit à la lecture par {@link WeatherTexts}. */
     private String condition(int code) {
-        if (code == 0) return "Ensoleillé";
-        if (code == 1) return "Majoritairement ensoleillé";
-        if (code == 2) return "Partiellement nuageux";
-        if (code == 3) return "Couvert";
-        if (code == 45 || code == 48) return "Brouillard";
-        if (code >= 51 && code <= 57) return "Bruine";
-        if (code >= 61 && code <= 67) return "Pluie";
-        if (code >= 71 && code <= 77) return "Neige";
-        if (code >= 80 && code <= 82) return "Averses";
-        if (code >= 85 && code <= 86) return "Averses de neige";
-        if (code >= 95) return "Orage";
-        return "Conditions variables";
+        return WeatherTexts.conditionFr(code);
     }
 
     private String serialize(Object value) {

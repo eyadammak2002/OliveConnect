@@ -1,0 +1,239 @@
+{
+  "i18n": {
+    "switcherLabel": "Interface language"
+  },
+  "common": {
+    "loading": "Loading…",
+    "updating": "Updating…",
+    "retry": "Try again",
+    "refresh": "Refresh",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "create": "Create",
+    "search": "Search",
+    "filter": "Filter",
+    "reset": "Reset",
+    "resetFilters": "Reset filters",
+    "all": "All",
+    "allFem": "All",
+    "none": "None",
+    "yes": "Yes",
+    "no": "No",
+    "seeAll": "See all",
+    "seeMore": "View →",
+    "collapse": "Collapse",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "page": "Page {page} / {pages}",
+    "range": "{from}–{to} of {total}",
+    "export": "Export",
+    "exportCsv": "Export CSV",
+    "exporting": "Exporting…",
+    "actions": "Actions",
+    "details": "Details",
+    "status": "Status",
+    "date": "Date",
+    "notProvided": "Not recorded",
+    "notProvidedMasc": "Not recorded",
+    "notComparable": "Not comparable",
+    "vsPrevious": "vs previous period",
+    "previousPeriod": "Previous period: {value}",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "todayAt": "Today, {time}",
+    "yesterdayAt": "Yesterday, {time}",
+    "dateAt": "{date}, {time}",
+    "justNow": "Just now",
+    "minutesAgo": "{count} min ago",
+    "hoursAgo": "{count} h ago",
+    "daysAgo": "{count} d ago",
+    "system": "System",
+    "logout": "Log out",
+    "quit": "Log out",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "required": "Required field",
+    "invalidEmail": "Invalid email address",
+    "minValue": "Minimum value: {min}",
+    "maxValue": "Maximum value: {max}",
+    "tonnesUnit": "t",
+    "kgUnit": "kg",
+    "errors": {
+      "unreachable": "Server unreachable. Check that the backend is running.",
+      "sessionExpired": "Session expired: please log in again.",
+      "forbidden": "Your profile does not give access to this feature.",
+      "forbiddenAdmin": "Restricted to administrators.",
+      "notFound": "Item not found.",
+      "generic": "Something went wrong. Please try again.",
+      "load": "Unable to load the data."
+    }
+  },
+  "enums": {
+    "role": {
+      "ADMIN": "Administrator",
+      "FARMER": "Farmer",
+      "COLLECTION_MANAGER": "Collection manager",
+      "TEAM_LEADER": "Team leader",
+      "LOGISTICS_MANAGER": "Logistics manager",
+      "MILL_MANAGER": "Mill manager",
+      "SYSTEM": "System"
+    },
+    "requestStatus": {
+      "PENDING": "Pending",
+      "APPROVED": "Accepted, to schedule",
+      "SCHEDULED": "Scheduled",
+      "COMPLETED": "Harvest completed",
+      "CANCELLED": "Cancelled"
+    },
+    "requestStatusPlural": {
+      "PENDING": "Pending",
+      "APPROVED": "Accepted, to schedule",
+      "SCHEDULED": "Scheduled",
+      "COMPLETED": "Harvests completed",
+      "CANCELLED": "Cancelled or rejected"
+    },
+    "requestType": {
+      "PLANNED": "Planned",
+      "URGENT": "Urgent"
+    },
+    "requestTypeLong": {
+      "PLANNED": "Planned harvest",
+      "URGENT": "Urgent harvest"
+    },
+    "tourStatus": {
+      "PLANNED": "Planned",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "tourStatusPlural": {
+      "PLANNED": "Planned",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "receiptStatus": {
+      "RECEIVED": "Received",
+      "VALIDATED": "Validated",
+      "REFUSED": "Refused",
+      "CLOSED": "Closed"
+    },
+    "receiptQuality": {
+      "EXCELLENT": "Excellent",
+      "GOOD": "Good",
+      "AVERAGE": "Average",
+      "POOR": "Poor"
+    },
+    "resourceStatus": {
+      "AVAILABLE": "Available",
+      "IN_TOUR": "On a tour",
+      "MAINTENANCE": "Under maintenance",
+      "UNAVAILABLE": "Unavailable"
+    },
+    "resourceCategory": {
+      "TRACTOR": "Tractors",
+      "BENNE": "Trailers",
+      "WORKER": "Workers",
+      "EQUIPMENT": "Equipment",
+      "PRESSOIR": "Mills"
+    },
+    "orchardStatus": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive",
+      "HARVESTING": "Harvesting"
+    },
+    "maturityStatus": {
+      "UNKNOWN": "Not recorded",
+      "NOT_READY": "Not ripe yet",
+      "OPTIMAL": "Optimal ripeness",
+      "URGENT": "Urgent harvest"
+    },
+    "incidentStatus": {
+      "OPEN": "Open",
+      "IN_PROGRESS": "In progress",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
+    },
+    "incidentPriority": {
+      "LOW": "Low",
+      "MEDIUM": "Medium",
+      "HIGH": "High"
+    },
+    "notificationPriority": {
+      "LOW": "Low",
+      "NORMAL": "Normal",
+      "HIGH": "High",
+      "URGENT": "Urgent"
+    },
+    "equipmentType": {
+      "NET": "Net",
+      "SHAKER": "Shaker"
+    },
+    "agriculturalStatus": {
+      "OWNER": "Owner",
+      "OPERATOR": "Operator"
+    },
+    "registrationStatus": {
+      "PENDING": "Pending",
+      "APPROVED": "Accepted",
+      "REJECTED": "Rejected"
+    },
+    "diagnosisStatus": {
+      "DETECTED": "Disease detected",
+      "NO_DETECTION": "No disease detected",
+      "UNCERTAIN": "Uncertain result"
+    },
+    "severity": {
+      "CRITICAL": "Alert",
+      "WARNING": "Watch",
+      "SUCCESS": "Positive trend",
+      "INFO": "Information"
+    },
+    "granularity": {
+      "DAY": "Day",
+      "WEEK": "Week",
+      "MONTH": "Month"
+    },
+    "accountStatus": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    },
+    "benneType": {
+      "Benne à olives": "Olive trailer",
+      "Benne agricole standard": "Standard farm trailer",
+      "Benne basculante": "Tipping trailer",
+      "Benne à fond ouvrant": "Bottom-opening trailer",
+      "Benne à ridelles": "Dropside trailer"
+    },
+    "workerSkill": {
+      "Cueillette": "Hand picking",
+      "Gaulage": "Pole beating",
+      "Pose de filets": "Net laying",
+      "Opérateur de vibrateur": "Shaker operator",
+      "Manutention et chargement": "Handling and loading",
+      "Conduite de tracteur": "Tractor driving"
+    },
+    "tlMaturity": {
+      "Faible": "Low",
+      "Optimale": "Optimal",
+      "Avancée": "Advanced",
+      "Non renseignée": "Not provided"
+    },
+    "tlAlertType": {
+      "Conditions météorologiques défavorables": "Adverse weather conditions",
+      "Pluie": "Rain",
+      "Panne d’équipement": "Equipment breakdown",
+      "Manque de main-d’œuvre": "Labour shortage",
+      "Problème de maturité": "Ripeness problem",
+      "Problème d’accès au verger": "Orchard access problem"
+    }
+  }
+}

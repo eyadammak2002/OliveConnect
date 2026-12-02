@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
+import { lang } from '../i18n/i18n.service';
 
 const publicAuthEndpoints = [
   '/api/auth/login',
@@ -17,9 +18,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const isLoginRequest = request.url.endsWith('/api/auth/login');
   const token = authService.token;
 
-  const outgoing = !token || isPublicAuthRequest
-    ? request
-    : request.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
+  // Langue de l'interface : les textes calculés par le serveur (indicateurs, recommandations, erreurs) la suivent.
+  const headers: Record<string, string> = { 'Accept-Language': lang() };
+  if (token && !isPublicAuthRequest) headers['Authorization'] = `Bearer ${token}`;
+  const outgoing = request.clone({ setHeaders: headers });
 
   return next(outgoing).pipe(
     catchError((error: unknown) => {

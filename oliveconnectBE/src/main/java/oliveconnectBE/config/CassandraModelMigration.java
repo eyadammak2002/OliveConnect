@@ -142,6 +142,8 @@ public class CassandraModelMigration implements ApplicationRunner {
             addColumn(table, "pressoir_id", "uuid");
             addColumn(table, "pressoir_name", "text");
         }
+        // Préférence de langue de l'interface (fr / en) ; null = non choisie. Colonne additive, sans effet sur l'existant.
+        addColumn("users", "preferred_language", "text");
         addColumn("orchards", "farmer_name", "text");
         addColumn("orchards", "olive_variety_name", "text");
         addColumn("orchards", "recent_alerts", "list<frozen<alert_summary>>");

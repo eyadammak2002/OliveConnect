@@ -1,37 +1,37 @@
 <section class="smart-map-page">
   <header class="oc-banner">
     <div class="oc-banner-copy">
-      <span class="oc-banner-pill"><span></span> Localisation des oliveraies</span>
-      <h1>Smart Orchard Map</h1>
-      <p>Consultez les vergers accessibles selon votre rôle et suivez leur état.</p>
+      <span class="oc-banner-pill"><span></span> {{ 'map.kicker' | t }}</span>
+      <h1>{{ 'map.title' | t }}</h1>
+      <p>{{ 'map.subtitle' | t }}</p>
     </div>
     <form class="map-search" [formGroup]="filters" (ngSubmit)="applyFilters()">
       <label class="search-input">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
-        <input type="search" formControlName="query" placeholder="Nom du verger ou agriculteur" aria-label="Nom du verger ou agriculteur" />
+        <input type="search" formControlName="query" [placeholder]="'map.searchPh' | t" [attr.aria-label]="'map.searchPh' | t" />
       </label>
       <button class="map-button primary" type="submit" [disabled]="searching()">
-        {{ searching() ? 'Recherche…' : 'Rechercher' }}
+        {{ (searching() ? 'map.searching' : 'common.search') | t }}
       </button>
       <button class="map-button secondary" type="button" (click)="resetFilters()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
-        Réinitialiser
+        {{ 'common.reset' | t }}
       </button>
     </form>
   </header>
 
   @if (error()) {
-    <div class="map-notice error" role="alert">{{ error() }}</div>
+    <div class="map-notice error" role="alert">{{ error() | t }}</div>
   }
 
-  <section class="map-statistics" aria-label="Statistiques des oliveraies">
+  <section class="map-statistics" [attr.aria-label]="'map.statsAria' | t">
     <article class="stat-card">
       <span class="stat-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path class="fill" d="M12 2.5c-3.3 0-5.8 2.3-6 5.3A4.6 4.6 0 0 0 3 12c0 2.6 2.1 4.6 4.7 4.6h3.3V22h2v-5.4h3.3c2.6 0 4.7-2 4.7-4.6a4.6 4.6 0 0 0-3-4.2c-.2-3-2.7-5.3-6-5.3Z"/></svg>
       </span>
       <div class="stat-copy">
         <strong>{{ statistics().totalOrchards }}</strong>
-        <span class="stat-label">{{ isFarmer ? 'Mes oliveraies' : 'Total des oliveraies' }}</span>
+        <span class="stat-label">{{ (isFarmer ? 'map.myGroves' : 'map.allGroves') | t }}</span>
       </div>
       <svg class="stat-wave" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22c14-9 24 2 38-4s22-12 36-6 24 8 46-8V30H0Z"/></svg>
     </article>
@@ -41,7 +41,7 @@
       </span>
       <div class="stat-copy">
         <strong>{{ statistics().pendingHarvestCount }}</strong>
-        <span class="stat-label">{{ isFarmer ? 'Mes récoltes en attente' : 'Récoltes en attente' }}</span>
+        <span class="stat-label">{{ (isFarmer ? 'map.myPending' : 'map.pending') | t }}</span>
       </div>
       <svg class="stat-wave" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20c16-6 26 4 40-2s20-12 34-8 26 10 46-4V30H0Z"/></svg>
     </article>
@@ -51,7 +51,7 @@
       </span>
       <div class="stat-copy">
         <strong>{{ statistics().optimalMaturityCount }}</strong>
-        <span class="stat-label">Maturité optimale</span>
+        <span class="stat-label">{{ 'map.optimal' | t }}</span>
       </div>
       <svg class="stat-wave" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24c12-8 22-2 36-6s24-14 38-8 24 6 46-6V30H0Z"/></svg>
     </article>
@@ -61,87 +61,87 @@
       </span>
       <div class="stat-copy">
         <strong>{{ statistics().urgentAlertCount }}</strong>
-        <span class="stat-label">{{ isFarmer ? 'Mes alertes urgentes' : 'Alertes urgentes' }}</span>
+        <span class="stat-label">{{ (isFarmer ? 'map.myAlerts' : 'map.alerts') | t }}</span>
       </div>
       <svg class="stat-wave" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 21c14-7 26 3 40-3s22-10 36-5 24 9 44-5V30H0Z"/></svg>
     </article>
   </section>
 
-  <section class="map-filter-card" aria-label="Filtres de carte" [formGroup]="filters">
+  <section class="map-filter-card" [attr.aria-label]="'map.filtersAria' | t" [formGroup]="filters">
     @if (!isFarmer) {
-      <label>Agriculteur
+      <label>{{ 'map.farmer' | t }}
         <select formControlName="farmerId" (change)="applyFilters()">
-          <option value="">Tous les agriculteurs</option>
+          <option value="">{{ 'map.allFarmers' | t }}</option>
           @for (farmer of farmers(); track farmer.id) {
             <option [value]="farmer.id">{{ farmer.name }}</option>
           }
         </select>
       </label>
     }
-    <label>Variété
+    <label>{{ 'map.variety' | t }}
       <select formControlName="variety" (change)="applyFilters()">
-        <option value="">Toutes les variétés</option>
+        <option value="">{{ 'map.allVarieties' | t }}</option>
         @for (variety of varieties(); track variety) {
           <option [value]="variety">{{ variety }}</option>
         }
       </select>
     </label>
-    <label>Maturité
+    <label>{{ 'map.maturity' | t }}
       <select formControlName="maturityStatus" (change)="applyFilters()">
-        <option value="">Tous les niveaux</option>
-        <option value="UNKNOWN">Non renseignée</option>
-        <option value="NOT_READY">Pas encore mûre</option>
-        <option value="OPTIMAL">Optimale</option>
-        <option value="URGENT">Urgente</option>
+        <option value="">{{ 'map.allLevels' | t }}</option>
+        <option value="UNKNOWN">{{ 'enums.maturityStatus.UNKNOWN' | t }}</option>
+        <option value="NOT_READY">{{ 'NOT_READY' | tenum: 'maturityStatus' }}</option>
+        <option value="OPTIMAL">{{ 'map.optimalShort' | t }}</option>
+        <option value="URGENT">{{ 'map.urgent' | t }}</option>
       </select>
     </label>
-    <label>Statut de récolte
+    <label>{{ 'map.harvestStatus' | t }}
       <select formControlName="harvestStatus" (change)="applyFilters()">
-        <option value="">Tous les statuts</option>
-        <option value="PENDING">En attente</option>
-        <option value="APPROVED">Approuvée</option>
-        <option value="SCHEDULED">Planifiée</option>
-        <option value="COMPLETED">Terminée</option>
-        <option value="CANCELLED">Annulée</option>
+        <option value="">{{ 'map.allStatuses' | t }}</option>
+        <option value="PENDING">{{ 'map.pendingShort' | t }}</option>
+        <option value="APPROVED">{{ 'APPROVED' | tenum: 'requestStatus' }}</option>
+        <option value="SCHEDULED">{{ 'map.planned' | t }}</option>
+        <option value="COMPLETED">{{ 'COMPLETED' | tenum: 'requestStatus' }}</option>
+        <option value="CANCELLED">{{ 'map.cancelled' | t }}</option>
       </select>
     </label>
-    <label>Alerte urgente
+    <label>{{ 'map.urgentAlert' | t }}
       <select formControlName="urgentAlert" (change)="applyFilters()">
-        <option value="">Toutes</option>
-        <option value="true">Avec alerte</option>
-        <option value="false">Sans alerte</option>
+        <option value="">{{ 'map.all' | t }}</option>
+        <option value="true">{{ 'map.withAlert' | t }}</option>
+        <option value="false">{{ 'map.withoutAlert' | t }}</option>
       </select>
     </label>
   </section>
 
   <div class="map-content">
-    <section class="map-card" aria-label="Carte interactive des oliveraies">
+    <section class="map-card" [attr.aria-label]="'map.mapAria' | t">
       <div class="map-heading">
         <div>
           <h2>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18v-2H3Zm1-4h3v-6H4Zm5 0h3V5H9Zm5 0h3V9h-3Z"/></svg>
-            Carte interactive
+            {{ 'map.interactive' | t }}
           </h2>
-          <p>Centre initial : région de Sfax – Déplacez la carte ou utilisez le zoom.</p>
+          <p>{{ 'map.center' | t }}</p>
         </div>
         <span class="marker-count">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Zm0-9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"/></svg>
-          {{ locatedOrchards().length }} marqueur(s)
+          {{ 'map.markers' | t: { count: locatedOrchards().length } }}
         </span>
       </div>
       <div class="oc-map-frame map-frame">
-        <div #mapElement class="map-canvas" role="application" aria-label="Carte satellite des oliveraies"></div>
+        <div #mapElement class="map-canvas" role="application" [attr.aria-label]="'map.satAria' | t"></div>
         @if (loading()) {
-          <p class="map-overlay">Chargement de la carte…</p>
+          <p class="map-overlay">{{ 'map.loading' | t }}</p>
         } @else if (locatedOrchards().length === 0) {
-          <p class="map-overlay">Aucune coordonnée enregistrée pour les résultats affichés.</p>
+          <p class="map-overlay">{{ 'map.noCoords' | t }}</p>
         }
-        <div class="oc-map-legend" aria-label="Légende des statuts">
-          <span><i [style.background]="markerColors.COMPLETED"></i>Récolte terminée</span>
-          <span><i [style.background]="markerColors.OPTIMAL"></i>Maturité optimale</span>
-          <span><i [style.background]="markerColors.URGENT"></i>Alerte urgente</span>
-          <span><i [style.background]="markerColors.PLANNED"></i>Récolte planifiée</span>
-          <span><i [style.background]="markerColors.PENDING"></i>En attente / sans demande</span>
+        <div class="oc-map-legend" [attr.aria-label]="'map.legendAria' | t">
+          <span><i [style.background]="markerColors.COMPLETED"></i>{{ 'map.legendDone' | t }}</span>
+          <span><i [style.background]="markerColors.OPTIMAL"></i>{{ 'map.optimal' | t }}</span>
+          <span><i [style.background]="markerColors.URGENT"></i>{{ 'map.urgentAlert' | t }}</span>
+          <span><i [style.background]="markerColors.PLANNED"></i>{{ 'map.legendPlanned' | t }}</span>
+          <span><i [style.background]="markerColors.PENDING"></i>{{ 'map.legendPending' | t }}</span>
         </div>
       </div>
     </section>
@@ -149,27 +149,27 @@
     <aside class="map-details" aria-live="polite">
       <h2 class="details-title">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path class="mark" d="M12 11v6m0-9.5v.1"/></svg>
-        Détails du verger
+        {{ 'map.details' | t }}
       </h2>
       @if (selectedOrchard(); as orchard) {
         <h3 class="orchard-name">{{ orchard.orchardName }}</h3>
         <dl>
-          <div><dt>Agriculteur</dt><dd>{{ orchard.farmerName }}</dd></div>
-          <div><dt>Superficie</dt><dd>{{ orchard.area }} ha</dd></div>
-          <div><dt>Variétés d’olives</dt><dd>{{ orchard.oliveVarieties }}</dd></div>
-          <div><dt>Maturité</dt><dd>{{ maturityLabel(orchard.maturityStatus) }}</dd></div>
-          <div><dt>Statut de récolte</dt><dd>{{ harvestLabel(orchard.harvestStatus) }}</dd></div>
-          <div><dt>Latitude</dt><dd>{{ coordinateLabel(orchard.latitude) }}</dd></div>
-          <div><dt>Longitude</dt><dd>{{ coordinateLabel(orchard.longitude) }}</dd></div>
+          <div><dt>{{ 'map.farmer' | t }}</dt><dd>{{ orchard.farmerName }}</dd></div>
+          <div><dt>{{ 'map.area' | t }}</dt><dd>{{ orchard.area }} ha</dd></div>
+          <div><dt>{{ 'map.oliveVarieties' | t }}</dt><dd>{{ orchard.oliveVarieties }}</dd></div>
+          <div><dt>{{ 'map.maturity' | t }}</dt><dd>{{ maturityLabel(orchard.maturityStatus) }}</dd></div>
+          <div><dt>{{ 'map.harvestStatus' | t }}</dt><dd>{{ harvestLabel(orchard.harvestStatus) }}</dd></div>
+          <div><dt>{{ 'map.latitude' | t }}</dt><dd>{{ coordinateLabel(orchard.latitude) }}</dd></div>
+          <div><dt>{{ 'map.longitude' | t }}</dt><dd>{{ coordinateLabel(orchard.longitude) }}</dd></div>
           <div class="detail-alerts">
-            <dt>Alertes</dt>
+            <dt>{{ 'map.alertsLabel' | t }}</dt>
             <dd>
               @if (orchard.alerts.length) {
                 @for (alert of orchard.alerts; track alert) {
                   <span class="alert-tag">{{ alert }}</span>
                 }
               } @else {
-                Aucune alerte urgente
+                {{ 'map.noUrgent' | t }}
               }
             </dd>
           </div>
@@ -177,16 +177,16 @@
         @if (googleMapsDirectionsUrl(orchard); as mapsUrl) {
           <div class="navigation-actions">
             <a class="navigation-button primary" [href]="mapsUrl" target="_blank" rel="noopener noreferrer">
-              Ouvrir l’itinéraire GPS
+              {{ 'map.gps' | t }}
             </a>
             @if (wazeNavigationUrl(orchard); as wazeUrl) {
               <a class="navigation-button secondary" [href]="wazeUrl" target="_blank" rel="noopener noreferrer">
-                Ouvrir dans Waze
+                {{ 'map.waze' | t }}
               </a>
             }
           </div>
         } @else {
-          <p class="missing-coordinates">Coordonnées GPS manquantes : le guidage n’est pas disponible pour ce verger.</p>
+          <p class="missing-coordinates">{{ 'map.noGps' | t }}</p>
         }
       } @else {
         <div class="empty-detail">
@@ -203,7 +203,7 @@
               <ellipse cx="80" cy="60" rx="2.6" ry="3.4"/><ellipse cx="56" cy="30" rx="2.6" ry="3.4"/><ellipse cx="62" cy="62" rx="2.6" ry="3.4"/>
             </g>
           </svg>
-          <p>Sélectionnez un marqueur pour consulter les détails du verger.</p>
+          <p>{{ 'map.select' | t }}</p>
         </div>
       }
     </aside>
@@ -211,8 +211,8 @@
 
   @if (orchardsWithoutLocation().length > 0) {
     <section class="unlocated-card">
-      <h2>Vergers sans coordonnées GPS</h2>
-      <p>Ils restent visibles dans les résultats, mais ne sont pas placés artificiellement sur la carte.</p>
+      <h2>{{ 'map.withoutGps' | t }}</h2>
+      <p>{{ 'map.withoutGpsText' | t }}</p>
       <ul>
         @for (orchard of orchardsWithoutLocation(); track orchard.id) {
           <li><strong>{{ orchard.orchardName }}</strong><span>{{ orchard.farmerName }}</span></li>

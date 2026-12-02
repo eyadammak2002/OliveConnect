@@ -49,10 +49,9 @@ export interface Kpi {
   coverage: string | null;
 }
 
-/** Récolté (saisies par verger), collecté (déclaré à la clôture), réceptionné (poids reçu au pressoir). */
+/** Récolté (enregistré sur le terrain par le chef d'équipe) et réceptionné (poids reçu au pressoir) : deux mesures distinctes. */
 export interface Kpis {
   harvested: Kpi;
-  collected: Kpi;
   received: Kpi;
   collectes: Kpi;
   orchards: Kpi;
@@ -62,11 +61,9 @@ export interface ActivityPoint {
   from: string;
   to: string;
   harvestedTonnes: number | null;
-  collectedTonnes: number | null;
   receivedTonnes: number;
   completedCollectes: number;
   previousHarvestedTonnes: number | null;
-  previousCollectedTonnes: number | null;
   previousReceivedTonnes: number | null;
   previousCompletedCollectes: number | null;
 }
@@ -177,7 +174,8 @@ export interface CollecteItem {
   orchardNames: string[];
   teamLeaderName: string | null;
   pressoirName: string | null;
-  collectedTonnes: number | null;
+  /** Quantité récoltée de la collecte (null : non saisie). */
+  harvestedTonnes: number | null;
   overdue: boolean;
 }
 
@@ -193,7 +191,8 @@ export interface CollectesStats {
   previousCompletionRatePercent: number | null;
   averageDurationMinutes: number | null;
   measuredDurations: number;
-  collectedTonnes: number | null;
+  /** Quantité récoltée des collectes non annulées (null : aucune saisie). */
+  harvestedTonnes: number | null;
   completedWithoutQuantity: number;
   buckets: CollecteBucket[];
   items: CollecteItem[];

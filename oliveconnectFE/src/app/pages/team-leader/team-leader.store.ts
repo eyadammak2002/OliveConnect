@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { locale, translate } from '../../i18n/i18n.service';
 import { AuthService } from '../../services/auth.service';
 import { TourService } from '../../services/tour.service';
 import { OrchardMapService } from '../../services/orchard-map.service';
@@ -33,6 +34,8 @@ export interface ConfirmRequest {
 }
 export interface HarvestEvaluation {
   errors: string[];
+  /** Erreurs « champ manquant », masquées tant que le formulaire n'a pas été soumis. */
+  missing: string[];
   warnings: string[];
   newTotalKg: number;
   newProgress: number;
@@ -101,7 +104,7 @@ export class TeamLeaderStore {
   readonly alertModal = signal<{ orchardId?: string; tourId?: string } | null>(null);
   readonly tourDetailId = signal<string | null>(null);
 
-  readonly leaderName = computed(() => this.auth.currentUser()?.fullName ?? 'Chef d’équipe');
+  readonly leaderName = computed(() => this.auth.currentUser()?.fullName ?? translate('tl.role'));
   readonly notifications = this.notificationsApi.items;
   readonly unreadCount = this.notificationsApi.unreadCount;
 
@@ -159,7 +162,7 @@ export class TeamLeaderStore {
       this.apiTours.set(tours.filter((t) => t.status !== 'CANCELLED'));
       this.notificationsApi.loadHistory().subscribe({ error: () => undefined });
     } catch {
-      this.loadError.set('Impossible de charger vos tournées. Vérifiez votre connexion puis réessayez.');
+      this.loadError.set('tl.loadErr');
       this.apiTours.set([]);
     }
     this.loading.set(false);
@@ -194,20 +197,15 @@ export class TeamLeaderStore {
   private toFieldOrchards(t: Tour): FieldOrchard[] {
     const tourStatus = this.tourStatus(t);
     const stops = this.stopsOf(t);
-    const totalEstimated = stops.reduce((s, x) => s + (x.estimatedQuantity ?? 0), 0);
-    const anyStopRecorded = stops.some((s) => (s.harvestedQuantity ?? 0) > 0);
     return stops.map((stop) => {
       const map = this.orchardIndex.get(stop.orchardId);
       const estimated = stop.estimatedQuantity ?? 0;
-      let harvested = stop.harvestedQuantity ?? 0;
-      // Anciennes tournées clôturées sans saisie par verger : répartition du total déclaré.
-      if (tourStatus === 'COMPLETED' && !anyStopRecorded && t.harvestedQuantityKg && totalEstimated > 0) {
-        harvested = Math.round(t.harvestedQuantityKg * (estimated / totalEstimated));
-      }
+      // Seule la saisie réelle du verger compte : jamais de répartition d'un total au prorata des estimations.
+      const harvested = stop.harvestedQuantity ?? 0;
       return {
         id: stop.requestId,
         orchardId: stop.orchardId,
-        name: stop.orchardName ?? map?.orchardName ?? 'Verger',
+        name: stop.orchardName ?? map?.orchardName ?? translate('map.orchard'),
         farmer: stop.farmerName ?? map?.farmerName ?? '—',
         areaHa: map?.area ?? null,
         variety: map?.oliveVarieties || '—',
@@ -283,7 +281,7 @@ export class TeamLeaderStore {
   }
 
   markAllNotificationsRead(): void {
-    this.notificationsApi.markAllRead().subscribe({ error: () => this.toast('error', 'Impossible de marquer les notifications comme lues.') });
+    this.notificationsApi.markAllRead().subscribe({ error: () => this.toast('error', translate('tl.markReadErr')) });
   }
 
   /* ---------------------------------------------------------------- sélecteurs */
@@ -314,24 +312,24 @@ export class TeamLeaderStore {
     const tour = this.tourOf(tourId);
     if (!tour) return false;
     if (!this.canDo(tour, action)) {
-      this.toast('error', 'Cette action n’est pas possible dans l’état actuel de la tournée.');
+      this.toast('error', translate('tl.actionImpossible'));
       return false;
     }
     if (action === 'start' && this.tours().some((t) => t.id !== tourId && t.status === 'IN_PROGRESS')) {
-      this.toast('error', 'Une autre tournée est déjà en cours. Terminez-la d’abord.');
+      this.toast('error', translate('tl.otherRunning'));
       return false;
     }
     const harvested = this.tourHarvestedKg(tourId);
     if (action === 'complete') {
       const untouched = this.orchardsOf(tourId).filter((o) => o.harvestedKg === 0);
       if (untouched.length) {
-        this.toast('error', `Impossible de terminer : aucune quantité saisie pour ${untouched.map((o) => o.name).join(', ')}.`);
+        this.toast('error', translate('tl.cannotComplete', { names: untouched.map((o) => o.name).join(', ') }));
         return false;
       }
       const ok = await this.confirm({
-        title: 'Terminer la tournée ?',
-        message: `${tour.reference} sera clôturée avec ${harvested.toLocaleString('fr-FR')} kg récoltés. Cette action est définitive.`,
-        confirmLabel: 'Terminer la tournée', tone: 'danger',
+        title: translate('tl.completeTitle'),
+        message: translate('tl.completeMsg', { ref: tour.reference, kg: harvested.toLocaleString(locale()) }),
+        confirmLabel: translate('tl.completeTour'), tone: 'danger',
       });
       if (!ok) return false;
     }
@@ -340,12 +338,12 @@ export class TeamLeaderStore {
         action === 'start' ? this.tourApi.start(tourId) : this.tourApi.complete(tourId, harvested, null)));
       this.replaceTour(updated);
     } catch (error) {
-      this.toast('error', this.apiMessage(error, 'Le serveur a refusé l’opération. Réessayez ou contactez le responsable de collecte.'));
+      this.toast('error', this.apiMessage(error, translate('tl.serverRefused')));
       return false;
     }
     this.toast('success', action === 'start'
-      ? 'Tournée démarrée. Vous pouvez enregistrer les récoltes.'
-      : 'Tournée terminée et transmise au responsable de collecte.');
+      ? translate('tl.started')
+      : translate('tl.completed'));
     return true;
   }
 
@@ -353,7 +351,9 @@ export class TeamLeaderStore {
 
   evaluateHarvest(f: Partial<HarvestFormValue>): HarvestEvaluation {
     const errors: string[] = [];
+    const missing: string[] = [];
     const warnings: string[] = [];
+    const kg = (n: number) => n.toLocaleString(locale());
     const orchard = f.orchardId ? this.orchardById(f.orchardId) : undefined;
     const qty = Number(f.quantityKg);
     const base = orchard?.harvestedKg ?? 0;
@@ -362,25 +362,31 @@ export class TeamLeaderStore {
     const est = orchard?.estimatedKg ?? 0;
     const newProgress = est > 0 ? Math.min(100, Math.round((newTotalKg / est) * 100)) : 0;
 
-    if (!orchard) errors.push('Sélectionnez un verger.');
+    if (!orchard) {
+      missing.push(translate('tl.selectOrchard'));
+      errors.push(missing[missing.length - 1]);
+    }
     else {
       const tour = this.tourOf(orchard.tourId);
-      if (!tour) errors.push('Ce verger n’appartient à aucune de vos tournées.');
-      else if (tour.status !== 'IN_PROGRESS') errors.push(`La tournée ${tour.reference} doit être démarrée pour enregistrer une récolte.`);
+      if (!tour) errors.push(translate('tl.notYours'));
+      else if (tour.status !== 'IN_PROGRESS') errors.push(translate('tl.mustStart', { ref: tour.reference }));
     }
-    if (f.quantityKg === undefined || f.quantityKg === null || (f.quantityKg as unknown) === '') errors.push('Saisissez la quantité récoltée en kg.');
-    else if (!Number.isFinite(qty)) errors.push('La quantité doit être un nombre.');
-    else if (qty <= 0) errors.push('La quantité doit être supérieure à 0 kg.');
-    else if (!Number.isInteger(qty)) errors.push('Saisissez la quantité en kilogrammes entiers.');
+    if (f.quantityKg === undefined || f.quantityKg === null || (f.quantityKg as unknown) === '') {
+      missing.push(translate('tl.enterQty'));
+      errors.push(missing[missing.length - 1]);
+    }
+    else if (!Number.isFinite(qty)) errors.push(translate('tl.qtyNumber'));
+    else if (qty <= 0) errors.push(translate('tl.qtyPositive'));
+    else if (!Number.isInteger(qty)) errors.push(translate('tl.qtyInteger'));
 
     if (orchard && valid && est > 0) {
-      if (newTotalKg > est * 2) errors.push(`Incohérence : le total (${newTotalKg.toLocaleString('fr-FR')} kg) dépasse le double de l’estimation (${est.toLocaleString('fr-FR')} kg). Vérifiez la saisie.`);
-      else if (newTotalKg > est * 1.15) warnings.push(`Le total (${newTotalKg.toLocaleString('fr-FR')} kg) dépasse l’estimation de ${Math.round((newTotalKg / est - 1) * 100)} %.`);
+      if (newTotalKg > est * 2) errors.push(translate('tl.inconsistent', { total: kg(newTotalKg), est: kg(est) }));
+      else if (newTotalKg > est * 1.15) warnings.push(translate('tl.overEstimate', { total: kg(newTotalKg), pct: Math.round((newTotalKg / est - 1) * 100) }));
     }
     if (orchard && valid && f.statusAfter === 'PARTIAL' && est > 0 && newTotalKg >= est) {
-      warnings.push('La quantité estimée est atteinte : vous pouvez marquer le verger comme « Récolté ».');
+      warnings.push(translate('tl.reached'));
     }
-    return { errors, warnings, newTotalKg, newProgress };
+    return { errors, missing, warnings, newTotalKg, newProgress };
   }
 
   async recordHarvest(f: HarvestFormValue): Promise<boolean> {
@@ -395,10 +401,10 @@ export class TeamLeaderStore {
         this.tourApi.recordStopHarvest(orchard.tourId, orchard.id, ev.newTotalKg, f.statusAfter === 'HARVESTED')));
       this.replaceTour(updated);
     } catch (error) {
-      this.toast('error', this.apiMessage(error, 'La récolte n’a pas pu être enregistrée.'));
+      this.toast('error', this.apiMessage(error, translate('tl.harvestErr')));
       return false;
     }
-    this.toast('success', `Récolte enregistrée : ${Number(f.quantityKg).toLocaleString('fr-FR')} kg — ${orchard.name} (${ev.newProgress} %).`);
+    this.toast('success', translate('tl.harvestOk', { kg: Number(f.quantityKg).toLocaleString(locale()), name: orchard.name, pct: ev.newProgress }));
     return true;
   }
 
@@ -406,11 +412,11 @@ export class TeamLeaderStore {
 
   async createAlert(f: AlertFormValue): Promise<boolean> {
     if (!f.tourId) {
-      this.toast('error', 'Choisissez la tournée concernée.');
+      this.toast('error', translate('tl.chooseTour'));
       return false;
     }
     if (f.description.trim().length < 10) {
-      this.toast('error', 'Décrivez le problème (10 caractères minimum).');
+      this.toast('error', translate('tl.describe'));
       return false;
     }
     try {
@@ -419,27 +425,27 @@ export class TeamLeaderStore {
       })));
       this.notificationsApi.loadHistory().subscribe({ error: () => undefined });
     } catch (error) {
-      this.toast('error', this.apiMessage(error, 'L’incident n’a pas pu être transmis.'));
+      this.toast('error', this.apiMessage(error, translate('tl.incidentErr')));
       return false;
     }
-    this.toast('success', 'Incident transmis au responsable de collecte.');
+    this.toast('success', translate('tl.incidentOk'));
     return true;
   }
 
   /* ---------------------------------------------------------------- export */
 
   exportRecordsCsv(rows: HarvestRecord[]): void {
-    const head = ['Dernière mise à jour', 'Tournée', 'Verger', 'Agriculteur', 'Récolté (kg)', 'Estimé (kg)', 'Statut'];
+    const head = ['tl.lastUpdate', 'tl.tour', 'map.orchard', 'tl.farmer', 'tl.harvestedKg', 'tl.estimatedKg', 'common.status'].map((key) => translate(key));
     const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-    const lines = rows.map((r) => [new Date(r.at).toLocaleString('fr-FR'), r.tourRef, r.orchardName, r.farmer,
-      r.quantityKg, r.estimatedKg, r.status].map(esc).join(';'));
+    const lines = rows.map((r) => [new Date(r.at).toLocaleString(locale()), r.tourRef, r.orchardName, r.farmer,
+      r.quantityKg, r.estimatedKg, translate('tl.orchardStatus.' + r.status)].map(esc).join(';'));
     const blob = new Blob(['﻿' + [head.map(esc).join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `historique-recoltes-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `${translate('tl.csvName')}-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    this.toast('success', `${rows.length} ligne(s) exportée(s) en CSV.`);
+    this.toast('success', translate('tl.exported', { count: rows.length }));
   }
 }

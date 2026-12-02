@@ -1,3 +1,5 @@
+import { TranslatePipe } from '../../../i18n/i18n.pipes';
+import { enumLabel, locale, translate } from '../../../i18n/i18n.service';
 import { Component, computed, input, signal } from '@angular/core';
 import { QualityPoint } from '../../../models/admin-stats.model';
 import { HarvestGranularity } from '../../../models/harvest-monitoring.model';
@@ -11,17 +13,18 @@ const H = 100;
  * (barres en tonnes, ligne en % de bonne qualité) — jamais deux échelles sur un même graphique.
  */
 @Component({
+  imports: [TranslatePipe],
   selector: 'app-stats-quality-trend',
   template: `
     @if (isEmpty()) {
       <div class="chart-empty">
-        <strong>Aucune réception qualifiée sur la période</strong>
-        <span>La qualité est renseignée lors des réceptions au pressoir.</span>
+        <strong>{{ 'charts.quality.empty' | t }}</strong>
+        <span>{{ 'charts.quality.emptyText' | t }}</span>
       </div>
     } @else {
       <div class="multiples" (pointerleave)="hover.set(null)">
         <div class="multiple">
-          <span class="multiple-title"><i class="key-box" [style.background]="volumeColor"></i>Volume reçu (t)<em>max {{ t(chart().maxVolume) }}</em></span>
+          <span class="multiple-title"><i class="key-box" [style.background]="volumeColor"></i>{{ 'charts.quality.volume' | t }}<em>{{ 'charts.quality.max' | t }} {{ t(chart().maxVolume) }}</em></span>
           <div class="plot bar-plot small">
             <div class="grid-line" style="top:0"></div><div class="grid-line" style="top:100%"></div>
             <div class="bar-row">
@@ -34,7 +37,7 @@ const H = 100;
           </div>
         </div>
         <div class="multiple">
-          <span class="multiple-title"><i class="key-line" [style.background]="goodColor"></i>Part excellente + bonne (%)</span>
+          <span class="multiple-title"><i class="key-line" [style.background]="goodColor"></i>{{ 'charts.quality.goodShare' | t }}</span>
           <div class="plot small" #plot (pointermove)="move($event, plot)">
             <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
               <line class="grid" x1="0" x2="600" y1="50" y2="50"/>
@@ -49,10 +52,10 @@ const H = 100;
         @if (hovered(); as h) {
           <div class="tooltip column-tip" role="status" [style.left.%]="h.left" [class.flip]="h.left > 60">
             <span class="tt-title">{{ label(h.point, true) }}</span>
-            <span class="tt-row"><i [style.background]="volumeColor"></i><strong>{{ t(h.point.receivedTonnes) }}</strong>reçues</span>
-            <span class="tt-row"><i [style.background]="goodColor"></i><strong>{{ pct(h.point.goodSharePercent) }}</strong>excellente ou bonne</span>
-            <span class="tt-row muted"><strong>{{ acid(h.point.averageAcidity) }}</strong>acidité moyenne</span>
-            <span class="tt-row muted"><strong>{{ h.point.lots }}</strong>lot(s) qualifié(s)</span>
+            <span class="tt-row"><i [style.background]="volumeColor"></i><strong>{{ t(h.point.receivedTonnes) }}</strong>{{ 'charts.quality.received' | t }}</span>
+            <span class="tt-row"><i [style.background]="goodColor"></i><strong>{{ pct(h.point.goodSharePercent) }}</strong>{{ 'stats.quality.centerGood' | t }}</span>
+            <span class="tt-row muted"><strong>{{ acid(h.point.averageAcidity) }}</strong>{{ 'charts.avgAcidity' | t }}</span>
+            <span class="tt-row muted"><strong>{{ h.point.lots }}</strong>{{ 'charts.quality.lots' | t }}</span>
           </div>
         }
         <div class="x-axis static" aria-hidden="true">
@@ -109,10 +112,10 @@ export class StatsQualityTrend {
   }
 
   pct(value: number | null): string {
-    return value === null ? 'non mesurée' : fmtPercent(value);
+    return value === null ? translate('charts.notMeasured') : fmtPercent(value);
   }
 
   acid(value: number | null): string {
-    return value === null ? 'non mesurée' : fmtAcidity(value);
+    return value === null ? translate('charts.notMeasured') : fmtAcidity(value);
   }
 }

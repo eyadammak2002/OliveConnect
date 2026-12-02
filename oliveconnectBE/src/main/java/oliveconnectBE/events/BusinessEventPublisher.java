@@ -68,6 +68,16 @@ public class BusinessEventPublisher {
         }
     }
 
+    /**
+     * Événement dont l'auteur est connu sans être encore authentifié (connexion, activation d'une invitation) :
+     * l'acteur est fourni explicitement, l'événement est historisé immédiatement.
+     */
+    public void publishAs(BusinessEvent event, UUID actorId, String actorRole, String actorName) {
+        if (event == null || actorId == null) return;
+        event.actor(actorId, actorRole, actorName);
+        dispatcher.dispatch(List.of(event));
+    }
+
     public void publishAll(List<BusinessEvent> events) {
         events.forEach(this::publish);
     }

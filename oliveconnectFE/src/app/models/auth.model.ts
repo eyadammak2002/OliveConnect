@@ -2,6 +2,8 @@ import { Role, User } from './user.model';
 
 export interface AuthUser extends Omit<Pick<User, 'id' | 'email' | 'fullName' | 'role'>, 'role'> {
   role: Role;
+  /** Langue préférée enregistrée sur le compte (fr / en), null si jamais choisie. */
+  language?: string | null;
 }
 
 export interface LoginRequest {

@@ -1,0 +1,22 @@
+{
+  "farmers": {
+    "saved": "Le profil agricole a été enregistré.",
+    "errLoad": "Impossible de charger le profil agricole.",
+    "myFarm": "Mon exploitation",
+    "titleAdmin": "Profils des agriculteurs",
+    "titleMine": "Mon profil agricole",
+    "subAdmin": "Consultez et mettez à jour les informations agricoles des adhérents.",
+    "subMine": "Gardez à jour vos coordonnées et les informations de votre exploitation.",
+    "memberSheet": "Fiche adhérent",
+    "saveBtn": "Enregistrer le profil",
+    "loading": "Chargement des profils…",
+    "members": "Adhérents",
+    "noMembers": "Aucun agriculteur adhérent n’est enregistré.",
+    "info": "Informations personnelles et agricoles",
+    "owner": "Propriétaire",
+    "operator": "Exploitant",
+    "area": "Superficie totale (ha)",
+    "varieties": "Variétés cultivées",
+    "trees": "Nombre d’oliviers"
+  }
+}

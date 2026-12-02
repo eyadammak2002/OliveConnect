@@ -1,42 +1,42 @@
 <main class="accounts-page">
   <header class="oc-banner">
     <div class="oc-banner-copy">
-      <h1>Gestion des comptes et des accès</h1>
-      <p>Gérez les utilisateurs, leurs rôles et leurs permissions sur la plateforme.</p>
+      <h1>{{ 'users.title' | t }}</h1>
+      <p>{{ 'users.subtitle' | t }}</p>
     </div>
   </header>
 
   @if (error() && !modalOpen()) {
     <div class="feedback error" role="alert">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg>
-      {{ error() }}
+      {{ error() | t }}
     </div>
   }
   @if (success()) {
-    <div class="feedback success" role="status">{{ success() }}</div>
+    <div class="feedback success" role="status">{{ success() | t }}</div>
   }
 
-  <section class="kpis" aria-label="Résumé des comptes">
+  <section class="kpis" [attr.aria-label]="'users.summary' | t">
     <article class="kpi">
       <span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="7.5" r="3.5"/><circle cx="16.5" cy="8.5" r="2.8"/><path d="M1.5 20c0-4 3.1-7 7-7s7 3 7 7Z"/><path d="M15 13.3c.5-.2 1-.3 1.5-.3 3.3 0 6 2.6 6 6.3h-5.6"/></svg></span>
-      <div class="kpi-copy"><strong>{{ loading() ? '…' : (available() ? users().length : '—') }}</strong><span>Utilisateurs totaux</span></div>
+      <div class="kpi-copy"><strong>{{ loading() ? '…' : (available() ? users().length : '—') }}</strong><span>{{ 'users.total' | t }}</span></div>
       @if (totalTrend() !== null) { <span class="kpi-trend">↑ +{{ totalTrend() }}%</span> }
       <svg class="kpi-spark" viewBox="0 0 120 48" preserveAspectRatio="none" aria-hidden="true"><path class="area" [attr.d]="totalSpark().area"/><path class="line" [attr.d]="totalSpark().line"/></svg>
     </article>
     <article class="kpi">
       <span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C9 4 4 9.5 4 16c0 1.4.3 2.7.8 4C7 12 12 9 15 8 11 11 8 14.5 6.5 20.3c1.1.4 2.3.7 3.5.7C16.5 21 20 15 20 4Z"/></svg></span>
-      <div class="kpi-copy"><strong>{{ loading() ? '…' : (available() ? totalRoles() : '—') }}</strong><span>Rôles différents</span></div>
+      <div class="kpi-copy"><strong>{{ loading() ? '…' : (available() ? totalRoles() : '—') }}</strong><span>{{ 'users.roles' | t }}</span></div>
       <svg class="kpi-side-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="9" r="2.3"/><circle cx="19" cy="9" r="2.3"/><path d="M6.5 19c0-3.3 2.5-6 5.5-6s5.5 2.7 5.5 6ZM.8 18c0-2.6 1.8-4.5 4.2-4.5 1 0 1.8.3 2.5.8-1 1.2-1.7 2.6-1.9 3.7ZM23.2 18c0-2.6-1.8-4.5-4.2-4.5-1 0-1.8.3-2.5.8 1 1.2 1.7 2.6 1.9 3.7Z"/></svg>
     </article>
     <article class="kpi">
       <span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="solid" cx="12" cy="12" r="10"/><path class="check" d="m7.5 12.3 3 3 6-6.3"/></svg></span>
-      <div class="kpi-copy"><strong>{{ loading() ? '…' : (statusKnown() ? activeCount() : '—') }}</strong><span>Comptes actifs</span></div>
+      <div class="kpi-copy"><strong>{{ loading() ? '…' : (statusKnown() ? activeCount() : '—') }}</strong><span>{{ 'users.activeAccounts' | t }}</span></div>
       @if (statusKnown() && activeTrend() !== null) { <span class="kpi-trend">↑ +{{ activeTrend() }}%</span> }
       <svg class="kpi-spark" viewBox="0 0 120 48" preserveAspectRatio="none" aria-hidden="true"><path class="area" [attr.d]="activeSpark().area"/><path class="line" [attr.d]="activeSpark().line"/></svg>
     </article>
     <article class="kpi danger">
       <span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M10.3 3.4a2 2 0 0 1 3.4 0l8.6 15A2 2 0 0 1 20.6 21H3.4a2 2 0 0 1-1.7-2.6Z"/><path class="check" d="M12 9v5m0 3.2v.1"/></svg></span>
-      <div class="kpi-copy"><strong>{{ loading() ? '…' : (statusKnown() ? pendingCount() : '—') }}</strong><span>Invitations en attente</span></div>
+      <div class="kpi-copy"><strong>{{ loading() ? '…' : (statusKnown() ? pendingCount() : '—') }}</strong><span>{{ 'users.pendingInvites' | t }}</span></div>
       <svg class="kpi-spark" viewBox="0 0 120 48" preserveAspectRatio="none" aria-hidden="true"><path class="area" [attr.d]="pendingSpark().area"/><path class="line" [attr.d]="pendingSpark().line"/></svg>
     </article>
   </section>
@@ -46,29 +46,29 @@
       <header class="toolbar">
         <div class="toolbar-title">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="7.5" r="3.5"/><circle cx="16.5" cy="8.5" r="2.8"/><path d="M1.5 20c0-4 3.1-7 7-7s7 3 7 7Z"/><path d="M15 13.3c.5-.2 1-.3 1.5-.3 3.3 0 6 2.6 6 6.3h-5.6"/></svg>
-          <h2 id="users-title">Liste des utilisateurs</h2>
+          <h2 id="users-title">{{ 'users.list' | t }}</h2>
         </div>
         <div class="toolbar-actions">
           <label class="search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
-            <input type="search" placeholder="Rechercher un utilisateur..." aria-label="Rechercher un utilisateur"
+            <input type="search" [placeholder]="'users.searchPh' | t" [attr.aria-label]="'adminDash.searchUser' | t"
                    [value]="searchQuery()" (input)="setSearch($any($event.target).value)">
           </label>
           <label class="select">
-            <span class="sr-only">Filtrer par rôle</span>
+            <span class="sr-only">{{ 'adminDash.filterRole' | t }}</span>
             <select [value]="roleFilter()" (change)="setRoleFilter($any($event.target).value)">
               @for (filter of roleFilters; track filter.value) { <option [value]="filter.value">{{ filter.label }}</option> }
             </select>
           </label>
           <label class="select">
-            <span class="sr-only">Filtrer par statut</span>
+            <span class="sr-only">{{ 'adminDash.filterStatus' | t }}</span>
             <select [value]="statusFilter()" (change)="setStatusFilter($any($event.target).value)" [disabled]="!statusKnown()">
               @for (filter of statusFilters; track filter.value) { <option [value]="filter.value">{{ filter.label }}</option> }
             </select>
           </label>
           <button class="create-button" type="button" (click)="openCreateModal()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3.5"/><path d="M2 20c0-4 3.1-7 7-7s7 3 7 7Z"/><path class="plus" d="M19 8v6m-3-3h6"/></svg>
-            Créer un compte
+            {{ 'users.create' | t }}
           </button>
         </div>
       </header>
@@ -76,7 +76,7 @@
       <div class="table-scroll">
         <table>
           <thead>
-            <tr><th>Utilisateur</th><th>E-mail</th><th>Rôle</th><th>Statut</th><th>Date d'inscription</th><th class="center">Actions</th></tr>
+            <tr><th>{{ 'users.user' | t }}</th><th>{{ 'adminDash.email' | t }}</th><th>{{ 'adminDash.role' | t }}</th><th>{{ 'common.status' | t }}</th><th>{{ 'adminDash.signupDate' | t }}</th><th class="center">{{ 'common.actions' | t }}</th></tr>
           </thead>
           <tbody>
             @for (user of pageUsers(); track user.id) {
@@ -97,20 +97,20 @@
                   </span>
                 </td>
                 <td>
-                  @if (user.enabled === true) { <span class="status active">Actif</span> }
-                  @else if (user.enabled === false) { <span class="status pending">En attente</span> }
+                  @if (user.enabled === true) { <span class="status active">{{ 'adminDash.active' | t }}</span> }
+                  @else if (user.enabled === false) { <span class="status pending">{{ 'adminDash.pending' | t }}</span> }
                   @else { <span class="status unknown">—</span> }
                 </td>
-                <td class="date">{{ user.createdAt | date:'dd/MM/yyyy' }}</td>
+                <td class="date">{{ user.createdAt | ldate:'dd/MM/yyyy' }}</td>
                 <td>
                   <div class="row-actions">
-                    <button type="button" class="icon-button" (click)="view(user)" [attr.aria-label]="'Consulter ' + user.fullName" title="Consulter">
+                    <button type="button" class="icon-button" (click)="view(user)" [attr.aria-label]="'adminDash.viewUser' | t: { name: user.fullName }" [title]="'adminDash.view' | t">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 5C6 5 2.3 10.2 1.5 12 2.3 13.8 6 19 12 19s9.7-5.2 10.5-7C21.7 10.2 18 5 12 5Z"/><circle class="hole" cx="12" cy="12" r="3.6"/><circle class="fill" cx="12" cy="12" r="2"/></svg>
                     </button>
-                    <button type="button" class="icon-button" (click)="edit(user)" [attr.aria-label]="'Modifier ' + user.fullName" title="Modifier">
+                    <button type="button" class="icon-button" (click)="edit(user)" [attr.aria-label]="'adminDash.editUser' | t: { name: user.fullName }" [title]="'common.edit' | t">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="m4 16.5 10.6-10.6 3.5 3.5L7.5 20H4ZM16 4.5l1.6-1.6a1.5 1.5 0 0 1 2.1 0l1.4 1.4a1.5 1.5 0 0 1 0 2.1L19.5 8Z"/></svg>
                     </button>
-                    <button type="button" class="icon-button danger" (click)="remove(user)" [attr.aria-label]="'Supprimer ' + user.fullName" title="Supprimer">
+                    <button type="button" class="icon-button danger" (click)="remove(user)" [attr.aria-label]="'adminDash.deleteUser' | t: { name: user.fullName }" [title]="'common.delete' | t">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5m4-5v5"/></svg>
                     </button>
                   </div>
@@ -118,17 +118,17 @@
               </tr>
             } @empty {
               <tr><td class="empty-cell" colspan="6">
-                {{ loading() ? 'Chargement des utilisateurs…' : (available() ? 'Aucun utilisateur pour ces critères.' : 'Impossible de charger la liste. Actualisez la page.') }}
+                {{ (loading() ? 'adminDash.loadingUsers' : (available() ? 'adminDash.noUsers' : 'users.loadError')) | t }}
               </td></tr>
             }
           </tbody>
         </table>
       </div>
       <footer class="table-footer">
-        <span>Affichage de {{ rangeStart() }} à {{ rangeEnd() }} sur {{ filteredUsers().length }} utilisateurs</span>
-        <nav class="pagination" aria-label="Pagination">
-          <button type="button" (click)="goToPage(1)" [disabled]="currentPage() === 1" aria-label="Première page">«</button>
-          <button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() === 1" aria-label="Page précédente">‹</button>
+        <span>{{ 'adminDash.showing' | t: { from: rangeStart(), to: rangeEnd(), total: filteredUsers().length } }}</span>
+        <nav class="pagination" [attr.aria-label]="'adminDash.pagination' | t">
+          <button type="button" (click)="goToPage(1)" [disabled]="currentPage() === 1" [attr.aria-label]="'adminDash.firstPage' | t">«</button>
+          <button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() === 1" [attr.aria-label]="'common.previousPage' | t">‹</button>
           @for (page of pages(); track $index) {
             @if (page === null) {
               <span class="ellipsis">…</span>
@@ -136,8 +136,8 @@
               <button type="button" [class.current]="page === currentPage()" [attr.aria-current]="page === currentPage() ? 'page' : null" (click)="goToPage(page)">{{ page }}</button>
             }
           }
-          <button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() === totalPages()" aria-label="Page suivante">›</button>
-          <button type="button" (click)="goToPage(totalPages())" [disabled]="currentPage() === totalPages()" aria-label="Dernière page">»</button>
+          <button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() === totalPages()" [attr.aria-label]="'common.nextPage' | t">›</button>
+          <button type="button" (click)="goToPage(totalPages())" [disabled]="currentPage() === totalPages()" [attr.aria-label]="'adminDash.lastPage' | t">»</button>
         </nav>
       </footer>
     </article>
@@ -146,16 +146,16 @@
       <article class="card roles-card" aria-labelledby="roles-title">
         <header class="side-title">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2.05A10 10 0 1 0 21.95 13H11Z"/><path d="M13 2.05V11h8.95A10 10 0 0 0 13 2.05Z"/></svg>
-          <h2 id="roles-title">Répartition par rôle</h2>
+          <h2 id="roles-title">{{ 'users.byRole' | t }}</h2>
         </header>
         <div class="donut-layout">
           <div class="donut" [style.background]="roleDistribution().background" role="img"
-               [attr.aria-label]="'Répartition des rôles parmi ' + roleDistribution().total + ' comptes'">
-            <div><strong>{{ roleDistribution().total }}</strong><span>Total</span></div>
+               [attr.aria-label]="'adminDash.rolesAria' | t: { count: roleDistribution().total }">
+            <div><strong>{{ roleDistribution().total }}</strong><span>{{ 'stats.csv.total' | t }}</span></div>
           </div>
           <ul class="legend">
             @for (segment of roleDistribution().segments; track segment.label) {
-              <li><i [style.background]="segment.color"></i><span>{{ segment.label }}</span><strong>{{ segment.percent }}%</strong></li>
+              <li><i [style.background]="segment.color"></i><span>{{ segment.label }}</span><strong>{{ segment.percent | lnumber }}%</strong></li>
             }
           </ul>
         </div>
@@ -164,24 +164,24 @@
       <article class="permissions-card">
         <header>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M12 2 4 5v6.2c0 5 3.4 9.5 8 10.8 4.6-1.3 8-5.8 8-10.8V5Z"/><path class="check" d="m8.5 12 2.5 2.5 4.5-5"/></svg>
-          <h2>Permissions et accès</h2>
+          <h2>{{ 'users.permissions' | t }}</h2>
         </header>
         <ul>
-          <li>Contrôle des rôles et des permissions</li>
-          <li>Gestion des accès sécurisée</li>
-          <li>Traçabilité complète des actions</li>
+          <li>{{ 'users.perm1' | t }}</li>
+          <li>{{ 'users.perm2' | t }}</li>
+          <li>{{ 'users.perm3' | t }}</li>
         </ul>
       </article>
     </aside>
   </section>
 
-  <section class="mini-cards" aria-label="Indicateurs complémentaires">
+  <section class="mini-cards" [attr.aria-label]="'users.more' | t">
     <a class="mini-card" href="#members">
       <span class="mini-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="7.5" r="3.5"/><circle cx="16.5" cy="8.5" r="2.8"/><path d="M1.5 20c0-4 3.1-7 7-7s7 3 7 7Z"/><path d="M15 13.3c.5-.2 1-.3 1.5-.3 3.3 0 6 2.6 6 6.3h-5.6"/></svg></span>
       <div class="mini-copy">
-        <span class="mini-title">Utilisateurs actifs</span>
+        <span class="mini-title">{{ 'users.activeUsers' | t }}</span>
         <strong>{{ statusKnown() ? activeCount() + ' / ' + users().length : '—' }}</strong>
-        <small>{{ statusKnown() ? activePercent() + '% du total' : 'Statut indisponible' }}</small>
+        <small>{{ statusKnown() ? ('users.ofTotal' | t: { pct: activePercent() }) : ('users.statusUnavailable' | t) }}</small>
       </div>
       <span class="progress"><i [style.width.%]="activePercent()"></i></span>
       <span class="chevron" aria-hidden="true">›</span>
@@ -189,9 +189,9 @@
     <div class="mini-card">
       <span class="mini-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4m8-4v4"/><path d="M7.5 14h2m2.5 0h2m2.5 0h-.5M7.5 17.5h2m2.5 0h2"/></svg></span>
       <div class="mini-copy">
-        <span class="mini-title">Comptes récents</span>
+        <span class="mini-title">{{ 'users.recentAccounts' | t }}</span>
         <strong>+{{ weekCount() }}</strong>
-        <small>cette semaine</small>
+        <small>{{ 'users.thisWeek' | t }}</small>
       </div>
       <span class="bars" aria-hidden="true">@for (bar of weekBars(); track $index) { <i [style.height.%]="bar.height"></i> }</span>
       <span class="chevron" aria-hidden="true">›</span>
@@ -199,9 +199,9 @@
     <div class="mini-card">
       <span class="mini-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9Z"/></svg></span>
       <div class="mini-copy">
-        <span class="mini-title">Rôles les plus utilisés</span>
+        <span class="mini-title">{{ 'users.topRoles' | t }}</span>
         <strong class="text-value">{{ topRole().label }}</strong>
-        <small>{{ topRole().percent }}% des utilisateurs</small>
+        <small>{{ 'users.ofUsers' | t: { pct: topRole().percent } }}</small>
       </div>
       <span class="progress"><i [style.width.%]="topRole().percent"></i></span>
       <span class="chevron" aria-hidden="true">›</span>
@@ -209,8 +209,8 @@
     <button class="mini-card" type="button" (click)="scrollToRequests()">
       <span class="mini-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
       <div class="mini-copy">
-        <span class="mini-title">Activité récente</span>
-        <small class="mini-line"><b>{{ loading() || requestsLoading() ? '…' : todayActivity() }}</b> {{ todayActivity() > 1 ? 'activités' : 'activité' }} aujourd’hui</small>
+        <span class="mini-title">{{ 'users.recentActivity' | t }}</span>
+        <small class="mini-line"><b>{{ loading() || requestsLoading() ? '…' : todayActivity() }}</b> {{ 'users.today' | t: { count: todayActivity() } }}</small>
       </div>
       <svg class="mini-spark" viewBox="0 0 120 48" preserveAspectRatio="none" aria-hidden="true"><path class="area" [attr.d]="activitySpark().area"/><path class="line" [attr.d]="activitySpark().line"/></svg>
       <span class="chevron" aria-hidden="true">›</span>
@@ -219,63 +219,63 @@
 
   <section class="card requests-card" id="requests" aria-labelledby="pending-title">
     <header class="requests-heading">
-      <div><h2 id="pending-title">Demandes d’adhésion</h2><p>Demandes reçues via le formulaire public</p></div>
+      <div><h2 id="pending-title">{{ 'users.requests' | t }}</h2><p>{{ 'users.requestsSub' | t }}</p></div>
       <span class="pending-count">{{ requestsLoading() ? '…' : registrationRequests().length }}</span>
     </header>
     @if (requestsLoading()) {
-      <p class="empty-message">Chargement des demandes…</p>
+      <p class="empty-message">{{ 'users.loadingRequests' | t }}</p>
     } @else if (!requestsAvailable()) {
-      <p class="empty-message">Les demandes sont temporairement indisponibles.</p>
+      <p class="empty-message">{{ 'users.requestsDown' | t }}</p>
     } @else if (registrationRequests().length) {
       <div class="request-list">
         @for (request of registrationRequests(); track request.email) {
           <article class="request-row">
-            <div class="request-user"><span class="avatar">{{ request.fullName.charAt(0) }}</span><div><strong>{{ request.fullName }}</strong><small>{{ request.email }}</small><small>Reçue le {{ request.requestedAt | date:'dd/MM/yyyy HH:mm' }}</small></div></div>
+            <div class="request-user"><span class="avatar">{{ request.fullName.charAt(0) }}</span><div><strong>{{ request.fullName }}</strong><small>{{ request.email }}</small><small>{{ 'users.receivedOn' | t: { date: (request.requestedAt | ldate:'short') } }}</small></div></div>
             <div class="request-info">
               @if (request.farmName) {
                 <strong>{{ request.farmName }}</strong>
                 <span>{{ request.governorate }}, {{ request.delegation }}</span>
-                <span>{{ request.totalAreaHectares }} ha · {{ request.orchardCount }} verger(s) · {{ request.oliveTreeCount }} olivier(s)</span>
-              } @else { <span>Détails agricoles non renseignés dans cette ancienne demande.</span> }
+                <span>{{ 'users.farmFacts' | t: { area: request.totalAreaHectares, orchards: request.orchardCount, trees: request.oliveTreeCount } }}</span>
+              } @else { <span>{{ 'users.noFarmDetails' | t }}</span> }
             </div>
             <div class="request-actions">
               @if (request.hasSupportingDocument) {
-                <button class="secondary-button" type="button" (click)="downloadRegistrationDocument(request)">Justificatif</button>
+                <button class="secondary-button" type="button" (click)="downloadRegistrationDocument(request)">{{ 'users.document' | t }}</button>
               }
               <button class="primary-button compact" type="button" (click)="approveRegistration(request)" [disabled]="approvalInProgress().has(request.email)">
-                {{ approvalInProgress().has(request.email) ? 'Envoi…' : 'Approuver et inviter' }}
+                {{ (approvalInProgress().has(request.email) ? 'users.sending' : 'users.approve') | t }}
               </button>
-              <button class="secondary-button reject" type="button" (click)="rejectRegistration(request)">Refuser</button>
+              <button class="secondary-button reject" type="button" (click)="rejectRegistration(request)">{{ 'users.reject' | t }}</button>
             </div>
           </article>
         }
       </div>
-    } @else { <p class="empty-message">Aucune demande en attente.</p> }
+    } @else { <p class="empty-message">{{ 'users.noRequests' | t }}</p> }
   </section>
 
   @if (modalOpen()) {
     <div class="modal-layer">
-      <button class="modal-dismiss" type="button" aria-label="Fermer la fenêtre" (click)="closeModal()" [disabled]="submitInProgress()"></button>
+      <button class="modal-dismiss" type="button" [attr.aria-label]="'users.closeWindow' | t" (click)="closeModal()" [disabled]="submitInProgress()"></button>
       <section class="account-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" (keydown.escape)="closeModal()">
         <header class="modal-heading">
-          <div><span class="eyebrow">{{ editingId() ? 'MISE À JOUR' : 'NOUVEL ACCÈS' }}</span><h2 id="modal-title">{{ editingId() ? 'Modifier le compte' : 'Créer un compte' }}</h2><p>Renseignez l’identité et le rôle de l’utilisateur.</p></div>
-          <button type="button" class="modal-close" aria-label="Fermer" (click)="closeModal()" [disabled]="submitInProgress()">×</button>
+          <div><span class="eyebrow">{{ (editingId() ? 'users.eyebrowEdit' : 'users.eyebrowNew') | t }}</span><h2 id="modal-title">{{ (editingId() ? 'users.editTitle' : 'users.create') | t }}</h2><p>{{ 'users.modalIntro' | t }}</p></div>
+          <button type="button" class="modal-close" [attr.aria-label]="'common.close' | t" (click)="closeModal()" [disabled]="submitInProgress()">×</button>
         </header>
-        @if (error()) { <p class="modal-error" role="alert">{{ error() }}</p> }
+        @if (error()) { <p class="modal-error" role="alert">{{ error() | t }}</p> }
         <form [formGroup]="form" (ngSubmit)="submit()">
           <div class="form-grid">
             <label class="form-field full">
-              <span>Nom complet</span>
-              <input type="text" formControlName="fullName" autocomplete="name" placeholder="Prénom Nom">
-              @if (form.controls.fullName.touched && form.controls.fullName.invalid) { <small>Le nom est obligatoire (150 caractères maximum).</small> }
+              <span>{{ 'adminDash.fullName' | t }}</span>
+              <input type="text" formControlName="fullName" autocomplete="name" [placeholder]="'users.namePh' | t">
+              @if (form.controls.fullName.touched && form.controls.fullName.invalid) { <small>{{ 'users.nameErr' | t }}</small> }
             </label>
             <label class="form-field full">
-              <span>Adresse e-mail</span>
-              <input type="email" formControlName="email" autocomplete="email" placeholder="nom@exemple.tn">
-              @if (form.controls.email.touched && form.controls.email.invalid) { <small>Saisissez une adresse e-mail valide.</small> }
+              <span>{{ 'auth.email' | t }}</span>
+              <input type="email" formControlName="email" autocomplete="email" [placeholder]="'users.emailPh' | t">
+              @if (form.controls.email.touched && form.controls.email.invalid) { <small>{{ 'auth.emailInvalid' | t }}</small> }
             </label>
             <label class="form-field full">
-              <span>Rôle</span>
+              <span>{{ 'adminDash.role' | t }}</span>
               <select formControlName="role">
                 @for (role of roles; track role) { <option [value]="role">{{ roleLabel(role) }}</option> }
               </select>
@@ -283,26 +283,26 @@
           </div>
           @if (!editingId()) {
             <fieldset class="creation-mode">
-              <legend>Mode de création</legend>
-              <label><input type="radio" name="creationMode" [checked]="creationMode() === 'INVITE'" (change)="setCreationMode('INVITE')"> Envoyer une invitation</label>
-              <label><input type="radio" name="creationMode" [checked]="creationMode() === 'CREATE'" (change)="setCreationMode('CREATE')"> Créer le compte maintenant</label>
+              <legend>{{ 'users.mode' | t }}</legend>
+              <label><input type="radio" name="creationMode" [checked]="creationMode() === 'INVITE'" (change)="setCreationMode('INVITE')"> {{ 'users.modeInvite' | t }}</label>
+              <label><input type="radio" name="creationMode" [checked]="creationMode() === 'CREATE'" (change)="setCreationMode('CREATE')"> {{ 'users.modeCreate' | t }}</label>
             </fieldset>
           }
           @if (!editingId() && creationMode() === 'CREATE') {
             <label class="form-field password-field">
-              <span>Mot de passe initial</span>
-              <input type="password" formControlName="password" autocomplete="new-password" placeholder="8 caractères minimum">
-              @if (form.controls.password.touched && form.controls.password.invalid) { <small>Le mot de passe doit contenir au moins 8 caractères.</small> }
+              <span>{{ 'users.initialPassword' | t }}</span>
+              <input type="password" formControlName="password" autocomplete="new-password" [placeholder]="'users.passwordPh' | t">
+              @if (form.controls.password.touched && form.controls.password.invalid) { <small>{{ 'users.passwordErr' | t }}</small> }
             </label>
           }
           <aside class="permission-note">
             <strong>Autorisations du rôle : {{ roleLabel(form.controls.role.value) }}</strong>
-            <span>Les permissions sont gérées par le serveur. La personnalisation par utilisateur n’est pas disponible dans l’API actuelle.</span>
+            <span>{{ 'users.permNote' | t }}</span>
           </aside>
           <footer class="modal-actions">
-            <button type="button" class="secondary-button" (click)="closeModal()" [disabled]="submitInProgress()">Annuler</button>
+            <button type="button" class="secondary-button" (click)="closeModal()" [disabled]="submitInProgress()">{{ 'common.cancel' | t }}</button>
             <button type="submit" class="primary-button" [disabled]="submitInProgress()">
-              {{ submitInProgress() ? 'Enregistrement…' : (editingId() ? 'Enregistrer' : (creationMode() === 'CREATE' ? 'Créer le compte' : 'Envoyer l’invitation')) }}
+              {{ (submitInProgress() ? 'users.saving' : (editingId() ? 'common.save' : (creationMode() === 'CREATE' ? 'users.createNowBtn' : 'users.sendInvite'))) | t }}
             </button>
           </footer>
         </form>
@@ -312,13 +312,13 @@
 
   @if (selectedUser(); as user) {
     <div class="modal-layer">
-      <button class="modal-dismiss" type="button" aria-label="Fermer les détails" (click)="closeDetails()"></button>
+      <button class="modal-dismiss" type="button" [attr.aria-label]="'users.closeDetails' | t" (click)="closeDetails()"></button>
       <section class="account-modal details-modal" role="dialog" aria-modal="true" aria-labelledby="details-title">
-        <button type="button" class="modal-close" aria-label="Fermer" (click)="closeDetails()">×</button>
+        <button type="button" class="modal-close" [attr.aria-label]="'common.close' | t" (click)="closeDetails()">×</button>
         <span class="avatar-initial large">{{ initials(user.fullName) }}</span>
         <h2 id="details-title">{{ user.fullName }}</h2>
-        <dl><div><dt>Adresse e-mail</dt><dd>{{ user.email }}</dd></div><div><dt>Rôle</dt><dd>{{ roleLabel(user.role) }}</dd></div><div><dt>Inscription</dt><dd>{{ user.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd></div><div><dt>Statut</dt><dd>{{ user.enabled === true ? 'Actif' : (user.enabled === false ? 'En attente d’activation' : '—') }}</dd></div></dl>
-        <button class="secondary-button" type="button" (click)="closeDetails()">Fermer</button>
+        <dl><div><dt>{{ 'auth.email' | t }}</dt><dd>{{ user.email }}</dd></div><div><dt>{{ 'adminDash.role' | t }}</dt><dd>{{ roleLabel(user.role) }}</dd></div><div><dt>{{ 'users.signup' | t }}</dt><dd>{{ user.createdAt | ldate:'short' }}</dd></div><div><dt>{{ 'common.status' | t }}</dt><dd>{{ user.enabled === true ? 'Actif' : (user.enabled === false ? 'En attente d’activation' : '—') }}</dd></div></dl>
+        <button class="secondary-button" type="button" (click)="closeDetails()">{{ 'common.close' | t }}</button>
       </section>
     </div>
   }

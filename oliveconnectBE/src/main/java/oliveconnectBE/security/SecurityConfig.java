@@ -47,6 +47,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/weather/**").hasRole("FARMER")
                     .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                    .requestMatchers(HttpMethod.PUT, "/api/auth/me/language").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/farmers/me").hasRole("FARMER")
                     .requestMatchers(HttpMethod.PUT, "/api/farmers/me").hasRole("FARMER")
                     .requestMatchers("/api/farmers", "/api/farmers/**").hasRole("ADMIN")
@@ -88,7 +89,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/collection-supervision").hasRole("ADMIN")
                         .requestMatchers("/api/collection-supervision/**").denyAll()
                         .requestMatchers(HttpMethod.GET, "/api/admin/stats").hasRole("ADMIN")
+                        // Journal d'activité : lecture seule, administrateur uniquement (toute autre méthode refusée).
+                        .requestMatchers(HttpMethod.GET, "/api/admin/activity-log").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").denyAll()
+                        // Statistiques du compte connecté : périmètre calculé côté serveur selon le rôle du jeton.
+                        .requestMatchers(HttpMethod.GET, "/api/stats/me").hasAnyRole("ADMIN", "FARMER",
+                            "COLLECTION_MANAGER", "TEAM_LEADER", "LOGISTICS_MANAGER", "MILL_MANAGER")
+                        .requestMatchers("/api/stats/**").denyAll()
                     .requestMatchers(HttpMethod.GET, "/api/olive-varieties/active").hasRole("FARMER")
                     .requestMatchers("/api/olive-varieties/**").hasRole("ADMIN")
                     .requestMatchers("/api/users/invitations", "/api/users/**").hasRole("ADMIN")
@@ -97,6 +104,8 @@ public class SecurityConfig {
             .exceptionHandling(exceptions -> exceptions
                     .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                             PathPatternRequestMatcher.withDefaults().matcher("/api/admin/**"))
+                    .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                            PathPatternRequestMatcher.withDefaults().matcher("/api/stats/**"))
                     .defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(), AnyRequestMatcher.INSTANCE))
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

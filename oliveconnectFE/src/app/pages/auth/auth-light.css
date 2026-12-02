@@ -49,6 +49,7 @@
 .auth-waves { position: absolute; right: 0; bottom: 0; left: 0; width: 100%; height: clamp(120px, 22vh, 240px); }
 
 /* ---------- Grille ---------- */
+.auth-lang { position: fixed; top: 16px; right: 20px; z-index: 50; }
 .auth-shell {
   position: relative;
   z-index: 1;

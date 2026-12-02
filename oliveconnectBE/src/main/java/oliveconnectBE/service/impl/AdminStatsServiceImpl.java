@@ -1,6 +1,7 @@
 package oliveconnectBE.service.impl;
 
 import oliveconnectBE.config.ResourceTime;
+import static oliveconnectBE.config.Lang.tr;
 import oliveconnectBE.dao.MillRepository;
 import oliveconnectBE.dao.OrchardRepository;
 import oliveconnectBE.dao.ReceiptByMillDayRepository;
@@ -66,6 +67,7 @@ import java.util.function.Predicate;
  * bornée à la période (plage sur la colonne de tri scheduled_date de tours_all ; IN sur les partitions
  * pressoir × jour de receipts_by_mill_day, par lots), puis les sommes et comptages sont faits ici.
  * Une quantité sans saisie reste {@code null} (non renseignée) : elle n'est jamais assimilée à 0.
+ * Quantité récoltée : règle commune {@link HarvestQuantities} ; quantité réceptionnée : réceptions au pressoir.
  */
 @Service
 public class AdminStatsServiceImpl implements AdminStatsService {
@@ -126,7 +128,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         List<Mill> mills = allMills;
         if (millId != null) {
             mills = allMills.stream().filter(m -> millId.equals(m.getId())).toList();
-            if (mills.isEmpty()) throw new InvalidStatsQueryException("Pressoir inconnu.");
+            if (mills.isEmpty()) throw new InvalidStatsQueryException(tr("Pressoir inconnu.", "Unknown mill."));
         }
         Predicate<Tour> millFilter = millId == null ? t -> true : t -> millId.equals(t.getPressoirId());
 
@@ -166,7 +168,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         String type = period == null || period.isBlank() ? "season" : period.trim().toLowerCase(Locale.ROOT);
         boolean hasDates = notBlank(fromParam) || notBlank(toParam);
         if (!"custom".equals(type) && hasDates) {
-            throw new InvalidStatsQueryException("Les paramètres from et to ne sont acceptés qu'avec period=custom.");
+            throw new InvalidStatsQueryException(tr("Les paramètres from et to ne sont acceptés qu'avec period=custom.", "The from and to parameters are only accepted with period=custom."));
         }
         LocalDate start;
         LocalDate end;
@@ -215,12 +217,12 @@ public class AdminStatsServiceImpl implements AdminStatsService {
             case "custom" -> {
                 periodType = PeriodType.CUSTOM;
                 if (!notBlank(fromParam) || !notBlank(toParam)) {
-                    throw new InvalidStatsQueryException("Les paramètres from et to sont obligatoires avec period=custom.");
+                    throw new InvalidStatsQueryException(tr("Les paramètres from et to sont obligatoires avec period=custom.", "The from and to parameters are required with period=custom."));
                 }
                 start = parseDate(fromParam, "from");
                 end = parseDate(toParam, "to");
                 if (end.isBefore(start)) {
-                    throw new InvalidStatsQueryException("La date de fin doit être postérieure ou égale à la date de début.");
+                    throw new InvalidStatsQueryException(tr("La date de fin doit être postérieure ou égale à la date de début.", "The end date must be on or after the start date."));
                 }
                 long length = days(start, end);
                 if (length > MAX_CUSTOM_DAYS) {
@@ -230,7 +232,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
                 previousEnd = start.minusDays(1);
             }
             default -> throw new InvalidStatsQueryException(
-                    "Période inconnue : utilisez week, month, season, year, 30d ou custom.");
+                    tr("Période inconnue : utilisez week, month, season, year, 30d ou custom.", "Unknown period: use week, month, season, year, 30d or custom."));
         }
         Granularity granularity = resolveGranularity(granularityParam, start, end);
         return new StatsPeriodDTO(periodType, start, end, previousStart, previousEnd, granularity, null, null);
@@ -245,7 +247,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         try {
             granularity = Granularity.valueOf(value.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
-            throw new InvalidStatsQueryException("Granularité inconnue : utilisez day, week ou month.");
+            throw new InvalidStatsQueryException(tr("Granularité inconnue : utilisez day, week ou month.", "Unknown granularity: use day, week or month."));
         }
         if (granularity == Granularity.DAY && length > MAX_DAY_BUCKETS) {
             throw new InvalidStatsQueryException("La granularité « jour » est limitée aux périodes de " + MAX_DAY_BUCKETS + " jours.");
@@ -272,7 +274,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     /* ---------- Chargement borné ---------- */
 
-    private List<Tour> loadTours(LocalDate first, LocalDate last) {
+    List<Tour> loadTours(LocalDate first, LocalDate last) {
         Instant from = first.atStartOfDay(ResourceTime.ZONE).toInstant();
         Instant toExclusive = last.plusDays(1).atStartOfDay(ResourceTime.ZONE).toInstant();
         return tourAllRepository.findByScopeBetween(TourProjectionWriter.ALL_SCOPE, from, toExclusive).stream()
@@ -281,12 +283,12 @@ public class AdminStatsServiceImpl implements AdminStatsService {
                 .toList();
     }
 
-    private static List<Tour> active(List<Tour> tours) {
+    static List<Tour> active(List<Tour> tours) {
         return tours.stream().filter(t -> t.getStatus() != TourStatus.CANCELLED).toList();
     }
 
     /** Réceptions des partitions (pressoir × jour) de la période, par lots de {@value #MAX_PARTITIONS_PER_QUERY}. */
-    private List<ReceiptByMillDay> loadReceipts(List<Mill> mills, LocalDate first, LocalDate last) {
+    List<ReceiptByMillDay> loadReceipts(List<Mill> mills, LocalDate first, LocalDate last) {
         if (mills.isEmpty()) return List.of();
         List<UUID> millIds = mills.stream().map(Mill::getId).toList();
         int daysPerQuery = Math.max(1, MAX_PARTITIONS_PER_QUERY / millIds.size());
@@ -303,7 +305,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         return receipts;
     }
 
-    private static Instant dataUpdatedAt(List<Tour> tours, List<ReceiptByMillDay> receipts) {
+    static Instant dataUpdatedAt(List<Tour> tours, List<ReceiptByMillDay> receipts) {
         Instant latest = null;
         for (Tour tour : tours) latest = max(latest, tour.getUpdatedAt() != null ? tour.getUpdatedAt() : tour.getCreatedAt());
         for (ReceiptByMillDay receipt : receipts) {
@@ -314,8 +316,13 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     /* ---------- Mesures de base ---------- */
 
-    /** Quantité récoltée : somme des saisies par verger ; null si aucune saisie. */
+    /** Quantité récoltée des collectes (règle commune {@link HarvestQuantities}) ; null si aucune n'est renseignée. */
     static Double harvestedKg(List<Tour> tours) {
+        return HarvestQuantities.harvestedKg(tours);
+    }
+
+    /** Part attribuable aux vergers : somme des seules saisies par verger ; null si aucune saisie. */
+    static Double orchardHarvestedKg(List<Tour> tours) {
         double sum = 0;
         boolean any = false;
         for (Tour tour : tours) {
@@ -328,24 +335,17 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         return any ? sum : null;
     }
 
-    /** Quantité collectée : totaux déclarés à la clôture des collectes terminées ; null si aucun. */
-    static Double collectedKg(List<Tour> tours) {
-        double sum = 0;
-        boolean any = false;
-        for (Tour tour : tours) {
-            if (tour.getStatus() != TourStatus.COMPLETED || tour.getHarvestedQuantityKg() == null) continue;
-            sum += tour.getHarvestedQuantityKg();
-            any = true;
-        }
-        return any ? sum : null;
+    /** Collectes terminées dont aucune quantité récoltée n'a été enregistrée par le chef d'équipe. */
+    static long completedWithoutHarvest(List<Tour> tours) {
+        return tours.stream().filter(t -> t.getStatus() == TourStatus.COMPLETED && HarvestQuantities.harvestedKg(t) == null).count();
     }
 
     /** Réception non refusée (une réception historique sans statut est considérée comme reçue). */
-    private static boolean isReceived(ReceiptByMillDay receipt) {
+    static boolean isReceived(ReceiptByMillDay receipt) {
         return receipt.getStatus() != ReceiptStatus.REFUSED;
     }
 
-    private static double receivedKg(List<ReceiptByMillDay> receipts) {
+    static double receivedKg(List<ReceiptByMillDay> receipts) {
         return receipts.stream().filter(AdminStatsServiceImpl::isReceived).mapToDouble(ReceiptByMillDay::getWeightKg).sum();
     }
 
@@ -363,16 +363,12 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     /* ---------- Indicateurs ---------- */
 
-    private KpisDTO kpis(List<Tour> tours, List<Tour> previousTours, List<ReceiptByMillDay> receipts,
+    KpisDTO kpis(List<Tour> tours, List<Tour> previousTours, List<ReceiptByMillDay> receipts,
                          List<ReceiptByMillDay> previousReceipts, int orchardCount, List<LocalDate[]> buckets) {
+        long withoutHarvest = completedWithoutHarvest(tours);
         KpiDTO harvested = kpi(tonnes(harvestedKg(tours)), null, tonnes(harvestedKg(previousTours)),
-                buckets.stream().map(b -> tonnes(harvestedKg(inTours(tours, b)))).toList(), null);
-
-        long completedWithoutQuantity = tours.stream()
-                .filter(t -> t.getStatus() == TourStatus.COMPLETED && t.getHarvestedQuantityKg() == null).count();
-        KpiDTO collected = kpi(tonnes(collectedKg(tours)), null, tonnes(collectedKg(previousTours)),
-                buckets.stream().map(b -> tonnes(collectedKg(inTours(tours, b)))).toList(),
-                completedWithoutQuantity > 0 ? completedWithoutQuantity + " collecte(s) terminée(s) sans quantité déclarée" : null);
+                buckets.stream().map(b -> tonnes(harvestedKg(inTours(tours, b)))).toList(),
+                withoutHarvest > 0 ? withoutHarvest + tr(" collecte(s) terminée(s) sans quantité récoltée saisie", " completed collection(s) without a recorded harvested quantity") : null);
 
         Double received = receipts.isEmpty() ? 0.0 : tonnes(receivedKg(receipts));
         KpiDTO receivedKpi = kpi(received, null, previousReceipts.isEmpty() ? null : tonnes(receivedKg(previousReceipts)),
@@ -385,10 +381,10 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         KpiDTO orchards = kpi((double) activeOrchards(tours).size(), (double) orchardCount,
                 previousTours.isEmpty() ? null : (double) activeOrchards(previousTours).size(),
                 buckets.stream().map(b -> (double) activeOrchards(inTours(tours, b)).size()).toList(), null);
-        return new KpisDTO(harvested, collected, receivedKpi, collectes, orchards);
+        return new KpisDTO(harvested, receivedKpi, collectes, orchards);
     }
 
-    private static KpiDTO kpi(Double value, Double total, Double previous, List<Double> sparkline, String coverage) {
+    static KpiDTO kpi(Double value, Double total, Double previous, List<Double> sparkline, String coverage) {
         Double change = value == null || previous == null ? null : variation(value, previous);
         return new KpiDTO(value, total, previous, change, sparkline, coverage);
     }
@@ -401,12 +397,11 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     /* ---------- Activité ---------- */
 
-    private List<ActivityPointDTO> activity(List<Tour> tours, List<Tour> previousTours, List<ReceiptByMillDay> receipts,
+    List<ActivityPointDTO> activity(List<Tour> tours, List<Tour> previousTours, List<ReceiptByMillDay> receipts,
                                             List<ReceiptByMillDay> previousReceipts, List<LocalDate[]> buckets,
                                             List<LocalDate[]> previousBuckets) {
         // Une série précédente n'est tracée que si la période précédente contient cette donnée.
         boolean previousHarvest = harvestedKg(previousTours) != null;
-        boolean previousCollect = collectedKg(previousTours) != null;
         List<ActivityPointDTO> points = new ArrayList<>();
         for (int i = 0; i < buckets.size(); i++) {
             LocalDate[] b = buckets.get(i);
@@ -414,10 +409,9 @@ public class AdminStatsServiceImpl implements AdminStatsService {
             List<Tour> current = inTours(tours, b);
             List<Tour> before = p == null ? List.of() : inTours(previousTours, p);
             points.add(new ActivityPointDTO(b[0], b[1].minusDays(1),
-                    tonnes(harvestedKg(current)), tonnes(collectedKg(current)), tonnes(receivedKg(inReceipts(receipts, b))),
+                    tonnes(harvestedKg(current)), tonnes(receivedKg(inReceipts(receipts, b))),
                     countStatus(current, TourStatus.COMPLETED),
                     p != null && previousHarvest ? zeroIfAbsent(tonnes(harvestedKg(before))) : null,
-                    p != null && previousCollect ? zeroIfAbsent(tonnes(collectedKg(before))) : null,
                     p != null && !previousReceipts.isEmpty() ? tonnes(receivedKg(inReceipts(previousReceipts, p))) : null,
                     p != null && !previousTours.isEmpty() ? countStatus(before, TourStatus.COMPLETED) : null));
         }
@@ -442,12 +436,12 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         LocalDate lastDay;
     }
 
-    private OrchardsDTO orchards(List<Tour> tours, List<Tour> previousTours, List<Orchard> orchards) {
+    OrchardsDTO orchards(List<Tour> tours, List<Tour> previousTours, List<Orchard> orchards) {
         Map<UUID, Orchard> byId = new HashMap<>();
         orchards.forEach(o -> byId.put(o.getKey().getId(), o));
         Map<UUID, OrchardAccumulator> current = accumulate(tours);
         Map<UUID, OrchardAccumulator> previous = accumulate(previousTours);
-        Double totalKg = harvestedKg(tours);
+        Double totalKg = orchardHarvestedKg(tours);
 
         Set<UUID> ids = new HashSet<>(current.keySet());
         ids.addAll(previous.keySet());
@@ -517,7 +511,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     /* ---------- Pressoirs ---------- */
 
-    private PressoirsDTO pressoirs(List<Mill> mills, List<Tour> tours, List<ReceiptByMillDay> receipts, long days) {
+    PressoirsDTO pressoirs(List<Mill> mills, List<Tour> tours, List<ReceiptByMillDay> receipts, long days) {
         Map<UUID, List<ReceiptByMillDay>> byMill = new HashMap<>();
         receipts.forEach(r -> byMill.computeIfAbsent(r.getKey().getMillId(), k -> new ArrayList<>()).add(r));
         Map<UUID, Long> toursByMill = new HashMap<>();
@@ -555,7 +549,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     /* ---------- Qualité ---------- */
 
-    private QualityDTO quality(List<ReceiptByMillDay> receipts, List<ReceiptByMillDay> previousReceipts, List<LocalDate[]> buckets) {
+    QualityDTO quality(List<ReceiptByMillDay> receipts, List<ReceiptByMillDay> previousReceipts, List<LocalDate[]> buckets) {
         Map<ReceiptQuality, double[]> now = qualityTotals(receipts);
         Map<ReceiptQuality, double[]> before = qualityTotals(previousReceipts);
         double totalKg = now.values().stream().mapToDouble(acc -> acc[1]).sum();
@@ -569,7 +563,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
             double[] prev = before.get(quality);
             if (acc[0] == 0 && prev[0] == 0) continue; // catégorie absente des deux périodes : non affichée
             if (acc[1] > 0 && (dominant == null || acc[1] > now.get(dominant)[1])) dominant = quality;
-            items.add(new QualityShareDTO(quality.name(), QUALITY_LABELS.get(quality), (long) acc[0], tonnes(acc[1]),
+            items.add(new QualityShareDTO(quality.name(), qualityLabel(quality), (long) acc[0], tonnes(acc[1]),
                     percent(acc[1], totalKg), percent(acc[0], lots),
                     previousLots > 0 ? (long) prev[0] : null,
                     previousKg > 0 ? percent(prev[1], previousKg) : null,
@@ -605,7 +599,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     /* ---------- Collectes ---------- */
 
-    private CollectesDTO collectes(List<Tour> allTours, List<Tour> previousTours, List<LocalDate[]> buckets, LocalDate today) {
+    CollectesDTO collectes(List<Tour> allTours, List<Tour> previousTours, List<LocalDate[]> buckets, LocalDate today) {
         List<CollecteBucketDTO> perBucket = buckets.stream().map(b -> {
             List<Tour> inBucket = inTours(allTours, b);
             return new CollecteBucketDTO(b[0], b[1].minusDays(1), countStatus(inBucket, TourStatus.COMPLETED),
@@ -621,7 +615,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
                 .map(t -> new CollecteItemDTO(t.getId(), day(t), t.getStatus(),
                         stops(t).stream().map(TourStop::getOrchardName).filter(Objects::nonNull).distinct().toList(),
                         t.getTeamLeaderName(), t.getPressoirName(),
-                        t.getStatus() == TourStatus.COMPLETED && t.getHarvestedQuantityKg() != null ? tonnes((double) t.getHarvestedQuantityKg()) : null,
+                        tonnes(HarvestQuantities.harvestedKg(t)),
                         isOverdue(t, today)))
                 .toList();
         List<Long> durations = tourDurations.completedDurationsSeconds(tours, MAX_DURATION_SAMPLES);
@@ -630,8 +624,8 @@ public class AdminStatsServiceImpl implements AdminStatsService {
                 tours.isEmpty() ? null : round1(completed * 100.0 / tours.size()),
                 previousTours.isEmpty() ? null : previousCompleted,
                 previousTours.isEmpty() ? null : round1(previousCompleted * 100.0 / previousTours.size()),
-                TourDurations.averageMinutes(durations), durations.size(), tonnes(collectedKg(tours)),
-                tours.stream().filter(t -> t.getStatus() == TourStatus.COMPLETED && t.getHarvestedQuantityKg() == null).count(),
+                TourDurations.averageMinutes(durations), durations.size(), tonnes(harvestedKg(tours)),
+                completedWithoutHarvest(tours),
                 perBucket, items);
     }
 
@@ -642,74 +636,91 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     /* ---------- Insights (règles métier sur les agrégats ci-dessus) ---------- */
 
-    private List<InsightDTO> insights(KpisDTO kpis, OrchardsDTO orchards, PressoirsDTO pressoirs, QualityDTO quality,
+    List<InsightDTO> insights(KpisDTO kpis, OrchardsDTO orchards, PressoirsDTO pressoirs, QualityDTO quality,
                                       CollectesDTO collectes, List<ReceiptByMillDay> receipts) {
         List<InsightDTO> insights = new ArrayList<>();
         KpiDTO harvested = kpis.harvested();
         Double change = harvested.variationPercent();
         if (change != null && harvested.previous() != null && harvested.previous() > 0) {
-            String detail = fr2(harvested.value()) + " t récoltées contre " + fr2(harvested.previous()) + " t sur la période précédente.";
+            String detail = tr(fr2(harvested.value()) + " t récoltées contre " + fr2(harvested.previous()) + " t sur la période précédente.",
+                    fr2(harvested.value()) + " t harvested vs " + fr2(harvested.previous()) + " t in the previous period.");
             if (change >= productionChangeThreshold) {
-                insights.add(new InsightDTO("PRODUCTION_UP", InsightSeverity.SUCCESS, "Production en hausse",
-                        detail, signed(change) + " %", "/harvest-monitoring"));
+                insights.add(new InsightDTO("PRODUCTION_UP", InsightSeverity.SUCCESS, tr("Production en hausse", "Production up"),
+                        detail, signed(change) + pctSuffix(), "/harvest-monitoring"));
             } else if (change <= -productionChangeThreshold) {
-                insights.add(new InsightDTO("PRODUCTION_DOWN", InsightSeverity.WARNING, "Production en baisse",
-                        detail, signed(change) + " %", "/harvest-monitoring"));
+                insights.add(new InsightDTO("PRODUCTION_DOWN", InsightSeverity.WARNING, tr("Production en baisse", "Production down"),
+                        detail, signed(change) + pctSuffix(), "/harvest-monitoring"));
             } else {
-                insights.add(new InsightDTO("PRODUCTION_STABLE", InsightSeverity.INFO, "Production stable",
-                        detail, signed(change) + " %", "/harvest-monitoring"));
+                insights.add(new InsightDTO("PRODUCTION_STABLE", InsightSeverity.INFO, tr("Production stable", "Production stable"),
+                        detail, signed(change) + pctSuffix(), "/harvest-monitoring"));
             }
         }
 
         orchards.ranking().stream().filter(o -> o.harvestedTonnes() != null && o.harvestedTonnes() > 0).findFirst().ifPresent(top ->
-                insights.add(new InsightDTO("TOP_ORCHARD", InsightSeverity.INFO, "Verger le plus productif",
-                        Objects.requireNonNullElse(top.name(), "Un verger") + " représente " + fr1(top.contributionPercent())
+                insights.add(new InsightDTO("TOP_ORCHARD", InsightSeverity.INFO, tr("Verger le plus productif", "Most productive orchard"),
+                        tr(Objects.requireNonNullElse(top.name(), "Un verger") + " représente " + fr1(top.contributionPercent())
                                 + " % de la quantité récoltée saisie (" + top.collectes() + " collecte" + (top.collectes() > 1 ? "s" : "") + ").",
+                           Objects.requireNonNullElse(top.name(), "An orchard") + " accounts for " + fr1(top.contributionPercent())
+                                + "% of the recorded harvested quantity (" + top.collectes() + " collection" + (top.collectes() > 1 ? "s" : "") + ")."),
                         fr2(top.harvestedTonnes()) + " t", "/orchard-map")));
 
         long inactive = orchards.ranking().stream().filter(o -> o.status() == ActivityStatus.INACTIVE).count();
         if (inactive > 0) {
-            insights.add(new InsightDTO("ORCHARDS_INACTIVE", InsightSeverity.WARNING, "Vergers sans activité",
-                    inactive + (inactive > 1 ? " vergers actifs sur la période précédente n'ont" : " verger actif sur la période précédente n'a")
-                            + " aucune collecte sur cette période.", String.valueOf(inactive), "/orchard-map"));
+            insights.add(new InsightDTO("ORCHARDS_INACTIVE", InsightSeverity.WARNING, tr("Vergers sans activité", "Inactive orchards"),
+                    tr(inactive + (inactive > 1 ? " vergers actifs sur la période précédente n'ont" : " verger actif sur la période précédente n'a")
+                            + " aucune collecte sur cette période.",
+                       inactive + (inactive > 1 ? " orchards active in the previous period have" : " orchard active in the previous period has")
+                            + " no collection in this period."), String.valueOf(inactive), "/orchard-map"));
         }
 
         if (collectes.completionRatePercent() != null) {
             long nonCancelled = collectes.completed() + collectes.inProgress() + collectes.planned();
             String comparison = collectes.previousCompletionRatePercent() == null ? ""
-                    : " (période précédente : " + fr1(collectes.previousCompletionRatePercent()) + " %)";
-            insights.add(new InsightDTO("COLLECTES_COMPLETION", InsightSeverity.INFO, "Collectes terminées",
-                    collectes.completed() + " collecte" + (collectes.completed() > 1 ? "s" : "") + " terminée"
+                    : tr(" (période précédente : " + fr1(collectes.previousCompletionRatePercent()) + " %)",
+                         " (previous period: " + fr1(collectes.previousCompletionRatePercent()) + "%)");
+            insights.add(new InsightDTO("COLLECTES_COMPLETION", InsightSeverity.INFO, tr("Collectes terminées", "Completed collections"),
+                    tr(collectes.completed() + " collecte" + (collectes.completed() > 1 ? "s" : "") + " terminée"
                             + (collectes.completed() > 1 ? "s" : "") + " sur " + nonCancelled + " non annulée"
                             + (nonCancelled > 1 ? "s" : "") + comparison + ".",
-                    fr1(collectes.completionRatePercent()) + " %", "/collection-supervision"));
+                       collectes.completed() + " collection" + (collectes.completed() > 1 ? "s" : "") + " completed out of "
+                            + nonCancelled + " non-cancelled" + comparison + "."),
+                    pct(collectes.completionRatePercent()), "/collection-supervision"));
         }
         if (collectes.overdue() > 0) {
-            insights.add(new InsightDTO("COLLECTES_OVERDUE", InsightSeverity.WARNING, "Collectes à surveiller",
-                    collectes.overdue() + (collectes.overdue() > 1 ? " collectes dont la date prévue est dépassée ne sont pas terminées."
+            insights.add(new InsightDTO("COLLECTES_OVERDUE", InsightSeverity.WARNING, tr("Collectes à surveiller", "Collections to watch"),
+                    tr(collectes.overdue() + (collectes.overdue() > 1 ? " collectes dont la date prévue est dépassée ne sont pas terminées."
                             : " collecte dont la date prévue est dépassée n'est pas terminée."),
+                       collectes.overdue() + (collectes.overdue() > 1 ? " collections past their scheduled date are not completed."
+                            : " collection past its scheduled date is not completed.")),
                     String.valueOf(collectes.overdue()), "/collection-supervision"));
         }
         if (collectes.completedWithoutQuantity() > 0) {
-            insights.add(new InsightDTO("COLLECTED_QUANTITY_MISSING", InsightSeverity.WARNING, "Quantités non déclarées",
-                    collectes.completedWithoutQuantity() + " collecte(s) terminée(s) sans quantité déclarée à la clôture : "
-                            + "la quantité collectée est incomplète.", String.valueOf(collectes.completedWithoutQuantity()),
+            insights.add(new InsightDTO("HARVEST_QUANTITY_MISSING", InsightSeverity.WARNING, tr("Quantités récoltées non saisies", "Harvested quantities not recorded"),
+                    tr(collectes.completedWithoutQuantity() + " collecte(s) terminée(s) sans quantité récoltée saisie par le chef "
+                            + "d'équipe : la production récoltée est incomplète.",
+                       collectes.completedWithoutQuantity() + " completed collection(s) without a harvested quantity recorded by the team "
+                            + "leader: harvested production is incomplete."), String.valueOf(collectes.completedWithoutQuantity()),
                     "/collection-supervision"));
         }
 
         for (PressoirStatsDTO pressoir : pressoirs.items()) {
             Double load = pressoir.loadPercent();
             if (load != null && load > loadThreshold) {
-                insights.add(new InsightDTO("PRESSOIR_HIGH_LOAD", InsightSeverity.CRITICAL, "Pressoir très sollicité",
-                        pressoir.name() + " a reçu " + fr2(pressoir.receivedTonnes()) + " t pour une capacité de "
-                                + fr2(pressoir.capacityTonnes()) + " t sur la période.", fr1(load) + " %", "/mill"));
+                insights.add(new InsightDTO("PRESSOIR_HIGH_LOAD", InsightSeverity.CRITICAL, tr("Pressoir très sollicité", "Heavily loaded mill"),
+                        tr(pressoir.name() + " a reçu " + fr2(pressoir.receivedTonnes()) + " t pour une capacité de "
+                                + fr2(pressoir.capacityTonnes()) + " t sur la période.",
+                           pressoir.name() + " received " + fr2(pressoir.receivedTonnes()) + " t for a capacity of "
+                                + fr2(pressoir.capacityTonnes()) + " t over the period."), pct(load), "/mill"));
             }
         }
         if (pressoirs.items().size() > 1) {
             pressoirs.items().stream().filter(p -> p.id().equals(pressoirs.mostAvailableId())).findFirst()
                     .ifPresent(p -> insights.add(new InsightDTO("PRESSOIR_MOST_AVAILABLE", InsightSeverity.INFO,
-                            "Plus grande capacité disponible", p.name() + " déclare la plus grande capacité disponible"
+                            tr("Plus grande capacité disponible", "Largest available capacity"),
+                            tr(p.name() + " déclare la plus grande capacité disponible"
                                     + (p.capacityUpdatedAt() != null ? " (mise à jour le " + day(p.capacityUpdatedAt()) + ")" : "") + ".",
+                               p.name() + " declares the largest available capacity"
+                                    + (p.capacityUpdatedAt() != null ? " (updated on " + day(p.capacityUpdatedAt()) + ")" : "") + "."),
                             fr2(p.availableTonnes()) + " t", "/pressoirs")));
         }
 
@@ -719,18 +730,23 @@ public class AdminStatsServiceImpl implements AdminStatsService {
                 boolean better = delta > 0;
                 insights.add(new InsightDTO(better ? "QUALITY_UP" : "QUALITY_DOWN",
                         better ? InsightSeverity.SUCCESS : InsightSeverity.WARNING,
-                        better ? "Qualité en amélioration" : "Qualité en recul",
-                        "La part (en poids) des réceptions de qualité excellente ou bonne passe de "
+                        better ? tr("Qualité en amélioration", "Quality improving") : tr("Qualité en recul", "Quality declining"),
+                        tr("La part (en poids) des réceptions de qualité excellente ou bonne passe de "
                                 + fr1(quality.previousGoodSharePercent()) + " % à " + fr1(quality.goodSharePercent()) + " %.",
+                           "The share (by weight) of excellent or good receipts goes from "
+                                + fr1(quality.previousGoodSharePercent()) + "% to " + fr1(quality.goodSharePercent()) + "%."),
                         signed(delta) + " pts", "/mill"));
             }
         }
 
         List<ReceiptByMillDay> refused = receipts.stream().filter(r -> !isReceived(r)).toList();
         if (!refused.isEmpty()) {
-            insights.add(new InsightDTO("RECEIPTS_REFUSED", InsightSeverity.WARNING, "Réceptions refusées",
-                    refused.size() + (refused.size() > 1 ? " réceptions ont été refusées" : " réception a été refusée")
-                            + " au pressoir (" + fr2(tonnes(refused.stream().mapToDouble(ReceiptByMillDay::getWeightKg).sum())) + " t).",
+            String refusedT = fr2(tonnes(refused.stream().mapToDouble(ReceiptByMillDay::getWeightKg).sum()));
+            insights.add(new InsightDTO("RECEIPTS_REFUSED", InsightSeverity.WARNING, tr("Réceptions refusées", "Refused receipts"),
+                    tr(refused.size() + (refused.size() > 1 ? " réceptions ont été refusées" : " réception a été refusée")
+                            + " au pressoir (" + refusedT + " t).",
+                       refused.size() + (refused.size() > 1 ? " receipts were refused" : " receipt was refused")
+                            + " at the mill (" + refusedT + " t)."),
                     String.valueOf(refused.size()), "/pressoirs"));
         }
         return insights;
@@ -738,35 +754,55 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     /* ---------- Outils ---------- */
 
-    private static long countStatus(List<Tour> tours, TourStatus status) {
+    static String qualityLabel(ReceiptQuality quality) {
+        return switch (quality) {
+            case EXCELLENT -> tr("Excellente", "Excellent");
+            case GOOD -> tr("Bonne", "Good");
+            case AVERAGE -> tr("Moyenne", "Average");
+            case POOR -> tr("Faible", "Poor");
+        };
+    }
+
+    /** « 12,5 % » en français, « 12.5% » en anglais. */
+    static String pct(double value) {
+        return fr1(value) + pctSuffix();
+    }
+
+    static String pctSuffix() {
+        return oliveconnectBE.config.Lang.en() ? "%" : " %";
+    }
+
+    static long countStatus(List<Tour> tours, TourStatus status) {
         return tours.stream().filter(t -> t.getStatus() == status).count();
     }
 
-    private static Set<UUID> activeOrchards(List<Tour> tours) {
+    static Set<UUID> activeOrchards(List<Tour> tours) {
         Set<UUID> ids = new HashSet<>();
         tours.forEach(t -> stops(t).forEach(stop -> { if (stop.getOrchardId() != null) ids.add(stop.getOrchardId()); }));
         return ids;
     }
 
-    private static List<TourStop> stops(Tour tour) {
+    static List<TourStop> stops(Tour tour) {
         return tour.getStops() == null ? List.of() : tour.getStops();
     }
 
-    private static LocalDate day(Tour tour) {
+    static LocalDate day(Tour tour) {
         return tour.getScheduledDate().atZone(ResourceTime.ZONE).toLocalDate();
     }
 
     private static String day(Instant instant) {
         LocalDate date = instant.atZone(ResourceTime.ZONE).toLocalDate();
-        return String.format(Locale.FRANCE, "%02d/%02d/%d", date.getDayOfMonth(), date.getMonthValue(), date.getYear());
+        return oliveconnectBE.config.Lang.en()
+                ? String.format("%02d/%02d/%d", date.getMonthValue(), date.getDayOfMonth(), date.getYear())
+                : String.format(Locale.FRANCE, "%02d/%02d/%d", date.getDayOfMonth(), date.getMonthValue(), date.getYear());
     }
 
     /** Éléments dont le jour est dans [bucket[0], bucket[1]). */
-    private static List<Tour> inTours(List<Tour> tours, LocalDate[] bucket) {
+    static List<Tour> inTours(List<Tour> tours, LocalDate[] bucket) {
         return tours.stream().filter(t -> within(day(t), bucket)).toList();
     }
 
-    private static List<ReceiptByMillDay> inReceipts(List<ReceiptByMillDay> receipts, LocalDate[] bucket) {
+    static List<ReceiptByMillDay> inReceipts(List<ReceiptByMillDay> receipts, LocalDate[] bucket) {
         return receipts.stream().filter(r -> within(r.getKey().getReceiptDay(), bucket)).toList();
     }
 
@@ -780,11 +816,11 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         return b.isAfter(a) ? b : a;
     }
 
-    private static long days(LocalDate from, LocalDate to) {
+    static long days(LocalDate from, LocalDate to) {
         return ChronoUnit.DAYS.between(from, to) + 1;
     }
 
-    private static boolean notBlank(String value) {
+    static boolean notBlank(String value) {
         return value != null && !value.isBlank();
     }
 
@@ -797,7 +833,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         return kg == null ? null : tonnes(kg.doubleValue());
     }
 
-    private static double percent(double part, double total) {
+    static double percent(double part, double total) {
         return total > 0 ? round1(part / total * 100) : 0;
     }
 
@@ -805,15 +841,15 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         return Math.round(value * 10) / 10.0;
     }
 
-    private static String fr1(double value) {
-        return String.format(Locale.FRANCE, "%.1f", value);
+    static String fr1(double value) {
+        return String.format(oliveconnectBE.config.Lang.numberLocale(), "%.1f", value);
     }
 
-    private static String fr2(double value) {
-        return String.format(Locale.FRANCE, "%.2f", value);
+    static String fr2(double value) {
+        return String.format(oliveconnectBE.config.Lang.numberLocale(), "%.2f", value);
     }
 
-    private static String signed(double value) {
+    static String signed(double value) {
         return (value > 0 ? "+" : value < 0 ? "−" : "") + fr1(Math.abs(value));
     }
 }

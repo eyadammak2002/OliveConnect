@@ -123,7 +123,7 @@ class ReceiptServiceImplTests {
         UUID tourId = UUID.randomUUID();
         TourResponse completed = new TourResponse(tourId, Instant.now(), TourStatus.COMPLETED, UUID.randomUUID(),
                 "Hichem", null, List.of(), List.of(), null, List.of(), List.of(), List.of(), List.of(),
-                UUID.randomUUID(), "Pressoir Sfax Sud", List.of(), List.of(), null, 900, null, null, null);
+                UUID.randomUUID(), "Pressoir Sfax Sud", List.of(), List.of(), null, 900, 900.0, null, null, null);
         when(tourService.findAll()).thenReturn(List.of(completed));
         when(byTourRepository.findByTour(tourId)).thenReturn(List.of(new oliveconnectBE.entities.ReceiptByTour()));
 
@@ -223,6 +223,6 @@ class ReceiptServiceImplTests {
     private static TourResponse tour(UUID tourId, List<UUID> benneIds) {
         return new TourResponse(tourId, Instant.now(), TourStatus.IN_PROGRESS, null, null, null,
                 List.of(), List.of(), null, List.of(), benneIds, List.of(), List.of(), null, null,
-                List.of(), List.of(), null, null, null, null, null);
+                List.of(), List.of(), null, null, null, null, null, null);
     }
 }

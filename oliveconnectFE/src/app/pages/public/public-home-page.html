@@ -2,7 +2,7 @@
   <!-- ================= NAVBAR ================= -->
   <header class="site-nav" [class.scrolled]="scrolled()" [class.open]="menuOpen()">
     <div class="nav-inner">
-      <a class="brand" routerLink="/" aria-label="OliveConnect, accueil">
+      <a class="brand" routerLink="/" [attr.aria-label]="'pub.homeAria' | t">
         <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
           <circle cx="24" cy="24" r="22.5" stroke="currentColor" stroke-width="2"/>
           <path d="M14 33c8-1 15-8 20-19" stroke="#145A38" stroke-width="1.6" stroke-linecap="round"/>
@@ -12,41 +12,42 @@
         </svg>
         <span class="brand-copy">
           <strong>OliveConnect</strong>
-          <small>Coopérative Oléicole de Sfax</small>
+          <small>{{ 'pub.coop' | t }}</small>
         </span>
       </a>
 
-      <nav class="nav-links" id="main-nav" aria-label="Navigation de la page">
+      <nav class="nav-links" id="main-nav" [attr.aria-label]="'pub.pageNav' | t">
         <a href="#presentation" (click)="goTo($event, 'presentation')">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Présentation
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>{{ 'pub.presentation' | t }}
         </a>
         <a href="#carte" (click)="goTo($event, 'carte')">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>Carte des vergers
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ 'pub.orchardMap' | t }}
         </a>
         <a href="#chiffres" (click)="goTo($event, 'chiffres')">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-6m5 6V9m5 11V4m5 16v-9"/></svg>Chiffres clés
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-6m5 6V9m5 11V4m5 16v-9"/></svg>{{ 'pub.keyFigures' | t }}
         </a>
         <a href="#aide" (click)="goTo($event, 'aide')">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14m0 3h.01"/></svg>Aide en ligne
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14m0 3h.01"/></svg>{{ 'pub.help' | t }}
         </a>
         <div class="nav-actions-mobile">
-          <a class="btn btn-outline" routerLink="/login">Se connecter</a>
-          <a class="btn btn-primary" routerLink="/registration-request">Demander une inscription</a>
+          <a class="btn btn-outline" routerLink="/login">{{ 'pub.login' | t }}</a>
+          <a class="btn btn-primary" routerLink="/registration-request">{{ 'pub.requestSignup' | t }}</a>
         </div>
       </nav>
 
       <div class="nav-actions">
+        <app-language-switcher [compact]="true" />
         <a class="btn btn-outline" routerLink="/login">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Se connecter
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>{{ 'pub.login' | t }}
         </a>
         <a class="btn btn-primary" routerLink="/registration-request">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Demander une inscription
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ 'pub.requestSignup' | t }}
         </a>
       </div>
 
       <button class="burger" type="button" (click)="menuOpen.set(!menuOpen())"
               [attr.aria-expanded]="menuOpen()" aria-controls="main-nav"
-              [attr.aria-label]="menuOpen() ? 'Fermer le menu' : 'Ouvrir le menu'">
+              [attr.aria-label]="(menuOpen() ? 'common.closeMenu' : 'common.openMenu') | t">
         @if (menuOpen()) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         } @else {
@@ -68,41 +69,41 @@
       <div class="container hero-content">
         <span class="badge">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>
-          Coopérative oléicole connectée
+          {{ 'pub.badge' | t }}
         </span>
-        <h1 id="hero-title">Ensemble pour une <em>agriculture durable.</em></h1>
-        <p>Gérez intelligemment vos récoltes d’olives, coordonnez-vous avec notre coopérative et contribuez à une agriculture plus durable à Sfax.</p>
+        <h1 id="hero-title">{{ 'pub.hero1' | t }} <em>{{ 'pub.hero2' | t }}</em></h1>
+        <p>{{ 'pub.heroText' | t }}</p>
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" routerLink="/registration-request">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>
-            Devenir agriculteur adhérent
+            {{ 'pub.becomeMember' | t }}
             <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
           </a>
           <a class="btn btn-outline btn-lg" href="#carte" (click)="goTo($event, 'carte')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>
-            Explorer la carte des vergers
+            {{ 'pub.exploreMap' | t }}
           </a>
         </div>
       </div>
-      <div class="hero-dots" role="group" aria-label="Images de la bannière">
+      <div class="hero-dots" role="group" [attr.aria-label]="'pub.bannerImages' | t">
         @for (slide of heroSlides; track slide) {
           <button type="button" [class.active]="activeSlide() === slide" (click)="goToSlide(slide)"
-                  [attr.aria-label]="'Afficher l’image ' + (slide + 1)" [attr.aria-current]="activeSlide() === slide"></button>
+                  [attr.aria-label]="'pub.showImage' | t: { n: slide + 1 }" [attr.aria-current]="activeSlide() === slide"></button>
         }
       </div>
     </section>
 
     <!-- ================= CHIFFRES CLÉS ================= -->
-    <section class="container stats" id="chiffres" aria-label="Chiffres clés de la coopérative" data-reveal>
+    <section class="container stats" id="chiffres" [attr.aria-label]="'pub.statsAria' | t" data-reveal>
       <article class="stat">
         <span class="stat-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M12 22v-6"/><path d="M12 16a6 6 0 0 1-6-6 6 6 0 0 1 3-5.2A4 4 0 0 1 16.5 6 5 5 0 0 1 18 15.5 5.9 5.9 0 0 1 12 16Z"/></svg>
         </span>
         <div class="stat-copy">
-          @if (stats()) { <strong>{{ shownOrchards() | number }}</strong> }
+          @if (stats()) { <strong>{{ shownOrchards() | lnumber }}</strong> }
           @else { <strong class="na">{{ statsLoading() ? '…' : '—' }}</strong> }
-          <span>Vergers adhérents</span>
-          @if (statsError()) { <small>Donnée indisponible</small> }
+          <span>{{ 'pub.memberOrchards' | t }}</span>
+          @if (statsError()) { <small>{{ 'pub.unavailable' | t }}</small> }
         </div>
       </article>
       <article class="stat">
@@ -110,10 +111,10 @@
           <svg viewBox="0 0 24 24"><path d="M3 21h18M4 21V10l5 3V10l5 3V5h3v16"/><path d="M8 17h1m4 0h1"/></svg>
         </span>
         <div class="stat-copy">
-          @if (stats()) { <strong>{{ shownMills() | number }}</strong> }
+          @if (stats()) { <strong>{{ shownMills() | lnumber }}</strong> }
           @else { <strong class="na">{{ statsLoading() ? '…' : '—' }}</strong> }
-          <span>Pressoirs partenaires</span>
-          @if (statsError()) { <small>Donnée indisponible</small> }
+          <span>{{ 'pub.partnerMills' | t }}</span>
+          @if (statsError()) { <small>{{ 'pub.unavailable' | t }}</small> }
         </div>
       </article>
       <article class="stat">
@@ -121,11 +122,11 @@
           <svg viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="6" ry="7"/><path d="M12 7c0-2 1-3.5 3-4.5M12 7c-1.5-1.8-3.5-2.4-5.5-2"/></svg>
         </span>
         <div class="stat-copy">
-          @if (stats()) { <strong>{{ shownVarieties() | number }}</strong> }
+          @if (stats()) { <strong>{{ shownVarieties() | lnumber }}</strong> }
           @else { <strong class="na">{{ statsLoading() ? '…' : '—' }}</strong> }
-          <span>Variétés d’olives</span>
+          <span>{{ 'pub.varieties' | t }}</span>
           @if (stats()?.varieties?.length) { <small>{{ stats()!.varieties.slice(0, 3).join(', ') }}</small> }
-          @else if (statsError()) { <small>Donnée indisponible</small> }
+          @else if (statsError()) { <small>{{ 'pub.unavailable' | t }}</small> }
         </div>
       </article>
       <article class="stat">
@@ -134,19 +135,19 @@
         </span>
         <div class="stat-copy">
           @if (stats()?.harvestedKgSeason != null) {
-            <strong>{{ shownHarvest() | number:(harvestUnit() === 't' ? '1.0-1' : '1.0-0') }} <em>{{ harvestUnit() }}</em></strong>
+            <strong>{{ shownHarvest() | lnumber:(harvestUnit() === 't' ? '1.0-1' : '1.0-0') }} <em>{{ harvestUnit() }}</em></strong>
           } @else {
             <strong class="na">{{ statsLoading() ? '…' : '—' }}</strong>
           }
-          <span>Récolte cette saison</span>
-          <small>{{ stats() ? (stats()!.harvestedKgSeason == null ? 'Aucune réception enregistrée' : seasonLabel()) : (statsError() ? 'Donnée indisponible' : '') }}</small>
+          <span>{{ 'pub.seasonHarvest' | t }}</span>
+          <small>{{ stats() ? (stats()!.harvestedKgSeason == null ? ('pub.noReception' | t) : seasonLabel()) : (statsError() ? ('pub.unavailable' | t) : '') }}</small>
         </div>
       </article>
     </section>
 
     <!-- ================= CARTE DES VERGERS ================= -->
     <section class="container section" id="carte" aria-labelledby="map-title" data-reveal>
-      <div class="showcase" aria-roledescription="carrousel" aria-label="Découvrir la coopérative"
+      <div class="showcase" [attr.aria-roledescription]="'pub.carousel' | t" [attr.aria-label]="'pub.discover' | t"
            (mouseenter)="pauseGallery(true)" (mouseleave)="pauseGallery(false)" (focusin)="pauseGallery(true)" (focusout)="pauseGallery(false)">
         <div class="showcase-track">
           @for (card of showcaseCards(); track card.key + '-' + activePhoto(); let i = $index) {
@@ -171,62 +172,62 @@
             </article>
           }
         </div>
-        <button type="button" class="sc-nav prev" (click)="goToPhoto(activePhoto() - 1)" aria-label="Précédent">
+        <button type="button" class="sc-nav prev" (click)="goToPhoto(activePhoto() - 1)" [attr.aria-label]="'pub.previous' | t">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg>
         </button>
-        <button type="button" class="sc-nav next" (click)="goToPhoto(activePhoto() + 1)" aria-label="Suivant">
+        <button type="button" class="sc-nav next" (click)="goToPhoto(activePhoto() + 1)" [attr.aria-label]="'pub.next' | t">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
         </button>
         <div class="sc-dots">
           @for (card of gallery; track card.key; let i = $index) {
             <button type="button" [class.active]="activePhoto() === i" (click)="goToPhoto(i)"
-                    [attr.aria-label]="'Afficher : ' + card.title" [attr.aria-current]="activePhoto() === i"></button>
+                    [attr.aria-label]="'pub.showCard' | t: { title: card.title }" [attr.aria-current]="activePhoto() === i"></button>
           }
         </div>
       </div>
 
       <div class="section-head">
-        <span class="kicker">Carte interactive</span>
-        <h2 id="map-title">Découvrez nos <em>vergers</em></h2>
-        <p>Explorez les parcelles publiques de notre coopérative et découvrez la richesse de notre patrimoine oléicole.</p>
+        <span class="kicker">{{ 'pub.interactiveMap' | t }}</span>
+        <h2 id="map-title">{{ 'pub.mapTitle1' | t }} <em>{{ 'pub.mapTitle2' | t }}</em></h2>
+        <p>{{ 'pub.mapText' | t }}</p>
       </div>
 
 
       <div class="map-card">
-        <div class="map-filters" role="group" aria-label="Filtrer les vergers">
+        <div class="map-filters" role="group" [attr.aria-label]="'pub.filterOrchards' | t">
           <label class="select">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg>
-            <span class="sr-only">Variété</span>
+            <span class="sr-only">{{ 'pub.variety' | t }}</span>
             <select [value]="varietyFilter()" (change)="varietyFilter.set($any($event.target).value)">
-              <option value="ALL">Toutes les variétés</option>
+              <option value="ALL">{{ 'pub.allVarieties' | t }}</option>
               @for (variety of varietyOptions(); track variety) {
-                <option [value]="variety">Variété {{ variety }}</option>
+                <option [value]="variety">{{ 'pub.varietyOpt' | t: { name: variety } }}</option>
               }
             </select>
           </label>
           <label class="select">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 6c0-2 1-3 3-4"/></svg>
-            <span class="sr-only">Maturité</span>
+            <span class="sr-only">{{ 'pub.maturityLbl' | t }}</span>
             <select [value]="maturityFilter()" (change)="maturityFilter.set($any($event.target).value)">
-              <option value="ALL">Tous les niveaux de maturité</option>
+              <option value="ALL">{{ 'pub.allMaturities' | t }}</option>
               @for (m of maturityLegend; track m.key) { <option [value]="m.key">{{ m.label }}</option> }
             </select>
           </label>
           <label class="select">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
-            <span class="sr-only">Statut de récolte</span>
+            <span class="sr-only">{{ 'pub.harvestStatus' | t }}</span>
             <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
-              <option value="ALL">Tous les statuts</option>
-              <option value="ACTIVE">En attente de récolte</option>
-              <option value="HARVESTING">Récolte en cours</option>
+              <option value="ALL">{{ 'pub.allStatuses' | t }}</option>
+              <option value="ACTIVE">{{ 'pub.status.ACTIVE' | t }}</option>
+              <option value="HARVESTING">{{ 'pub.status.HARVESTING' | t }}</option>
             </select>
           </label>
           @if (hasFilters()) {
-            <button type="button" class="reset" (click)="resetFilters()">Réinitialiser</button>
+            <button type="button" class="reset" (click)="resetFilters()">{{ 'common.reset' | t }}</button>
           }
         </div>
 
-        <ul class="legend" aria-label="Légende des marqueurs">
+        <ul class="legend" [attr.aria-label]="'pub.markerLegend' | t">
           @for (m of maturityLegend; track m.key) {
             <li><i [style.background]="m.color"></i>{{ m.label }}</li>
           }
@@ -234,24 +235,24 @@
 
         <div class="map-layout">
           <div class="map-frame">
-            <div #mapElement class="map" role="application" aria-label="Carte des vergers publics autour de Sfax"></div>
+            <div #mapElement class="map" role="application" [attr.aria-label]="'pub.mapAria' | t"></div>
             @if (orchardsLoading()) {
-              <div class="map-overlay" role="status">Chargement des vergers…</div>
+              <div class="map-overlay" role="status">{{ 'pub.loadingOrchards' | t }}</div>
             } @else if (orchardsError()) {
-              <div class="map-overlay error" role="alert">{{ orchardsError() }}</div>
+              <div class="map-overlay error" role="alert">{{ orchardsError() | t }}</div>
             } @else if (!filteredOrchards().length) {
               <div class="map-overlay">
-                <strong>Aucun verger ne correspond à vos filtres.</strong>
-                @if (hasFilters()) { <button type="button" class="reset" (click)="resetFilters()">Réinitialiser les filtres</button> }
+                <strong>{{ 'pub.noMatch' | t }}</strong>
+                @if (hasFilters()) { <button type="button" class="reset" (click)="resetFilters()">{{ 'common.resetFilters' | t }}</button> }
               </div>
             }
           </div>
 
-          <aside class="orchard-list" aria-label="Vergers affichés">
+          <aside class="orchard-list" [attr.aria-label]="'pub.shownAria' | t">
             <div class="orchard-list-head">
-              <strong>{{ filteredOrchards().length }}</strong> verger{{ filteredOrchards().length > 1 ? 's' : '' }} affiché{{ filteredOrchards().length > 1 ? 's' : '' }}
+              <strong>{{ filteredOrchards().length }}</strong> {{ 'pub.shown' | t: { count: filteredOrchards().length } }}
               @if (filteredOrchards().length > locatedOrchards().length) {
-                <small>{{ filteredOrchards().length - locatedOrchards().length }} sans localisation</small>
+                <small>{{ 'pub.noLocation' | t: { count: filteredOrchards().length - locatedOrchards().length } }}</small>
               }
             </div>
             <ul>
@@ -260,7 +261,7 @@
                   <i [style.background]="markerColor(orchard.maturityStatus)"></i>
                   <div>
                     <strong>{{ orchard.name }}</strong>
-                    <small>{{ orchard.delegation }} · {{ orchard.area | number:'1.0-2' }} ha</small>
+                    <small>{{ orchard.delegation }} · {{ orchard.area | lnumber:'1.0-2' }} ha</small>
                   </div>
                 </li>
               }
@@ -269,7 +270,7 @@
         </div>
         <p class="privacy-note">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          Les positions sont approximatives (≈ 1 km) et aucune donnée personnelle des agriculteurs n’est publiée.
+          {{ 'pub.privacy' | t }}
         </p>
       </div>
     </section>
@@ -278,34 +279,34 @@
     <section class="section steps-section" id="fonctionnement" aria-labelledby="steps-title">
       <div class="container" data-reveal>
         <div class="section-head center">
-          <span class="kicker">Notre fonctionnement</span>
-          <h2 id="steps-title">Comment fonctionne <em>OliveConnect</em> ?</h2>
-          <p>Une organisation intelligente pour accompagner chaque étape de votre récolte.</p>
+          <span class="kicker">{{ 'pub.howKicker' | t }}</span>
+          <h2 id="steps-title">{{ 'pub.stepsTitle1' | t }} <em>OliveConnect</em> {{ 'pub.stepsTitle2' | t }}</h2>
+          <p>{{ 'pub.howText' | t }}</p>
         </div>
         <ol class="steps">
           <li>
             <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22v-9"/><path d="M12 13C12 8 9 5 4 5c0 5 3 8 8 8Zm0-2c0-5 3-8 8-8 0 5-3 8-8 8Z"/></svg></span>
-            <span class="step-num">Étape 1</span>
-            <h3>Inscription et enregistrement</h3>
-            <p>L’agriculteur rejoint la coopérative et déclare ses vergers.</p>
+            <span class="step-num">{{ 'pub.step1' | t }}</span>
+            <h3>{{ 'pub.s1t' | t }}</h3>
+            <p>{{ 'pub.s1x' | t }}</p>
           </li>
           <li>
             <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg></span>
-            <span class="step-num">Étape 2</span>
-            <h3>Déclaration et alertes terrain</h3>
-            <p>Déclaration de la maturité des olives et signalement des besoins de récolte.</p>
+            <span class="step-num">{{ 'pub.step2' | t }}</span>
+            <h3>{{ 'pub.s2t' | t }}</h3>
+            <p>{{ 'pub.s2x' | t }}</p>
           </li>
           <li>
             <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17V9h7l2 4h6a3 3 0 0 1 3 3v1"/><path d="M5 9V5h4v4"/><circle cx="7" cy="17.5" r="2.5"/><circle cx="18" cy="17.5" r="2"/></svg></span>
-            <span class="step-num">Étape 3</span>
-            <h3>Collecte organisée</h3>
-            <p>Planification des tournées de collecte avec les équipes et les équipements.</p>
+            <span class="step-num">{{ 'pub.step3' | t }}</span>
+            <h3>{{ 'pub.s3t' | t }}</h3>
+            <p>{{ 'pub.s3x' | t }}</p>
           </li>
           <li>
             <span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M4 21V10l5 3V10l5 3V5h3v16"/><path d="M8 17h1m4 0h1"/></svg></span>
-            <span class="step-num">Étape 4</span>
-            <h3>Acheminement au pressoir</h3>
-            <p>Pesée, contrôle qualité et suivi des rendements.</p>
+            <span class="step-num">{{ 'pub.step4' | t }}</span>
+            <h3>{{ 'pub.s4t' | t }}</h3>
+            <p>{{ 'pub.s4x' | t }}</p>
           </li>
         </ol>
       </div>
@@ -313,25 +314,25 @@
 
     <!-- ================= ENGAGEMENT ================= -->
     <section class="container section engagement" id="engagement" aria-labelledby="engagement-title" data-reveal>
-      <div class="engagement-photo" role="img" aria-label="Récolte des olives dans une oliveraie tunisienne">
+      <div class="engagement-photo" role="img" [attr.aria-label]="'pub.photoAria' | t">
         <span class="photo-tag">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>
-          Oliveraies de la région de Sfax
+          {{ 'pub.sfaxGroves' | t }}
         </span>
       </div>
       <div class="engagement-copy">
-        <span class="kicker">La coopérative</span>
-        <h2 id="engagement-title">Notre engagement pour une <em>oléiculture durable</em></h2>
-        <p>OliveConnect relie les agriculteurs, les équipes de collecte et les pressoirs de la coopérative sur une même plateforme, pour mieux coordonner les récoltes et suivre chaque étape de la filière oléicole.</p>
+        <span class="kicker">{{ 'pub.coopKicker' | t }}</span>
+        <h2 id="engagement-title">{{ 'pub.engTitle1' | t }} <em>{{ 'pub.engTitle2' | t }}</em></h2>
+        <p>{{ 'pub.engText' | t }}</p>
         <ul class="engagement-points">
           <li><span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.3a3.2 3.2 0 0 1 0 5.9M18 14.4c2 .8 3.5 2.8 3.5 5.6"/></svg></span>
-            <div><strong>Accompagnement des agriculteurs</strong><small>Un suivi de la déclaration des vergers jusqu’à la livraison.</small></div></li>
+            <div><strong>{{ 'pub.e1t' | t }}</strong><small>{{ 'pub.e1x' | t }}</small></div></li>
           <li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 10-7 8-16zM4 21c3-6 7-9 12-12"/></svg></span>
-            <div><strong>Valorisation des vergers</strong><small>Maturité, variétés et superficies suivies parcelle par parcelle.</small></div></li>
+            <div><strong>{{ 'pub.e2t' | t }}</strong><small>{{ 'pub.e2x' | t }}</small></div></li>
           <li><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></svg></span>
-            <div><strong>Organisation des récoltes</strong><small>Créneaux, tournées et ressources planifiés au bon moment.</small></div></li>
+            <div><strong>{{ 'pub.e3t' | t }}</strong><small>{{ 'pub.e3x' | t }}</small></div></li>
           <li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20v-6m5 6V9m5 11V4m5 16v-9"/></svg></span>
-            <div><strong>Modernisation de la filière</strong><small>Des données partagées pour mieux décider, de l’arbre au pressoir.</small></div></li>
+            <div><strong>{{ 'pub.e4t' | t }}</strong><small>{{ 'pub.e4x' | t }}</small></div></li>
         </ul>
       </div>
     </section>
@@ -344,12 +345,12 @@
         <g fill="#6F9F35"><ellipse cx="62" cy="104" rx="8" ry="10" transform="rotate(-20 62 104)"/><ellipse cx="80" cy="100" rx="7" ry="9.5" transform="rotate(-15 80 100)"/></g>
       </svg>
       <div class="cta-copy">
-        <h2 id="cta-title">Rejoignez la communauté <em>OliveConnect</em></h2>
-        <p>Devenez membre de notre coopérative et participez au développement d’une agriculture oléicole durable.</p>
+        <h2 id="cta-title">{{ 'pub.ctaTitle' | t }} <em>OliveConnect</em></h2>
+        <p>{{ 'pub.ctaText' | t }}</p>
       </div>
       <a class="btn btn-primary btn-lg" routerLink="/registration-request">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8m11-2v8m-4-4h8"/></svg>
-        Demander mon inscription
+        {{ 'pub.ctaBtn' | t }}
         <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
       </a>
     </section>
@@ -357,42 +358,42 @@
     <!-- ================= AIDE EN LIGNE ================= -->
     <section class="container section help" id="aide" aria-labelledby="help-title" data-reveal>
       <div class="section-head center">
-        <span class="kicker">Aide en ligne</span>
-        <h2 id="help-title">Besoin d’un <em>coup de main</em> ?</h2>
-        <p>Les réponses aux questions les plus fréquentes sur la plateforme et la coopérative.</p>
+        <span class="kicker">{{ 'pub.help' | t }}</span>
+        <h2 id="help-title">{{ 'pub.helpTitle1' | t }} <em>{{ 'pub.helpTitle2' | t }}</em> ?</h2>
+        <p>{{ 'pub.helpText' | t }}</p>
       </div>
       <div class="help-grid">
         <details id="guide-inscription">
-          <summary>Comment devenir agriculteur adhérent ?</summary>
+          <summary>{{ 'pub.q1' | t }}</summary>
           <ol>
-            <li>Cliquez sur <a routerLink="/registration-request">Demander une inscription</a>.</li>
-            <li>Renseignez vos informations personnelles et celles de votre exploitation.</li>
-            <li>Joignez un justificatif (PDF, JPG ou PNG, 5 Mo maximum) puis envoyez la demande.</li>
-            <li>Un administrateur examine votre dossier ; vous recevez une invitation par e-mail pour activer votre compte.</li>
+            <li>{{ 'pub.help1a' | t }} <a routerLink="/registration-request">{{ 'pub.requestSignup' | t }}</a>.</li>
+            <li>{{ 'pub.help1b' | t }}</li>
+            <li>{{ 'pub.help1c' | t }}</li>
+            <li>{{ 'pub.help1d' | t }}</li>
           </ol>
         </details>
         <details id="guide-carte">
-          <summary>Comment consulter la carte des vergers ?</summary>
-          <p>Utilisez les filtres par variété, niveau de maturité et statut de récolte, puis cliquez sur un marqueur pour afficher la superficie, la variété, la maturité et le statut du verger. Les positions sont volontairement approximatives pour protéger les exploitations.</p>
+          <summary>{{ 'pub.q2' | t }}</summary>
+          <p>{{ 'pub.a2' | t }}</p>
         </details>
         <details id="guide-maturite">
-          <summary>Que signifient les niveaux de maturité ?</summary>
+          <summary>{{ 'pub.q3' | t }}</summary>
           <ul class="help-legend">
             @for (m of maturityLegend; track m.key) { <li><i [style.background]="m.color"></i>{{ m.label }}</li> }
           </ul>
-          <p>La maturité est déclarée par l’agriculteur pour chaque verger. Une maturité optimale ou une récolte urgente déclenche la planification d’une collecte.</p>
+          <p>{{ 'pub.a3' | t }}</p>
         </details>
         <details id="guide-fonctionnement">
-          <summary>Comment fonctionne la coopérative ?</summary>
-          <p>L’agriculteur déclare ses vergers et demande une récolte sur un créneau. Le responsable de collecte organise les tournées (équipes, tracteurs, bennes), le chef d’équipe réalise la récolte et le pressoir réceptionne, pèse et contrôle la qualité des olives.</p>
+          <summary>{{ 'pub.q4' | t }}</summary>
+          <p>{{ 'pub.a4' | t }}</p>
         </details>
         <details id="faq">
-          <summary>Mes données personnelles sont-elles publiques ?</summary>
-          <p>Non. Le public ne voit que le nom du verger, sa zone, sa superficie, ses variétés et sa maturité. Le nom, le téléphone et l’adresse des agriculteurs ne sont jamais affichés.</p>
+          <summary>{{ 'pub.q5' | t }}</summary>
+          <p>{{ 'pub.a5' | t }}</p>
         </details>
         <details>
-          <summary>J’ai déjà un compte, comment me connecter ?</summary>
-          <p>Utilisez le bouton <a routerLink="/login">Se connecter</a> en haut de la page avec l’adresse e-mail de votre invitation. En cas d’oubli du mot de passe, contactez l’administrateur de la coopérative.</p>
+          <summary>{{ 'pub.q6' | t }}</summary>
+          <p>{{ 'pub.help6a' | t }} <a routerLink="/login">{{ 'pub.login' | t }}</a> {{ 'pub.help6b' | t }}</p>
         </details>
       </div>
     </section>
@@ -402,7 +403,7 @@
   <footer class="footer">
     <div class="container footer-grid">
       <div class="footer-brand">
-        <a class="brand brand-light" routerLink="/" aria-label="OliveConnect, accueil">
+        <a class="brand brand-light" routerLink="/" [attr.aria-label]="'pub.homeAria' | t">
           <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
             <circle cx="24" cy="24" r="22.5" stroke="currentColor" stroke-width="2"/>
             <path d="M14 33c8-1 15-8 20-19" stroke="#E6EFD6" stroke-width="1.6" stroke-linecap="round"/>
@@ -410,9 +411,9 @@
             <ellipse cx="25" cy="21" rx="5" ry="2.4" transform="rotate(-45 25 21)" fill="#91B94A"/>
             <ellipse cx="31" cy="16" rx="4.4" ry="2.1" transform="rotate(-55 31 16)" fill="#91B94A"/>
           </svg>
-          <span class="brand-copy"><strong>OliveConnect</strong><small>Coopérative Oléicole de Sfax</small></span>
+          <span class="brand-copy"><strong>OliveConnect</strong><small>{{ 'pub.coop' | t }}</small></span>
         </a>
-        <p>Une agriculture connectée pour une oléiculture durable.</p>
+        <p>{{ 'pub.footerText' | t }}</p>
         <!-- TODO : renseigner les vraies URL des réseaux sociaux de la coopérative -->
         <div class="social">
           <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v7h4v-7h3l1-4h-4V8z"/></svg></a>
@@ -422,44 +423,44 @@
       </div>
 
       <nav aria-labelledby="footer-links">
-        <h2 id="footer-links">Liens utiles</h2>
+        <h2 id="footer-links">{{ 'pub.links' | t }}</h2>
         <ul>
-          <li><a href="#presentation" (click)="goTo($event, 'presentation')">Accueil</a></li>
-          <li><a href="#presentation" (click)="goTo($event, 'presentation')">Présentation</a></li>
-          <li><a href="#carte" (click)="goTo($event, 'carte')">Carte des vergers</a></li>
-          <li><a href="#chiffres" (click)="goTo($event, 'chiffres')">Chiffres clés</a></li>
-          <li><a href="#contact" (click)="goTo($event, 'contact')">Contact</a></li>
+          <li><a href="#presentation" (click)="goTo($event, 'presentation')">{{ 'pub.home' | t }}</a></li>
+          <li><a href="#presentation" (click)="goTo($event, 'presentation')">{{ 'pub.presentation' | t }}</a></li>
+          <li><a href="#carte" (click)="goTo($event, 'carte')">{{ 'pub.orchardMap' | t }}</a></li>
+          <li><a href="#chiffres" (click)="goTo($event, 'chiffres')">{{ 'pub.keyFigures' | t }}</a></li>
+          <li><a href="#contact" (click)="goTo($event, 'contact')">{{ 'pub.contact' | t }}</a></li>
         </ul>
       </nav>
 
       <nav aria-labelledby="footer-resources">
-        <h2 id="footer-resources">Ressources</h2>
+        <h2 id="footer-resources">{{ 'pub.resources' | t }}</h2>
         <ul>
-          <li><a href="#guide-inscription" (click)="goTo($event, 'aide')">Guide d’utilisation</a></li>
-          <li><a href="#aide" (click)="goTo($event, 'aide')">Aide en ligne</a></li>
-          <li><a href="#faq" (click)="goTo($event, 'aide')">FAQ</a></li>
-          <li><a href="#guide-maturite" (click)="goTo($event, 'aide')">Conseils agricoles</a></li>
-          <li><a href="#guide-fonctionnement" (click)="goTo($event, 'aide')">Documentation</a></li>
+          <li><a href="#guide-inscription" (click)="goTo($event, 'aide')">{{ 'pub.guide' | t }}</a></li>
+          <li><a href="#aide" (click)="goTo($event, 'aide')">{{ 'pub.help' | t }}</a></li>
+          <li><a href="#faq" (click)="goTo($event, 'aide')">{{ 'pub.faq' | t }}</a></li>
+          <li><a href="#guide-maturite" (click)="goTo($event, 'aide')">{{ 'pub.advice' | t }}</a></li>
+          <li><a href="#guide-fonctionnement" (click)="goTo($event, 'aide')">{{ 'pub.docs' | t }}</a></li>
         </ul>
       </nav>
 
       <div id="contact" aria-labelledby="footer-contact">
-        <h2 id="footer-contact">Contact</h2>
+        <h2 id="footer-contact">{{ 'pub.contact' | t }}</h2>
         <ul class="contact">
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>Sfax, Tunisie</li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Campagne oléicole : d’octobre à février</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ 'pub.city' | t }}</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ 'pub.campaign' | t }}</li>
         </ul>
       </div>
     </div>
 
     <div class="footer-bottom">
       <div class="container footer-bottom-inner">
-        <span>© {{ currentYear }} OliveConnect. Tous droits réservés.</span>
+        <span>© {{ currentYear }} OliveConnect. {{ 'pub.rights' | t }}</span>
         <span class="footer-legal">
-          <a href="#faq" (click)="goTo($event, 'aide')">Politique de confidentialité</a>
-          <a href="#aide" (click)="goTo($event, 'aide')">Conditions d’utilisation</a>
+          <a href="#faq" (click)="goTo($event, 'aide')">{{ 'pub.privacyPolicy' | t }}</a>
+          <a href="#aide" (click)="goTo($event, 'aide')">{{ 'pub.terms' | t }}</a>
         </span>
-        <em>Cultivons ensemble un avenir durable</em>
+        <em>{{ 'pub.motto' | t }}</em>
       </div>
     </div>
   </footer>

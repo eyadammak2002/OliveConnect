@@ -1,3 +1,5 @@
+import { LanguageSwitcher } from '../../i18n/language-switcher';
+import { TranslatePipe } from '../../i18n/i18n.pipes';
 import { Component, inject, signal } from '@angular/core';
 import { ElementRef, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -7,7 +9,7 @@ import { AuthService } from '../../services/auth.service';
 @Component({
   selector: 'app-registration-request-page',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [LanguageSwitcher, TranslatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './registration-request-page.html',
   styleUrls: ['./auth-light.css', './registration-request-page.css'],
 })
@@ -64,7 +66,7 @@ export class RegistrationRequestPage {
   private selectSupportingDocument(file: File | null): void {
     if (file && !/\.(pdf|jpe?g|png)$/i.test(file.name)) {
       this.supportingDocument.set(null);
-      this.error.set('Le justificatif doit être au format PDF, JPG ou PNG.');
+      this.error.set('auth.reg.errFormat');
       if (this.supportingDocumentInput) {
         this.supportingDocumentInput.nativeElement.value = '';
       }
@@ -81,11 +83,11 @@ export class RegistrationRequestPage {
     }
     const document = this.supportingDocument();
     if (!document) {
-      this.error.set('Veuillez joindre un justificatif au format PDF, JPG ou PNG.');
+      this.error.set('auth.reg.errMissing');
       return;
     }
     if (document.size > 5 * 1024 * 1024) {
-      this.error.set('Le justificatif ne doit pas dépasser 5 Mo.');
+      this.error.set('auth.reg.errSize');
       return;
     }
 
@@ -95,7 +97,8 @@ export class RegistrationRequestPage {
     this.authService.requestRegistration(this.form.getRawValue(), document).subscribe({
       next: ({ message }) => {
         this.loading.set(false);
-        this.success.set(message);
+        this.success.set('auth.reg.sent');
+        void message;
         this.form.reset();
         this.supportingDocument.set(null);
         if (this.supportingDocumentInput) {
@@ -106,8 +109,8 @@ export class RegistrationRequestPage {
         this.loading.set(false);
         this.error.set(response.error?.error ?? (
           response.status === 409
-            ? 'Une demande existe déjà pour cette adresse, ou un compte l’utilise déjà.'
-            : 'Impossible d’envoyer la demande. Réessayez plus tard.'
+            ? 'auth.reg.errExists'
+            : 'auth.reg.errSend'
         ));
       },
     });

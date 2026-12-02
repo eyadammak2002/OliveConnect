@@ -152,7 +152,7 @@ class AdminStatsServiceImplTests {
     /* ---------- Agrégats ---------- */
 
     @Test
-    void keepsHarvestedCollectedAndReceivedQuantitiesDistinct() {
+    void keepsHarvestedAndReceivedQuantitiesDistinct() {
         TourAll completed = tour(TourStatus.COMPLETED, nov(10), 4200, mill,
                 stop(orchardA, "Jnen A", 3000.0), stop(orchardB, "Jnen B", 1000.0));
         tours.add(completed);
@@ -182,14 +182,12 @@ class AdminStatsServiceImplTests {
         assertEquals(Granularity.DAY, stats.period().granularity());
         assertNotNull(stats.period().dataUpdatedAt());
 
-        // Récolté (saisies par verger, annulée exclue) : 3 + 1 + 0,5 t contre 5 t.
+        // Récolté : les saisies par verger font foi (3 + 1 t, le total de clôture 4,2 t n'est pas ajouté) + 0,5 t
+        // saisis sur la collecte en cours ; annulée exclue ; contre 5 t. Une collecte terminée sans quantité saisie.
         assertEquals(4.5, stats.kpis().harvested().value());
         assertEquals(5.0, stats.kpis().harvested().previous());
         assertEquals(-10.0, stats.kpis().harvested().variationPercent());
-        // Collecté (déclaré à la clôture des terminées) : 4,2 t contre 5 t ; une collecte terminée sans quantité.
-        assertEquals(4.2, stats.kpis().collected().value());
-        assertEquals(-16.0, stats.kpis().collected().variationPercent());
-        assertNotNull(stats.kpis().collected().coverage());
+        assertNotNull(stats.kpis().harvested().coverage());
         // Réceptionné : poids non refusé.
         assertEquals(30.0, stats.kpis().received().value());
         assertEquals(10.0, stats.kpis().received().previous());
@@ -202,10 +200,8 @@ class AdminStatsServiceImplTests {
         assertNull(stats.activity().get(0).harvestedTonnes());
         assertEquals(0.0, stats.activity().get(0).previousHarvestedTonnes());
         assertEquals(4.0, stats.activity().get(9).harvestedTonnes());
-        assertEquals(4.2, stats.activity().get(9).collectedTonnes());
         assertEquals(1, stats.activity().get(9).completedCollectes());
         assertEquals(5.0, stats.activity().get(14).previousHarvestedTonnes());
-        assertEquals(5.0, stats.activity().get(14).previousCollectedTonnes());
         assertEquals(28.0, stats.activity().get(11).receivedTonnes());
 
         // Vergers.
@@ -252,13 +248,13 @@ class AdminStatsServiceImplTests {
         assertEquals(50.0, stats.collectes().completionRatePercent());
         assertEquals(1L, stats.collectes().previousCompleted());
         assertEquals(100.0, stats.collectes().previousCompletionRatePercent());
-        assertEquals(4.2, stats.collectes().collectedTonnes());
+        assertEquals(4.5, stats.collectes().harvestedTonnes());
         assertEquals(1, stats.collectes().completedWithoutQuantity());
         assertEquals(90.0, stats.collectes().averageDurationMinutes());
         assertEquals(1, stats.collectes().buckets().get(11).cancelled());
 
         assertEquals(List.of("PRODUCTION_STABLE", "TOP_ORCHARD", "ORCHARDS_INACTIVE", "COLLECTES_COMPLETION",
-                "COLLECTES_OVERDUE", "COLLECTED_QUANTITY_MISSING", "PRESSOIR_HIGH_LOAD", "QUALITY_UP", "RECEIPTS_REFUSED"),
+                "COLLECTES_OVERDUE", "HARVEST_QUANTITY_MISSING", "PRESSOIR_HIGH_LOAD", "QUALITY_UP", "RECEIPTS_REFUSED"),
                 stats.insights().stream().map(InsightDTO::code).toList());
         assertTrue(stats.insights().stream().allMatch(i -> i.link() != null && i.message() != null));
     }
@@ -272,7 +268,6 @@ class AdminStatsServiceImplTests {
         AdminStatsResponse stats = service.stats("month", null, null, null, null, TODAY);
 
         assertNull(stats.kpis().harvested().value());
-        assertNull(stats.kpis().collected().value());
         assertNull(stats.orchards().totalTonnes());
         assertNull(stats.orchards().ranking().get(0).harvestedTonnes());
         assertNull(stats.orchards().ranking().get(0).contributionPercent());
@@ -281,6 +276,33 @@ class AdminStatsServiceImplTests {
         assertNull(stats.orchards().ranking().get(0).variationPercent());
         assertNull(stats.kpis().harvested().variationPercent());
         assertEquals(1.0, stats.kpis().orchards().value());
+    }
+
+    @Test
+    void declaredTotalCountsOnlyWithoutPerOrchardEntriesAndNeverIncludesReceptions() {
+        // Collecte terminée sans saisie par verger : le total déclaré par le chef d'équipe fait foi (non attribuable).
+        tours.add(tour(TourStatus.COMPLETED, nov(10), 3000, mill, stop(orchardA, "Jnen A", null)));
+        // Collecte planifiée et collecte en cours sans saisie : rien n'est récolté.
+        tours.add(tour(TourStatus.PLANNED, nov(26), null, mill, stop(orchardB, "Jnen B", null)));
+        tours.add(tour(TourStatus.IN_PROGRESS, nov(27), null, mill, stop(orchardC, "Jnen C", null)));
+        // Réception au pressoir : mesure distincte, jamais ajoutée à la quantité récoltée.
+        receipts.add(receipt(mill, TODAY.withDayOfMonth(11), 2800, ReceiptQuality.GOOD, ReceiptStatus.VALIDATED, null));
+
+        AdminStatsResponse stats = service.stats("month", null, null, null, null, TODAY);
+
+        assertEquals(3.0, stats.kpis().harvested().value());
+        assertEquals(2.8, stats.kpis().received().value());
+        assertNull(stats.orchards().totalTonnes());                       // aucune quantité attribuable à un verger
+        assertEquals(1.0, stats.kpis().collectes().value());              // seule la collecte terminée
+        assertEquals(3.0, stats.kpis().collectes().total());
+        assertEquals(0, stats.collectes().completedWithoutQuantity());
+        assertEquals(3.0, stats.collectes().items().stream().filter(i -> i.status() == TourStatus.COMPLETED)
+                .findFirst().orElseThrow().harvestedTonnes());
+        assertNull(stats.collectes().items().stream().filter(i -> i.status() == TourStatus.PLANNED)
+                .findFirst().orElseThrow().harvestedTonnes());
+        double activityHarvested = stats.activity().stream().map(p -> p.harvestedTonnes()).filter(java.util.Objects::nonNull)
+                .mapToDouble(Double::doubleValue).sum();
+        assertEquals(3.0, activityHarvested);                              // graphique = KPI
     }
 
     @Test
@@ -308,7 +330,6 @@ class AdminStatsServiceImplTests {
         AdminStatsResponse stats = service.stats("month", null, null, null, mill.getId(), TODAY);
 
         assertEquals(1.0, stats.kpis().harvested().value());
-        assertEquals(1.0, stats.kpis().collected().value());
         assertEquals(1.0, stats.kpis().received().value());
         assertEquals(1, stats.pressoirs().items().size());
         assertEquals(2, stats.filters().mills().size());

@@ -5,6 +5,7 @@ import {
   Phone, Play, Plus, RotateCw, Route, Ruler, Scale, Search, Send, Shield, Sprout, TrendingDown, TrendingUp, TriangleAlert,
   Trees, Truck, User, UserX, Users, Wrench, X, ClipboardList,
 } from 'lucide-angular';
+import { TranslatePipe } from '../../../i18n/i18n.pipes';
 import { FieldTourStatus, STATUS_TONE, TOUR_STATUS_LABEL } from '../team-leader.model';
 
 const ICONS: Record<string, LucideIconData> = {
@@ -71,7 +72,7 @@ export class TlProgress {
 /** Coque de fenêtre modale (fermeture : Échap, clic sur le fond, bouton). */
 @Component({
   selector: 'tl-modal',
-  imports: [TlIcon],
+  imports: [TlIcon, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'closed.emit()' },
   template: `
@@ -79,7 +80,7 @@ export class TlProgress {
       <section class="modal" role="dialog" aria-modal="true" [attr.aria-label]="title()" [class.wide]="wide()" (click)="$event.stopPropagation()">
         <header>
           <div><h2>{{ title() }}</h2>@if (subtitle()) { <p>{{ subtitle() }}</p> }</div>
-          <button type="button" class="x" (click)="closed.emit()" aria-label="Fermer"><tl-icon name="x" /></button>
+          <button type="button" class="x" (click)="closed.emit()" [attr.aria-label]="'common.close' | t"><tl-icon name="x" /></button>
         </header>
         <div class="body"><ng-content /></div>
       </section>
@@ -118,10 +119,10 @@ export class TlEmpty {
 /** Frise des statuts d'une tournée (planifiée, en cours, terminée) ; le statut courant est mis en avant. */
 @Component({
   selector: 'tl-status-flow',
-  imports: [TlIcon],
+  imports: [TlIcon, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ol class="flow" aria-label="Statut de la tournée">
+    <ol class="flow" [attr.aria-label]="'tl.tourStatusAria' | t">
       @for (s of steps; track s.key) {
         <li [attr.data-tone]="s.tone" [class.on]="!current() || current() === s.key"
             [attr.aria-current]="current() === s.key ? 'step' : null">
