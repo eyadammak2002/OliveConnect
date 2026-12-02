@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api.config';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -6,7 +7,7 @@ import { Equipment, EquipmentRequest, EquipmentRestockRequest } from '../models/
 @Injectable({ providedIn: 'root' })
 export class EquipmentService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/equipment';
+  private apiUrl = `${API_BASE_URL}/api/equipment`;
 
   findAll(): Observable<Equipment[]> {
     return this.http.get<Equipment[]>(this.apiUrl);

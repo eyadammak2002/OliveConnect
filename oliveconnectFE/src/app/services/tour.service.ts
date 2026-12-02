@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api.config';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -8,7 +9,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class TourService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/tours';
+  private readonly apiUrl = `${API_BASE_URL}/api/tours`;
 
   findAll(): Observable<Tour[]> { return this.http.get<Tour[]>(this.apiUrl); }
   findMine(): Observable<Tour[]> { return this.http.get<Tour[]>(`${this.apiUrl}/my`); }
