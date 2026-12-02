@@ -19,6 +19,7 @@ export class AuthService {
   private readonly userState = signal<AuthUser | null>(null);
 
   readonly currentUser = this.userState.asReadonly();
+  i18n: any;
 
   get token(): string | null {
     return sessionStorage.getItem('oliveconnect.accessToken');
