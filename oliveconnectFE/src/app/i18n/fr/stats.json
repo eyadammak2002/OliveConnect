@@ -233,7 +233,7 @@
       "subtitle": "Quantité récoltée sur la période · {active} actif(s) sur {count} verger(s) du périmètre.",
       "title": "Classement des vergers"
     },
-    "title": "Statistiques &amp; Analyses",
+    "title": "Statistiques & Analyses",
     "exportReport": "Exporter le rapport",
     "from": "Du",
     "to": "au",
@@ -241,7 +241,7 @@
     "errTitle": "Impossible d’afficher les statistiques",
     "refreshing": "Mise à jour des données…",
     "insights": {
-      "title": "Insights &amp; recommandations",
+      "title": "Insights & recommandations",
       "subtitle": "Calculés à partir des données de la période et de la période de comparaison.",
       "empty": "Aucun signal particulier",
       "emptyText": "Les données de la période ne font ressortir ni tendance marquée ni point d’attention."

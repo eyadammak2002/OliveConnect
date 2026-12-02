@@ -233,7 +233,7 @@
       "subtitle": "Harvested quantity over the period · {active} active of {count} orchard(s) in scope.",
       "title": "Orchard ranking"
     },
-    "title": "Statistics &amp; Analytics",
+    "title": "Statistics & Analytics",
     "exportReport": "Export report",
     "from": "From",
     "to": "to",
@@ -241,7 +241,7 @@
     "errTitle": "Unable to display the statistics",
     "refreshing": "Updating data…",
     "insights": {
-      "title": "Insights &amp; recommendations",
+      "title": "Insights & recommendations",
       "subtitle": "Computed from the period data and the comparison period.",
       "empty": "No particular signal",
       "emptyText": "The period data shows no marked trend or point of attention."
