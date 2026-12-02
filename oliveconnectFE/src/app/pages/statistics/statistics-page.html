@@ -87,6 +87,7 @@
     @let d = data()!;
     <div class="content" [class.refreshing]="loading()">
       @if (loading()) { <div class="refresh-chip" role="status"><span class="mini-spinner"></span>{{ 'stats.refreshing' | t }}</div> }
+      @if (noActivity() && !loading()) { <p class="empty-period" role="status">{{ 'stats.noActivity' | t }}</p> }
 
       <!-- ===== KPI ===== -->
       <section class="kpi-row" [attr.aria-label]="'stats.aria.kpis' | t" [style.--kpi-count]="kpis().length">

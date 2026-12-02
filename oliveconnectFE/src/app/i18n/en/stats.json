@@ -135,7 +135,8 @@
     "snapshotHint": "Current value, independent of the period",
     "noDataPeriod": "No data recorded for the period",
     "noDataPrevious": "No data recorded for the previous period",
-    "errLoad": "Unable to load the statistics.",
+    "errLoad": "Unable to load the statistics. Please try again.",
+    "noActivity": "No activity recorded for this period.",
     "loadingScope": "Loading your scope…",
     "info": {
       "profile": "Profile",

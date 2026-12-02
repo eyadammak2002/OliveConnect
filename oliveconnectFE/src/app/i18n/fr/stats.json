@@ -135,7 +135,8 @@
     "snapshotHint": "Valeur actuelle, indépendante de la période",
     "noDataPeriod": "Donnée non renseignée sur la période",
     "noDataPrevious": "Donnée non renseignée sur la période précédente",
-    "errLoad": "Impossible de charger les statistiques.",
+    "errLoad": "Impossible de charger les statistiques. Veuillez réessayer.",
+    "noActivity": "Aucune activité enregistrée pour cette période.",
     "loadingScope": "Chargement de votre périmètre…",
     "info": {
       "profile": "Profil",

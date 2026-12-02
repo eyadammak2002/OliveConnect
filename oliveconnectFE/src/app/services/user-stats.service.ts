@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { API_BASE_URL } from '../api.config';
 import { StatsQuery } from '../models/admin-stats.model';
 import { UserStats } from '../models/user-stats.model';
 
@@ -8,7 +9,7 @@ import { UserStats } from '../models/user-stats.model';
 @Injectable({ providedIn: 'root' })
 export class UserStatsService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/stats/me';
+  private readonly apiUrl = `${API_BASE_URL}/api/stats/me`;
 
   load(query: StatsQuery): Observable<UserStats> {
     let params = new HttpParams().set('period', query.period);

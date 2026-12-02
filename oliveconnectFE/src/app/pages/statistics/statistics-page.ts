@@ -95,6 +95,11 @@ export class StatisticsPage implements OnInit {
   readonly qualityMetric = signal<QualityMetric>('weight');
 
   readonly isDefault = computed(() => this.period() === DEFAULT_PERIOD && !this.granularity() && !this.millId());
+  /** Aucune activité sur la période : tous les indicateurs de période sont vides ou nuls (états actuels exclus). */
+  readonly noActivity = computed(() => {
+    const periodKpis = this.data()?.kpis.filter((k) => !k.snapshot) ?? [];
+    return periodKpis.length > 0 && periodKpis.every((k) => !k.value);
+  });
   readonly periodDays = computed(() => {
     const d = this.data();
     return d ? Math.round((parseDay(d.period.to).getTime() - parseDay(d.period.from).getTime()) / 86400000) + 1 : 0;

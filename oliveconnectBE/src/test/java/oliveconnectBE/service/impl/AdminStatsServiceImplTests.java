@@ -341,6 +341,31 @@ class AdminStatsServiceImplTests {
     }
 
     @Test
+    void receiptQueriesStayWithinCassandraInLimitAndCoverEveryPartition() {
+        // Astra refuse une requête dont pressoirs × jours (IN) dépasse 25 : 30 pressoirs sur 40 jours.
+        List<Mill> mills = new ArrayList<>();
+        for (int i = 0; i < 30; i++) mills.add(mill("P" + i, 1000));
+        LocalDate first = LocalDate.of(2026, 10, 1);
+        LocalDate last = first.plusDays(39);
+
+        service.loadReceipts(mills, first, last);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<UUID>> millIds = ArgumentCaptor.forClass(List.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<LocalDate>> days = ArgumentCaptor.forClass(List.class);
+        verify(receiptRepository, atLeastOnce()).findByMillsAndDays(millIds.capture(), days.capture());
+        java.util.Set<String> partitions = new java.util.HashSet<>();
+        for (int call = 0; call < millIds.getAllValues().size(); call++) {
+            List<UUID> ids = millIds.getAllValues().get(call);
+            List<LocalDate> dayChunk = days.getAllValues().get(call);
+            assertTrue(ids.size() * dayChunk.size() <= AdminStatsServiceImpl.MAX_PARTITIONS_PER_QUERY);
+            ids.forEach(id -> dayChunk.forEach(d -> assertTrue(partitions.add(id + "/" + d), "partition lue deux fois")));
+        }
+        assertEquals(30 * 40, partitions.size());
+    }
+
+    @Test
     void emptyPeriodHasNoComparisonsNorInsights() {
         AdminStatsResponse stats = service.stats("week", null, null, null, null, TODAY);
 

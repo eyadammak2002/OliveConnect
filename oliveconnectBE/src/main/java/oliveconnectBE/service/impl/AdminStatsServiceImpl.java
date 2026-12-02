@@ -74,8 +74,11 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     static final int MAX_CUSTOM_DAYS = 731;
     static final int MAX_DAY_BUCKETS = 92;
-    /** Nombre maximal de partitions (pressoir × jour) par requête IN. */
-    static final int MAX_PARTITIONS_PER_QUERY = 100;
+    /**
+     * Nombre maximal de partitions (pressoir × jour) par requête IN : Cassandra/Astra refuse une requête dont le
+     * produit cartésien des valeurs IN dépasse 25.
+     */
+    static final int MAX_PARTITIONS_PER_QUERY = 25;
     static final int MAX_DURATION_SAMPLES = 200;
     static final int MAX_COLLECTE_ITEMS = 1000;
     /** Écart (en points) de la part de bonne qualité au-delà duquel un insight est produit. */
@@ -290,18 +293,22 @@ public class AdminStatsServiceImpl implements AdminStatsService {
     /** Réceptions des partitions (pressoir × jour) de la période, par lots de {@value #MAX_PARTITIONS_PER_QUERY}. */
     List<ReceiptByMillDay> loadReceipts(List<Mill> mills, LocalDate first, LocalDate last) {
         if (mills.isEmpty()) return List.of();
-        List<UUID> millIds = mills.stream().map(Mill::getId).toList();
-        int daysPerQuery = Math.max(1, MAX_PARTITIONS_PER_QUERY / millIds.size());
+        List<UUID> allIds = mills.stream().map(Mill::getId).toList();
         List<ReceiptByMillDay> receipts = new ArrayList<>();
-        List<LocalDate> chunk = new ArrayList<>();
-        for (LocalDate day = first; !day.isAfter(last); day = day.plusDays(1)) {
-            chunk.add(day);
-            if (chunk.size() == daysPerQuery) {
-                receipts.addAll(receiptRepository.findByMillsAndDays(millIds, chunk));
-                chunk = new ArrayList<>();
+        // Lots de pressoirs puis de jours : pressoirs × jours ne dépasse jamais MAX_PARTITIONS_PER_QUERY.
+        for (int i = 0; i < allIds.size(); i += MAX_PARTITIONS_PER_QUERY) {
+            List<UUID> millIds = allIds.subList(i, Math.min(i + MAX_PARTITIONS_PER_QUERY, allIds.size()));
+            int daysPerQuery = Math.max(1, MAX_PARTITIONS_PER_QUERY / millIds.size());
+            List<LocalDate> chunk = new ArrayList<>();
+            for (LocalDate day = first; !day.isAfter(last); day = day.plusDays(1)) {
+                chunk.add(day);
+                if (chunk.size() == daysPerQuery) {
+                    receipts.addAll(receiptRepository.findByMillsAndDays(millIds, chunk));
+                    chunk = new ArrayList<>();
+                }
             }
+            if (!chunk.isEmpty()) receipts.addAll(receiptRepository.findByMillsAndDays(millIds, chunk));
         }
-        if (!chunk.isEmpty()) receipts.addAll(receiptRepository.findByMillsAndDays(millIds, chunk));
         return receipts;
     }
 

@@ -157,6 +157,21 @@ class UserStatsServiceImplTests {
         }
     }
 
+    @Test
+    void everyRoleCanUseEveryStatisticsPeriod() {
+        for (Role role : Role.values()) {
+            for (String period : List.of("week", "month", "season", "year", "custom")) {
+                String from = period.equals("custom") ? "2026-11-01" : null;
+                String to = period.equals("custom") ? "2026-11-30" : null;
+
+                UserStatsResponse response = service.stats(me, role, period, from, to, null, null, TODAY);
+
+                assertEquals(period.toUpperCase(java.util.Locale.ROOT), response.period().type().name(),
+                        role + " should be able to query period " + period);
+            }
+        }
+    }
+
     /* ---------- Chef d'équipe ---------- */
 
     @Test
