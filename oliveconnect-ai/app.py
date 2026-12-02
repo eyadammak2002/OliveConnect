@@ -15,35 +15,22 @@ logger = logging.getLogger(__name__)
 MODEL_ID = "olive-tree-diseases-wtpki/1"
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
-model: Any = None
-model_error: str | None = None
-
-
-def load_model() -> Any:
-    api_key = os.getenv("ROBOFLOW_API_KEY")
-    if not api_key:
-        raise RuntimeError("ROBOFLOW_API_KEY n'est pas configurée.")
-
-    from inference import get_model
-
-    return get_model(model_id=MODEL_ID, api_key=api_key)
-
-
-async def initialize_model():
-    global model, model_error
-
-    try:
-        logger.info("Chargement du modèle Roboflow...")
-        model = await asyncio.to_thread(load_model)
-        logger.info("Modèle Roboflow chargé avec succès.")
-    except Exception:
-        model_error = "Impossible de charger le modèle IA."
-        logger.exception("Erreur pendant le chargement du modèle Roboflow.")
+inference_client: Any = None
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    asyncio.create_task(initialize_model())
+    global inference_client
+    api_key = os.getenv("ROBOFLOW_API_KEY")
+    if not api_key:
+        logger.error("ROBOFLOW_API_KEY n'est pas configurée — /api/analyze retournera 503.")
+    else:
+        from inference_sdk import InferenceHTTPClient
+        inference_client = InferenceHTTPClient(
+            api_url="https://detect.roboflow.com",
+            api_key=api_key,
+        )
+        logger.info("Client Roboflow initialisé.")
     yield
 
 
@@ -52,14 +39,11 @@ app = FastAPI(title="OliveConnect AI Diagnosis", lifespan=lifespan)
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    if model is None:
-        if model_error:
-            raise HTTPException(status_code=503, detail=model_error)
+    if inference_client is None:
         raise HTTPException(
             status_code=503,
-            detail="Le modèle IA est en cours de chargement."
+            detail="Client IA non disponible (ROBOFLOW_API_KEY manquante)."
         )
-
     return {"status": "ok", "model": MODEL_ID}
 
 
@@ -94,17 +78,17 @@ async def analyze(
             detail="Le fichier n'est pas une image valide."
         )
 
-    current_model = model
+    current_client = inference_client
 
-    if current_model is None:
+    if current_client is None:
         raise HTTPException(
             status_code=503,
-            detail="Le modèle IA n'est pas encore disponible."
+            detail="Le modèle IA n'est pas disponible (ROBOFLOW_API_KEY manquante)."
         )
 
     try:
         inference_result = await asyncio.to_thread(
-            current_model.infer, pil_image
+            current_client.infer, pil_image, model_id=MODEL_ID
         )
     except Exception as exc:
         raise HTTPException(
