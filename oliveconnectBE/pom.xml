@@ -101,6 +101,7 @@
 			<artifactId>spring-boot-starter-data-cassandra-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security-test</artifactId>
@@ -115,6 +116,16 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
 			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
+		</dependency>
+		<!-- Keep the metrics module aligned with Spring Boot 4.2's Cassandra driver. -->
+		<dependency>
+			<groupId>org.apache.cassandra</groupId>
+			<artifactId>java-driver-metrics-micrometer</artifactId>
+			<version>4.19.4</version>
 		</dependency>
 	</dependencies>
 
