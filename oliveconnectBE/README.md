@@ -26,6 +26,22 @@ directory. If Astra rejects authentication, verify that the token is current,
 belongs to the database selected by `secure-connect-connectolive.zip`, and has
 permissions to access that database.
 
+## Prometheus and Grafana
+
+The backend exposes Prometheus metrics at `/actuator/prometheus`. The endpoint
+is protected by HTTP Basic authentication; configure `METRICS_USER` and
+`METRICS_PASSWORD` as deployment secrets. Configure Grafana Cloud Prometheus
+to scrape this endpoint with those credentials. Do not put credentials in the
+dashboard or commit them to the repository.
+
+Import `monitoring/grafana/oliveconnect-overview.json` into Grafana and select
+the Prometheus data source during import. The dashboard includes target
+availability, HTTP traffic and 5xx errors, request latency, JVM resources, and
+Cassandra driver telemetry. All panels query live scraped metrics; they do not
+contain sample or seeded values. Cassandra panels remain empty until the
+metrics-enabled application version is deployed and real Cassandra requests
+have been made.
+
 ## Demande d'adhésion agricole
 
 1. Le visiteur soumet ses coordonnées, son statut de propriétaire/exploitant et
