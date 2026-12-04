@@ -39,6 +39,11 @@ import java.util.function.Function;
  * vergers (coordonnées et région de repli) et historique métier (horodatage du démarrage et de la clôture
  * des tournées, pour la durée moyenne).
  */
+/**
+ * Supervision des collectes : tournées de la projection tours_all (lues par plage sur scheduled_date),
+ * vergers (coordonnées et région de repli) et historique métier (horodatage du démarrage et de la clôture
+ * des tournées, pour la durée moyenne).
+ */
 @Service
 public class CollectionSupervisionServiceImpl implements CollectionSupervisionService {
 

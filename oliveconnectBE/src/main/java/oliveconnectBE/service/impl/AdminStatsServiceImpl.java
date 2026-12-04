@@ -67,11 +67,11 @@ import java.util.concurrent.Executors;
 import java.util.function.Predicate;
 
 /**
- * Statistiques de l'administrateur. Cassandra n'agrège pas sur plusieurs partitions : chaque lecture est
+ * les Statistiques de l'administrateur. Cassandra n'agrège pas sur plusieurs partitions : chaque lecture est
  * bornée à la période (plage sur la colonne de tri scheduled_date de tours_all ; IN sur les partitions
  * pressoir × jour de receipts_by_mill_day, par lots), puis les sommes et comptages sont faits ici.
  * Une quantité sans saisie reste {@code null} (non renseignée) : elle n'est jamais assimilée à 0.
- * Quantité récoltée : règle commune {@link HarvestQuantities} ; quantité réceptionnée : réceptions au pressoir.
+ * la Quantité récoltée : règle commune {@link HarvestQuantities} ; quantité réceptionnée : réceptions au pressoir.
  */
 @Service
 public class AdminStatsServiceImpl implements AdminStatsService {
