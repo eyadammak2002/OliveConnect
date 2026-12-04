@@ -1,5 +1,5 @@
 import { TranslatePipe, LocaleNumberPipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
-import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { hasKey, lang, locale, translate } from '../../i18n/i18n.service';
 import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
@@ -17,8 +17,23 @@ import { WeatherService } from '../../services/weather.service';
   templateUrl: './weather-page.html',
   styleUrl: './weather-page.css',
 })
-export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild('mapElement', { static: true }) private mapElement!: ElementRef<HTMLDivElement>;
+export class WeatherPage implements OnInit, OnDestroy {
+  /**
+   * La carte est dans le bloc @if (weather()) : elle n'existe pas tant que la météo n'est pas chargée
+   * (ou si le service météo répond une erreur). On crée donc la carte Leaflet quand l'élément
+   * apparaît, et on la détruit quand il disparaît, au lieu de supposer qu'il existe dès le départ.
+   */
+  @ViewChild('mapElement')
+  private set mapElement(ref: ElementRef<HTMLDivElement> | undefined) {
+    if (ref && !this.map) {
+      this.initMap(ref.nativeElement);
+    } else if (!ref && this.map) {
+      this.map.remove();
+      this.map = undefined;
+      this.markers = undefined;
+      this.markerById.clear();
+    }
+  }
 
   private readonly orchardService = inject(OrchardService);
   private readonly weatherService = inject(WeatherService);
@@ -95,8 +110,8 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  ngAfterViewInit(): void {
-    this.map = createOliveMap(this.mapElement.nativeElement, {
+  private initMap(element: HTMLDivElement): void {
+    this.map = createOliveMap(element, {
       center: [34.7406, 10.7603],
       zoom: 8,
       recenter: { title: () => translate('weather.recenter'), onClick: () => this.fitToMarkers() },
