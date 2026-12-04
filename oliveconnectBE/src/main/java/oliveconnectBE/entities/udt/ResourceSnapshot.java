@@ -10,7 +10,6 @@ import org.springframework.data.cassandra.core.mapping.UserDefinedType;
 
 import java.util.UUID;
 
-/** Copie figée d'une ressource logistique affectée à une tournée (tracteur, benne, ouvrier…). */
 @UserDefinedType("resource_snapshot")
 @Data
 @NoArgsConstructor
