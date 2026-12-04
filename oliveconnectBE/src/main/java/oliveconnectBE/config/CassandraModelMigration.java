@@ -71,6 +71,7 @@ public class CassandraModelMigration implements ApplicationRunner {
     private static final Logger logger = LoggerFactory.getLogger(CassandraModelMigration.class);
 
     private final CqlSession session;
+    private final CassandraConsistencyConfig consistencyConfig;
     private final ResourceRepository resourceRepository;
     private final RegistrationRequestRepository registrationRequestRepository;
     private final OrchardRepository orchardRepository;
@@ -82,6 +83,7 @@ public class CassandraModelMigration implements ApplicationRunner {
     private final Duration notificationTtl;
 
     public CassandraModelMigration(CqlSession session,
+                                   CassandraConsistencyConfig consistencyConfig,
                                    ResourceRepository resourceRepository,
                                    RegistrationRequestRepository registrationRequestRepository,
                                    OrchardRepository orchardRepository,
@@ -92,6 +94,7 @@ public class CassandraModelMigration implements ApplicationRunner {
                                    HarvestRequestService harvestRequestService,
                                    @Value("${app.notifications.ttl:P90D}") Duration notificationTtl) {
         this.session = session;
+        this.consistencyConfig = consistencyConfig;
         this.resourceRepository = resourceRepository;
         this.registrationRequestRepository = registrationRequestRepository;
         this.orchardRepository = orchardRepository;
@@ -105,6 +108,7 @@ public class CassandraModelMigration implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        consistencyConfig.verifyReplicationFactor("oliveconnect");
         createTypes();
         addColumns();
         execute("ALTER TABLE notifications WITH default_time_to_live = " + notificationTtl.toSeconds());

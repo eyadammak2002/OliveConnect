@@ -15,6 +15,7 @@ import oliveconnectBE.events.ActionScopeFlusher;
 import oliveconnectBE.events.BusinessEventDispatcher;
 import oliveconnectBE.events.NotificationDetails;
 import oliveconnectBE.exception.ResourceNotFoundException;
+import oliveconnectBE.monitoring.OliveConnectBusinessMetrics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -67,7 +68,7 @@ class NotificationServiceTests {
         users = mock(UserRepository.class);
         websocket = mock(SimpMessagingTemplate.class);
         scope = new ActionScope();
-        service = new NotificationService(repository, users, websocket, scope);
+        service = new NotificationService(repository, users, websocket, scope, mock(OliveConnectBusinessMetrics.class));
         when(users.findAll()).thenReturn(List.of(millManager, collectionManager, disabledMillManager));
         when(repository.save(any(Notification.class))).thenAnswer(inv -> inv.getArgument(0));
     }

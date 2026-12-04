@@ -14,6 +14,7 @@ import oliveconnectBE.entities.enums.RegistrationRequestStatus;
 import oliveconnectBE.exception.DuplicateRegistrationRequestException;
 import oliveconnectBE.exception.EmailAlreadyUsedException;
 import oliveconnectBE.exception.InvalidRegistrationRequestException;
+import oliveconnectBE.monitoring.OliveConnectBusinessMetrics;
 import oliveconnectBE.exception.ResourceNotFoundException;
 import oliveconnectBE.service.interfaces.RegistrationRequestService;
 import oliveconnectBE.service.interfaces.UserService;
@@ -35,14 +36,17 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
     private final NotificationService notificationService;
 
     private final oliveconnectBE.events.AccountEventTracker accountEvents;
+    private final OliveConnectBusinessMetrics businessMetrics;
 
     public RegistrationRequestServiceImpl(RegistrationRequestRepository registrationRequestRepository,
                                           UserByEmailRepository userByEmailRepository,
                                           UserService userService,
                                           RegistrationDocumentStorageService documentStorageService,
                                           NotificationService notificationService,
-                                          oliveconnectBE.events.AccountEventTracker accountEvents) {
+                                          oliveconnectBE.events.AccountEventTracker accountEvents,
+                                          OliveConnectBusinessMetrics businessMetrics) {
         this.accountEvents = accountEvents;
+        this.businessMetrics = businessMetrics;
         this.registrationRequestRepository = registrationRequestRepository;
         this.userByEmailRepository = userByEmailRepository;
         this.userService = userService;
@@ -72,6 +76,7 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
         registrationRequest.setStatus(RegistrationRequestStatus.PENDING);
         applyDetails(registrationRequest, request, documentKey);
         registrationRequestRepository.save(registrationRequest);
+        businessMetrics.registrationSubmitted();
         // La demande est identifiée par l'e-mail (clé primaire) : pas d'UUID à référencer.
         notificationService.notifyRole(Role.ADMIN, "Nouvelle demande d'inscription",
                 "Nouvelle demande d'inscription reçue de " + registrationRequest.getFullName()

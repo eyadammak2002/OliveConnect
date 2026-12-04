@@ -15,6 +15,7 @@ import oliveconnectBE.entities.enums.Role;
 import oliveconnectBE.exception.InvalidCredentialsException;
 import oliveconnectBE.exception.InvalidInvitationException;
 import oliveconnectBE.exception.ResourceNotFoundException;
+import oliveconnectBE.monitoring.OliveConnectBusinessMetrics;
 import oliveconnectBE.security.JwtService;
 import oliveconnectBE.service.interfaces.AuthService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -35,6 +36,7 @@ public class AuthServiceImpl implements AuthService {
     private final InvitationTokenRepository invitationTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final OliveConnectBusinessMetrics businessMetrics;
 
     private final oliveconnectBE.events.AccountEventTracker accountEvents;
     static final java.util.Set<String> SUPPORTED_LANGUAGES = java.util.Set.of("fr", "en");
@@ -44,8 +46,10 @@ public class AuthServiceImpl implements AuthService {
                            InvitationTokenRepository invitationTokenRepository,
                            PasswordEncoder passwordEncoder,
                            JwtService jwtService,
-                           oliveconnectBE.events.AccountEventTracker accountEvents) {
+                           oliveconnectBE.events.AccountEventTracker accountEvents,
+                           OliveConnectBusinessMetrics businessMetrics) {
         this.accountEvents = accountEvents;
+        this.businessMetrics = businessMetrics;
         this.userRepository = userRepository;
         this.userByEmailRepository = userByEmailRepository;
         this.invitationTokenRepository = invitationTokenRepository;
@@ -58,15 +62,21 @@ public class AuthServiceImpl implements AuthService {
         String email = request.email().trim().toLowerCase();
         User user = userByEmailRepository.findById(email)
                 .flatMap(index -> userRepository.findById(index.getUserId()))
-                .orElseThrow(InvalidCredentialsException::new);
+                .orElseThrow(() -> {
+                    businessMetrics.loginFailed();
+                    return new InvalidCredentialsException();
+                });
         Role role = supportedRole(user.getRole());
         if (!user.isEnabled() || user.getPasswordHash() == null
                 || role == null
                 || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            businessMetrics.loginFailed();
             throw new InvalidCredentialsException();
         }
         accountEvents.login(user);
-        return new AuthResponse(jwtService.generateToken(user, role),
+        String token = jwtService.generateToken(user, role);
+        businessMetrics.loginSucceeded();
+        return new AuthResponse(token,
                 new AuthUserResponse(user.getId(), user.getEmail(), user.getFullName(), role, user.getPreferredLanguage()));
     }
 

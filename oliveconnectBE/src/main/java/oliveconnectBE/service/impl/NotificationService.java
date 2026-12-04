@@ -15,6 +15,7 @@ import oliveconnectBE.events.NotificationDetails;
 import oliveconnectBE.events.NotificationRoutes;
 import oliveconnectBE.events.PendingNotification;
 import oliveconnectBE.exception.ResourceNotFoundException;
+import oliveconnectBE.monitoring.OliveConnectBusinessMetrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -51,15 +52,18 @@ public class NotificationService {
     private final UserRepository userRepository;
     private final SimpMessagingTemplate messagingTemplate;
     private final ActionScope scope;
+    private final OliveConnectBusinessMetrics businessMetrics;
 
     public NotificationService(NotificationRepository notificationRepository,
                                UserRepository userRepository,
                                SimpMessagingTemplate messagingTemplate,
-                               ActionScope scope) {
+                               ActionScope scope,
+                               OliveConnectBusinessMetrics businessMetrics) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
         this.messagingTemplate = messagingTemplate;
         this.scope = scope;
+        this.businessMetrics = businessMetrics;
     }
 
     // =====================================================================================  consultation
@@ -288,13 +292,17 @@ public class NotificationService {
                     : definition.expectedActionFor(role));
             notification.setRead(false);
             saved = notificationRepository.save(notification);
+            businessMetrics.notificationPersisted();
         } catch (RuntimeException ex) {
+            businessMetrics.notificationPersistenceFailed();
             log.error("Notification « {} » non enregistrée pour l'utilisateur {}.", p.type(), userId, ex);
             return;
         }
         try {
             messagingTemplate.convertAndSendToUser(userId.toString(), "/queue/notifications", toResponse(saved));
+            businessMetrics.notificationPublished();
         } catch (RuntimeException ex) {
+            businessMetrics.notificationPublishFailed();
             // La notification reste en base : elle apparaîtra au prochain chargement de l'historique.
             log.warn("Envoi temps réel de la notification « {} » impossible pour l'utilisateur {} : {}",
                     p.type(), userId, ex.getMessage());

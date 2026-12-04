@@ -97,10 +97,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/harvest-monitoring/**").denyAll()
                         .requestMatchers(HttpMethod.GET, "/api/collection-supervision").hasRole("ADMIN")
                         .requestMatchers("/api/collection-supervision/**").denyAll()
+                        .requestMatchers(HttpMethod.GET, "/api/admin/sharding").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/admin/stats").hasRole("ADMIN")
                         // Journal d'activité : lecture seule, administrateur uniquement (toute autre méthode refusée).
                         .requestMatchers(HttpMethod.GET, "/api/admin/activity-log").hasRole("ADMIN")
-                        .requestMatchers("/api/admin/**").denyAll()
+.requestMatchers("/api/admin/**").denyAll()
                         // Le contrôleur utilise le rôle actuel du profil pour calculer le périmètre.
                         .requestMatchers(HttpMethod.GET, "/api/stats/me").authenticated()
                         .requestMatchers("/api/stats/**").denyAll()
