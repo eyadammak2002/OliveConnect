@@ -2,12 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ActivityLog, ActivityLogQuery } from '../models/activity-log.model';
+import { API_BASE_URL } from '../api.config';
 
 /** Journal d'activité de l'administrateur (lecture seule). */
 @Injectable({ providedIn: 'root' })
 export class ActivityLogService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/admin/activity-log';
+  private readonly apiUrl = `${API_BASE_URL}/api/admin/activity-log`;
 
   load(query: ActivityLogQuery): Observable<ActivityLog> {
     let params = new HttpParams().set('period', query.period).set('page', query.page).set('size', query.size);

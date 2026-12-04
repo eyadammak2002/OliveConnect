@@ -6,6 +6,7 @@ import localeFr from '@angular/common/locales/fr';
 // Formats français (fr-FR) pour ldate / lnumber / lpercent et Intl ; en-US est intégré à Angular.
 registerLocaleData(localeFr, 'fr-FR');
 import { Dictionary, FR_DICTIONARY } from './dictionaries';
+import { API_BASE_URL } from '../api.config';
 
 /**
  * Internationalisation d'OliveConnect (français par défaut, anglais).
@@ -25,7 +26,7 @@ export const LANGUAGES: { code: Lang; label: string; flag: string; locale: strin
 ];
 
 const STORAGE_KEY = 'oliveconnect.lang';
-const API = 'http://localhost:8080/api/auth/me/language';
+const API = `${API_BASE_URL}/api/auth/me/language`;
 
 function initialLanguage(): Lang {
   try {
