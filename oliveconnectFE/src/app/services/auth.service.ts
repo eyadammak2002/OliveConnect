@@ -9,11 +9,12 @@ import {
   MessageResponse,
   RegistrationRequestSubmission,
 } from '../models/auth.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/auth';
+  private readonly apiUrl = environment.apiUrl + '/api/auth';
   private readonly userState = signal<AuthUser | null>(null);
 
   readonly currentUser = this.userState.asReadonly();

@@ -4,11 +4,12 @@ import { Observable } from 'rxjs';
 import {
   CalendarDaySummary, OptimizedRoute, PlanningContext, TeamLeader, Tour, TourSubmission,
 } from '../models/tour.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class TourService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/tours';
+  private readonly apiUrl = environment.apiUrl + '/api/tours';
 
   findAll(): Observable<Tour[]> { return this.http.get<Tour[]>(this.apiUrl); }
   findMine(): Observable<Tour[]> { return this.http.get<Tour[]>(`${this.apiUrl}/my`); }

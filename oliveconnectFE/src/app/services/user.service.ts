@@ -4,11 +4,12 @@ import { Observable } from 'rxjs';
 import { RegistrationRequest, Role, User, UserCreateRequest, UserUpdateRequest } from '../models/user.model';
 import { UserInvitationRequest } from '../models/user.model';
 import { MessageResponse } from '../models/auth.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/users';
+  private apiUrl = environment.apiUrl + '/api/users';
 
   findAll(): Observable<User[]> {
     return this.http.get<User[]>(this.apiUrl);

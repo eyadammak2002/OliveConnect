@@ -2,11 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { SeasonalWorker, SeasonalWorkerRequest } from '../models/worker.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class WorkerService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/workers';
+  private apiUrl = environment.apiUrl + '/api/workers';
 
   findAll(): Observable<SeasonalWorker[]> {
     return this.http.get<SeasonalWorker[]>(this.apiUrl);

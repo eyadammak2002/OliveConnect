@@ -2,11 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Equipment, EquipmentRequest, EquipmentRestockRequest } from '../models/equipment.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class EquipmentService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/equipment';
+  private apiUrl = environment.apiUrl + '/api/equipment';
 
   findAll(): Observable<Equipment[]> {
     return this.http.get<Equipment[]>(this.apiUrl);

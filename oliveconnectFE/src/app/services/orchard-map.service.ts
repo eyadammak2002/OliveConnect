@@ -6,11 +6,12 @@ import {
   OrchardMapSearchFilters,
   OrchardMapStatistics,
 } from '../models/orchard-map.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class OrchardMapService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/orchards/map';
+  private readonly apiUrl = environment.apiUrl + '/api/orchards/map';
 
   findAll(): Observable<OrchardMapItem[]> {
     return this.http.get<OrchardMapItem[]>(this.apiUrl);

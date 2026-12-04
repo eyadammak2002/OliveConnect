@@ -3,12 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { Benne, BenneRequest } from '../models/benne.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
 })
 export class BenneService {
-  private readonly apiUrl = 'http://localhost:8080/api/bennes';
+  private readonly apiUrl = environment.apiUrl + '/api/bennes';
 
   constructor(private http: HttpClient) {}
 

@@ -5,12 +5,13 @@ import SockJS from 'sockjs-client';
 import { Observable, tap } from 'rxjs';
 import { NotificationItem } from '../models/notification.model';
 import { AuthService } from './auth.service';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
-  private readonly apiUrl = 'http://localhost:8080/api/notifications/me';
+  private readonly apiUrl = environment.apiUrl + '/api/notifications/me';
   private client: Client | null = null;
 
   readonly items = signal<NotificationItem[]>([]);
@@ -23,7 +24,7 @@ export class NotificationsService {
 
     this.loadUnreadCount().subscribe();
     const client = new Client({
-      webSocketFactory: () => new SockJS('http://localhost:8080/ws') as unknown as WebSocket,
+      webSocketFactory: () => new SockJS(environment.apiUrl + '/ws') as unknown as WebSocket,
       connectHeaders: { Authorization: `Bearer ${token}` },
       reconnectDelay: 5000,
       onConnect: () => {

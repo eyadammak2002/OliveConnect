@@ -2,11 +2,12 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Diagnosis, DiagnosisImageType, DiagnosisPage } from '../models/diagnosis.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class DiagnosisService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/diagnoses';
+  private readonly apiUrl = environment.apiUrl + '/api/diagnoses';
 
   analyze(orchardId: string, imageType: DiagnosisImageType, image: File): Observable<Diagnosis> {
     const formData = new FormData();

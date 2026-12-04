@@ -2,11 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { OrchardWeather, WeatherBundle } from '../models/weather.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class WeatherService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/api/weather';
+  private readonly apiUrl = environment.apiUrl + '/api/weather';
 
   current(orchardId: string): Observable<WeatherBundle> {
     return this.http.get<WeatherBundle>(`${this.apiUrl}/current/${orchardId}`);
