@@ -305,7 +305,8 @@ public class WeatherServiceImpl {
             response = restClient.get().uri(uri).retrieve().body(JsonNode.class);
         } catch (RestClientException exception) {
             pauseIfRateLimited(exception);
-            log.warn("Open-Meteo request failed for {} orchard(s): {}", orchards.size(), exception.getMessage());
+            log.warn("Open-Meteo request failed via {} for {} orchard(s): {}",
+                    UriComponentsBuilder.fromUriString(apiUrl).build().getHost(), orchards.size(), exception.getMessage());
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Le service météo est momentanément indisponible.", exception);
         }
