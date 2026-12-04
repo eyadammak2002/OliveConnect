@@ -43,6 +43,7 @@ import oliveconnectBE.entities.Resource;
 import oliveconnectBE.entities.Tour;
 import oliveconnectBE.entities.enums.HarvestRequestStatus;
 import oliveconnectBE.entities.enums.HarvestRequestType;
+import oliveconnectBE.entities.enums.OrchardStatus;
 import oliveconnectBE.entities.enums.ResourceCategory;
 import oliveconnectBE.entities.enums.Role;
 import oliveconnectBE.entities.enums.TourStatus;
@@ -338,11 +339,9 @@ public class UserStatsServiceImpl implements UserStatsService {
                 requestsCard(requests, c, tr("Demandes de récolte", "Harvest requests"), tr("Demandes que vous avez déposées sur la période.", "Requests you submitted over the period."),
                         requestsSub(requests)),
                 card("collectes", tr("Collectes terminées", "Completed collections"),
-                        tr("Collectes de vos vergers terminées, sur les collectes non annulées de la période.", "Completed collections of your orchards, out of the period’s non-cancelled collections."),
-                        KpiUnit.COUNT, k.collectes(), completionSub(collectes)),
-                card("orchards", tr("Vergers actifs", "Active orchards"),
-                        tr("Vos vergers ayant au moins une collecte non annulée sur la période, sur vos vergers enregistrés.", "Your orchards with at least one non-cancelled collection over the period, out of your registered orchards."),
-                        KpiUnit.COUNT, k.orchards(), null));
+                        tr("Collectes de vos vergers terminées, sur les collectes non annulées de la période. Une demande acceptée ou planifiée n’en fait pas partie.", "Completed collections of your orchards, out of the period’s non-cancelled collections. An accepted or scheduled request is not included."),
+                        KpiUnit.COUNT, k.collectes(), operationsSub(collectes)),
+                activeOrchardsCard(orchards, k.orchards()));
 
         List<InsightDTO> insights = new ArrayList<>(scoped(
                 admin.insights(k, orchardStats, emptyPressoirs(), admin.quality(List.of(), List.of(), c.buckets()), collectes, List.of()),
@@ -364,8 +363,28 @@ public class UserStatsServiceImpl implements UserStatsService {
     }
 
     /**
-     * Collectes contenant au moins un verger de l'agriculteur, réduites à ses étapes. La quantité déclarée à la
-     * clôture, le chef d'équipe, le pressoir et les ressources concernent toute la collecte : ils sont retirés.
+     * Vergers actifs selon leur statut enregistré (actif ou en récolte), sur les vergers de l'agriculteur (état
+     * actuel) ; le nombre de vergers ayant eu une collecte sur la période est indiqué en complément.
+     */
+    private static KpiCardDTO activeOrchardsCard(List<Orchard> orchards, KpiDTO visited) {
+        long active = orchards.stream()
+                .filter(o -> o.getOrchardStatus() == OrchardStatus.ACTIVE || o.getOrchardStatus() == OrchardStatus.HARVESTING).count();
+        long harvesting = orchards.stream().filter(o -> o.getOrchardStatus() == OrchardStatus.HARVESTING).count();
+        List<String> parts = new ArrayList<>();
+        if (harvesting > 0) parts.add(harvesting + tr(" en récolte", " harvesting"));
+        long withCollecte = visited.value() == null ? 0 : visited.value().longValue();
+        parts.add(withCollecte + tr(" avec collecte sur la période", " with a collection in the period"));
+        return new KpiCardDTO("orchards", tr("Vergers actifs", "Active orchards"),
+                tr("Vos vergers au statut « actif » ou « en récolte » (état actuel), sur vos vergers enregistrés.",
+                        "Your orchards with « active » or « harvesting » status (current state), out of your registered orchards."),
+                KpiUnit.COUNT, (double) active, (double) orchards.size(), null, null, List.of(), null,
+                String.join(" · ", parts), null, true);
+    }
+
+    /**
+     * Collectes contenant au moins un verger de l'agriculteur, réduites à ses étapes. Le chef d'équipe, le pressoir
+     * et les ressources concernent toute la collecte : ils sont retirés. Le total déclaré à la clôture n'est conservé
+     * que si toutes les étapes sont des vergers de l'agriculteur (il lui est alors entièrement attribuable).
      */
     static List<Tour> trimToOrchards(List<Tour> tours, Set<UUID> own) {
         List<Tour> trimmed = new ArrayList<>();
@@ -379,6 +398,7 @@ public class UserStatsServiceImpl implements UserStatsService {
             copy.setStatus(tour.getStatus());
             copy.setCreatedAt(tour.getCreatedAt());
             copy.setUpdatedAt(tour.getUpdatedAt());
+            if (mine.size() == stops(tour).size()) copy.setHarvestedQuantityKg(tour.getHarvestedQuantityKg());
             copy.setStops(new ArrayList<>(mine));
             trimmed.add(copy);
         }
@@ -419,13 +439,30 @@ public class UserStatsServiceImpl implements UserStatsService {
         CollectesDTO collectes = admin.collectes(allTours, previousTours, c.buckets(), c.today());
         List<ActivityPointDTO> activity = admin.activity(tours, previousTours, List.of(), List.of(), c.buckets(), c.previousBuckets());
 
+        // Demandes de récolte attribuées (étapes des collectes non annulées) et ouvriers affectés à ces collectes.
+        long assigned = assignedRequests(tours);
+        long harvestedStops = harvestedStops(tours);
+        KpiDTO requestsKpi = kpi((double) assigned, null, previousTours.isEmpty() ? null : (double) assignedRequests(previousTours),
+                c.buckets().stream().map(b -> (double) assignedRequests(AdminStatsServiceImpl.inTours(tours, b))).toList(), null);
+        long workers = workers(tours).size();
+        KpiDTO workersKpi = kpi((double) workers, null, previousTours.isEmpty() ? null : (double) workers(previousTours).size(),
+                c.buckets().stream().map(b -> (double) workers(AdminStatsServiceImpl.inTours(tours, b)).size()).toList(), null);
+
         List<KpiCardDTO> cards = List.of(
                 card("harvested", tr("Quantité récoltée", "Harvested quantity"),
                         tr("Quantités que vous avez enregistrées après la récolte (saisies par verger, ou total déclaré à la clôture).", "Quantities you recorded after harvesting (per-orchard entries, or the total declared at closing)."),
                         KpiUnit.TONNES, k.harvested(), withHarvest(orchardStats)),
+                card("requests", tr("Demandes attribuées", "Assigned requests"),
+                        tr("Demandes de récolte acceptées et affectées à vos collectes non annulées de la période (une étape = une demande).",
+                                "Accepted harvest requests assigned to your non-cancelled collections over the period (one stop = one request)."),
+                        KpiUnit.COUNT, requestsKpi,
+                        assigned > 0 ? harvestedStops + tr(" récoltée(s)", " harvested") + " · " + (assigned - harvestedStops) + tr(" à récolter", " to harvest") : null),
                 card("collectes", tr("Collectes terminées", "Completed collections"),
                         tr("Vos collectes terminées, sur vos collectes non annulées de la période.", "Your completed collections, out of your non-cancelled collections over the period."),
-                        KpiUnit.COUNT, k.collectes(), completionSub(collectes)),
+                        KpiUnit.COUNT, k.collectes(), operationsSub(collectes)),
+                card("workers", tr("Ouvriers mobilisés", "Workers assigned"),
+                        tr("Ouvriers distincts affectés à vos collectes non annulées de la période.", "Distinct workers assigned to your non-cancelled collections over the period."),
+                        KpiUnit.COUNT, workersKpi, null),
                 card("orchards", tr("Vergers visités", "Orchards visited"),
                         tr("Vergers de vos collectes non annulées de la période, sur les vergers visités sur la période et la période de comparaison.", "Orchards of your non-cancelled collections over the period, out of the orchards visited in the period and the comparison period."),
                         KpiUnit.COUNT, k.orchards(), null));
@@ -445,11 +482,47 @@ public class UserStatsServiceImpl implements UserStatsService {
                 null, null, null, insights);
     }
 
+    /** Tournées du chef d'équipe opérées dans [first, last] (même règle de date que {@code AdminStatsServiceImpl#loadTours}). */
+    /** Demandes de récolte (étapes distinctes) des collectes. */
+    static long assignedRequests(List<Tour> tours) {
+        return tours.stream().flatMap(t -> stops(t).stream()).map(TourStop::getRequestId).filter(Objects::nonNull).distinct().count();
+    }
+
+    /** Étapes dont la récolte est terminée (saisie « terminée » par le chef d'équipe ou collecte clôturée). */
+    static long harvestedStops(List<Tour> tours) {
+        return tours.stream().flatMap(t -> stops(t).stream())
+                .filter(s -> s.getRequestId() != null && s.getStatus() == HarvestRequestStatus.COMPLETED)
+                .map(TourStop::getRequestId).distinct().count();
+    }
+
+    /** Ouvriers distincts affectés aux collectes. */
+    static Set<UUID> workers(List<Tour> tours) {
+        Set<UUID> ids = new HashSet<>();
+        for (Tour tour : tours) {
+            if (tour.getAssignedResources() == null) continue;
+            for (ResourceSnapshot snapshot : tour.getAssignedResources()) {
+                if (snapshot != null && snapshot.getResourceId() != null && snapshot.getCategory() == ResourceCategory.WORKER) {
+                    ids.add(snapshot.getResourceId());
+                }
+            }
+        }
+        return ids;
+    }
+
+    /** Taux de réalisation et opérations encore ouvertes (en cours, planifiées). */
+    private static String operationsSub(CollectesDTO collectes) {
+        List<String> parts = new ArrayList<>();
+        String rate = completionSub(collectes);
+        if (rate != null) parts.add(rate);
+        if (collectes.inProgress() > 0) parts.add(collectes.inProgress() + tr(" en cours", " in progress"));
+        if (collectes.planned() > 0) parts.add(collectes.planned() + tr(" planifiée(s)", " planned"));
+        return parts.isEmpty() ? null : String.join(" · ", parts);
+    }
+
     private List<Tour> teamLeaderTours(UUID teamLeaderId, LocalDate first, LocalDate last) {
-        return teamLeaderTours.findByTeamLeaderBetween(teamLeaderId, startOf(first), startOf(last.plusDays(1))).stream()
-                .map(TourProjectionWriter::fromTeamLeader)
-                .filter(t -> t.getStatus() != null && t.getScheduledDate() != null)
-                .toList();
+        return AdminStatsServiceImpl.operatedWithin(teamLeaderTours.findByTeamLeaderBetween(teamLeaderId, startOf(first),
+                        startOf(last.plusDays(1 + AdminStatsServiceImpl.EARLY_OPERATION_DAYS))).stream()
+                .map(TourProjectionWriter::fromTeamLeader), first, last);
     }
 
     /* =================================================================== */
@@ -777,9 +850,13 @@ public class UserStatsServiceImpl implements UserStatsService {
         List<String> parts = new ArrayList<>();
         if (requests.pending() > 0) parts.add(requests.pending() + tr(" en attente", " pending"));
         long approved = count(requests, HarvestRequestStatus.APPROVED);
-        if (approved > 0) parts.add(approved + " acceptée" + (approved > 1 ? "s" : "") + tr(" à planifier", " to schedule"));
+        if (approved > 0) parts.add(approved + tr(" acceptée", " accepted") + (approved > 1 && !oliveconnectBE.config.Lang.en() ? "s" : "") + tr(" à planifier", " to schedule"));
+        long scheduled = count(requests, HarvestRequestStatus.SCHEDULED);
+        if (scheduled > 0) parts.add(scheduled + tr(" planifiée", " scheduled") + (scheduled > 1 && !oliveconnectBE.config.Lang.en() ? "s" : ""));
         long done = count(requests, HarvestRequestStatus.COMPLETED);
-        if (done > 0) parts.add(done + tr(" récolte", " harvest") + (done > 1 ? "s" : "") + tr(" réalisée", " completed") + (done > 1 ? "s" : ""));
+        if (done > 0) parts.add(done + tr(" récolte", " harvest") + (done > 1 ? "s" : "") + tr(" réalisée", " completed") + (done > 1 && !oliveconnectBE.config.Lang.en() ? "s" : ""));
+        long cancelled = count(requests, HarvestRequestStatus.CANCELLED);
+        if (cancelled > 0) parts.add(cancelled + tr(" annulée(s) ou refusée(s)", " cancelled or rejected"));
         return parts.isEmpty() ? null : String.join(" · ", parts);
     }
 

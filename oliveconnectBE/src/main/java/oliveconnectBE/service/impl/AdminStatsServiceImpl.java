@@ -94,6 +94,11 @@ public class AdminStatsServiceImpl implements AdminStatsService {
     });
     static final int MAX_DURATION_SAMPLES = 200;
     static final int MAX_COLLECTE_ITEMS = 1000;
+    /**
+     * Horizon (jours après la fin de la période) des tournées planifiées plus tard mais démarrées ou terminées
+     * pendant la période : elles sont lues puis rattachées au jour réel de l'opération (voir {@link #day(Tour)}).
+     */
+    static final int EARLY_OPERATION_DAYS = 92;
     /** Écart (en points) de la part de bonne qualité au-delà duquel un insight est produit. */
     static final double QUALITY_CHANGE_POINTS = 5;
     static final Map<ReceiptQuality, String> QUALITY_LABELS = Map.of(
@@ -290,12 +295,23 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     /* ---------- Chargement borné ---------- */
 
+    /**
+     * Tournées dont l'opération ({@link #day(Tour)}) a lieu dans [first, last]. La lecture s'étend jusqu'à
+     * {@value #EARLY_OPERATION_DAYS} jours après {@code last} : une tournée planifiée plus tard mais déjà démarrée ou
+     * terminée pendant la période en fait partie (sinon sa récolte n'apparaissait dans aucune période).
+     */
     List<Tour> loadTours(LocalDate first, LocalDate last) {
         Instant from = first.atStartOfDay(ResourceTime.ZONE).toInstant();
-        Instant toExclusive = last.plusDays(1).atStartOfDay(ResourceTime.ZONE).toInstant();
-        return tourAllRepository.findByScopeBetween(TourProjectionWriter.ALL_SCOPE, from, toExclusive).stream()
-                .map(TourProjectionWriter::fromAll)
+        Instant toExclusive = last.plusDays(1 + EARLY_OPERATION_DAYS).atStartOfDay(ResourceTime.ZONE).toInstant();
+        return operatedWithin(tourAllRepository.findByScopeBetween(TourProjectionWriter.ALL_SCOPE, from, toExclusive).stream()
+                .map(TourProjectionWriter::fromAll), first, last);
+    }
+
+    /** Tournées valides (statut et date planifiée) dont le jour d'opération est dans [first, last]. */
+    static List<Tour> operatedWithin(java.util.stream.Stream<Tour> tours, LocalDate first, LocalDate last) {
+        return tours
                 .filter(tour -> tour.getStatus() != null && tour.getScheduledDate() != null)
+                .filter(tour -> !day(tour).isBefore(first) && !day(tour).isAfter(last))
                 .toList();
     }
 
@@ -671,7 +687,7 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     /** Date prévue dépassée (avant aujourd'hui) et collecte ni terminée ni annulée. */
     private static boolean isOverdue(Tour tour, LocalDate today) {
-        return (tour.getStatus() == TourStatus.PLANNED || tour.getStatus() == TourStatus.IN_PROGRESS) && day(tour).isBefore(today);
+        return (tour.getStatus() == TourStatus.PLANNED || tour.getStatus() == TourStatus.IN_PROGRESS) && scheduledDay(tour).isBefore(today);
     }
 
     /* ---------- Insights (règles métier sur les agrégats ci-dessus) ---------- */
@@ -826,7 +842,22 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         return tour.getStops() == null ? List.of() : tour.getStops();
     }
 
+    /**
+     * Jour réel de l'opération : la date planifiée, sauf pour une tournée démarrée ou terminée avant celle-ci — le
+     * démarrage, les saisies et la clôture mettent à jour {@code updated_at}, qui date alors l'opération.
+     */
     static LocalDate day(Tour tour) {
+        LocalDate scheduled = scheduledDay(tour);
+        boolean operated = tour.getStatus() == TourStatus.IN_PROGRESS || tour.getStatus() == TourStatus.COMPLETED;
+        if (operated && tour.getUpdatedAt() != null) {
+            LocalDate updated = tour.getUpdatedAt().atZone(ResourceTime.ZONE).toLocalDate();
+            if (updated.isBefore(scheduled)) return updated;
+        }
+        return scheduled;
+    }
+
+    /** Date planifiée de la tournée (retards). */
+    static LocalDate scheduledDay(Tour tour) {
         return tour.getScheduledDate().atZone(ResourceTime.ZONE).toLocalDate();
     }
 
