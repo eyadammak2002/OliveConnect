@@ -45,6 +45,8 @@ interface KpiCard {
   label: string;
   hint: string;
   value: string;
+  /** Valeur non renseignée (indépendant de la langue d'affichage). */
+  unknown: boolean;
   unit: string | null;
   sub: string | null;
   /** Avertissement de complétude (donnée partiellement renseignée). */
@@ -568,7 +570,7 @@ export class StatisticsPage implements OnInit {
       trend = { text: translate('common.notComparable'), direction: 'na', good: null,
         title: k.value === null ? translate('stats.noDataPeriod') : translate('stats.noDataPrevious') };
     }
-    return { key: k.key, label: k.label, hint: k.hint, value, unit, sub: k.sub, coverage: k.coverage, trend,
+    return { key: k.key, label: k.label, hint: k.hint, value, unknown: k.value === null, unit, sub: k.sub, coverage: k.coverage, trend,
       spark: this.spark(k.sparkline ?? [], !points) };
   }
 

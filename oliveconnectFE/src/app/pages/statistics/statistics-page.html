@@ -105,6 +105,7 @@
                   @case ('requests') { <svg viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12"/><path d="M8 20v-7h8v7M9 9h6"/></svg> }
                   @case ('resources') { <svg viewBox="0 0 24 24"><path d="M3 16h13l3 3H5a2 2 0 0 1-2-2v-1Z"/><path d="M6 16V9h7l3 7"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg> }
                   @case ('mobilised') { <svg viewBox="0 0 24 24"><path d="M4 6h16M6 4v4m12-4v4M5 10h14v10H5z"/><path d="m8 15 2 2 5-5"/></svg> }
+                  @case ('workers') { <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M18 20a6 6 0 0 0-3-5.2"/></svg> }
                   @case ('maintenance') { <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/></svg> }
                   @default { <svg viewBox="0 0 24 24"><path d="M12 21v-6"/><path d="M7 15a4 4 0 0 1-1-7.9A5 5 0 0 1 15.6 6 4 4 0 0 1 17 15Z"/></svg> }
                 }
@@ -112,7 +113,7 @@
               <h2>{{ k.label }}</h2>
               <span class="info" aria-hidden="true">i</span>
             </header>
-            <div class="kpi-value" [class.unknown]="k.value === 'Non renseignée'"><strong>{{ k.value }}</strong>@if (k.unit) { <small>{{ k.unit }}</small> }</div>
+            <div class="kpi-value" [class.unknown]="k.unknown"><strong>{{ k.value }}</strong>@if (k.unit) { <small>{{ k.unit }}</small> }</div>
             <div class="kpi-foot">
               <span class="trend" [attr.data-dir]="k.trend.direction" [attr.data-good]="k.trend.good" [title]="k.trend.title">
                 @if (k.trend.direction === 'up') { ↑ } @else if (k.trend.direction === 'down') { ↓ }

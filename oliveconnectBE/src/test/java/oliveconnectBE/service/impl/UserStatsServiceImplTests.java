@@ -202,6 +202,73 @@ class UserStatsServiceImplTests {
     }
 
     @Test
+    void tourCompletedBeforeItsScheduledDateCountsOnItsRealDay() {
+        // Planifiée le 8 décembre, démarrée et clôturée le 25 novembre : la récolte appartient à novembre.
+        Instant scheduled = TODAY.plusDays(8).atTime(6, 0).atZone(ResourceTime.ZONE).toInstant();
+        TourAll early = tour(TourStatus.COMPLETED, scheduled, 3094, stop(orchardMine, "Jnen A", 94.0), stop(orchardOther, "Jnen B", 3000.0));
+        early.setUpdatedAt(nov(25));
+        tours.add(early);
+        // Planifiée plus tard et pas encore démarrée : hors période.
+        tours.add(tour(TourStatus.PLANNED, scheduled, null, stop(orchardMine, "Jnen A", null)));
+
+        UserStatsResponse farmer = service.stats(me, Role.FARMER, "month", null, null, null, null, TODAY);
+        UserStatsResponse admin = service.stats(me, Role.ADMIN, "month", null, null, null, null, TODAY);
+
+        assertEquals(0.09, kpi(farmer, "harvested").value());
+        assertEquals(1.0, kpi(farmer, "collectes").value());
+        assertEquals(1.0, kpi(farmer, "collectes").total());
+        assertEquals(3.09, kpi(admin, "harvested").value());
+        assertEquals(0, admin.collectes().overdue());
+        assertTrue(farmer.activity().stream().anyMatch(p -> p.harvestedTonnes() != null && p.completedCollectes() == 1));
+    }
+
+    @Test
+    void teamLeaderSeesAssignedRequestsWorkersAndOpenOperations() {
+        UUID worker = UUID.randomUUID();
+        TourByTeamLeader done = leaderTour(nov(10), TourStatus.COMPLETED, worker,
+                stop(orchardMine, "Jnen A", 500.0), stop(orchardOther, "Jnen B", 400.0));
+        done.getStops().forEach(s -> s.setStatus(HarvestRequestStatus.COMPLETED));
+        TourByTeamLeader running = leaderTour(nov(28), TourStatus.IN_PROGRESS, worker, stop(orchardMine, "Jnen A", null));
+        lenient().when(teamLeaderRepository.findByTeamLeaderBetween(eq(me), any(), any())).thenReturn(List.of(done, running));
+
+        UserStatsResponse r = service.stats(me, Role.TEAM_LEADER, "month", null, null, null, null, TODAY);
+
+        assertEquals(3.0, kpi(r, "requests").value());
+        assertTrue(kpi(r, "requests").sub().startsWith("2 "));
+        assertEquals(1.0, kpi(r, "workers").value());
+        assertEquals(1.0, kpi(r, "collectes").value());
+        assertTrue(kpi(r, "collectes").sub().contains("1 en cours"));
+    }
+
+    @Test
+    void farmerActiveOrchardsFollowTheRecordedStatus() {
+        Orchard active = orchard(me, orchardMine, "Jnen A");
+        active.setOrchardStatus(oliveconnectBE.entities.enums.OrchardStatus.HARVESTING);
+        Orchard inactive = orchard(me, UUID.randomUUID(), "Jnen C");
+        inactive.setOrchardStatus(oliveconnectBE.entities.enums.OrchardStatus.INACTIVE);
+        lenient().when(orchardRepository.findByFarmerId(me)).thenReturn(List.of(active, inactive));
+
+        UserStatsResponse r = service.stats(me, Role.FARMER, "month", null, null, null, null, TODAY);
+
+        assertEquals(1.0, kpi(r, "orchards").value());
+        assertEquals(2.0, kpi(r, "orchards").total());
+        assertTrue(kpi(r, "orchards").snapshot());
+    }
+
+    private TourByTeamLeader leaderTour(Instant date, TourStatus status, UUID worker, TourStop... stops) {
+        TourByTeamLeader tour = new TourByTeamLeader();
+        tour.setKey(new TourByTeamLeaderKey(me, date, UUID.randomUUID()));
+        tour.setStatus(status);
+        tour.setUpdatedAt(date);
+        tour.setStops(new ArrayList<>(List.of(stops)));
+        ResourceSnapshot snapshot = new ResourceSnapshot();
+        snapshot.setResourceId(worker);
+        snapshot.setCategory(ResourceCategory.WORKER);
+        tour.setAssignedResources(new ArrayList<>(List.of(snapshot)));
+        return tour;
+    }
+
+    @Test
     void pendingAcceptedAndPlannedRequestsAreNeverCountedAsHarvests() {
         // Demandes en attente, acceptée et planifiée ; collecte planifiée sans saisie.
         lenient().when(requestRepository.findByFarmerId(me)).thenReturn(List.of(
