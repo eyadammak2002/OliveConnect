@@ -1,0 +1,50 @@
+@startuml 07-suivi-terrain-chef-equipe
+!pragma layout smetana
+left to right direction
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor black
+skinparam ArrowThickness 1
+skinparam ActorBorderColor black
+skinparam ActorBackgroundColor white
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1.5
+  FontStyle bold
+}
+
+actor "Chef d'équipe de récolte" as CE
+actor "Responsable de collecte" as RC
+actor "Administrateur" as ADM
+
+rectangle "OliveConnect" {
+  usecase "Consulter ses tournées affectées" as UC63
+  usecase "Consulter la feuille de route" as UC65
+  usecase "Démarrer une tournée" as UC64
+  usecase "Enregistrer la quantité récoltée" as UC66
+  usecase "Actualiser le statut du verger" as UC67
+  usecase "Clôturer une tournée" as UC69
+  usecase "Signaler un incident de tournée" as UC38
+  usecase "Superviser les collectes en cours" as UC70
+  UC63 <.. UC65 : <<extend>>
+  UC66 ..> UC67 : <<include>>
+}
+
+CE -- UC63
+CE -- UC64
+CE -- UC66
+CE -- UC69
+CE -- UC38
+RC -- UC70
+ADM -- UC70
+@enduml

@@ -1,0 +1,62 @@
+@startuml 00-diagramme-global
+!pragma layout smetana
+left to right direction
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor black
+skinparam ArrowThickness 1
+skinparam ActorBorderColor black
+skinparam ActorBackgroundColor white
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1.5
+  FontStyle bold
+}
+
+actor "Agriculteur" as AGR
+actor "Visiteur" as VIS
+actor "Responsable de collecte" as RC
+actor "Administrateur" as ADM
+actor "Responsable du pressoir" as RP
+actor "Chef d'équipe de récolte" as CE
+actor "Responsable logistique" as RL
+
+rectangle "OliveConnect" {
+  usecase "Déclarer et suivre les récoltes" as G03
+  usecase "Gérer les vergers" as G02
+  usecase "Gérer les alertes terrain" as G04
+  usecase "Gérer les comptes utilisateurs" as G01
+  usecase "Planifier les tournées" as G05
+  usecase "Consulter les indicateurs de performance" as G09
+  usecase "Administrer la plateforme" as G10
+  usecase "Réceptionner les olives au pressoir" as G08
+  usecase "Superviser la récolte terrain" as G07
+  usecase "Gérer les ressources" as G06
+}
+
+AGR -- G03
+AGR -- G02
+AGR -- G04
+VIS -- G02
+VIS -- G01
+RC -- G04
+RC -- G05
+RC -- G09
+ADM -- G01
+ADM -- G09
+ADM -- G10
+RP -- G09
+RP -- G08
+CE -- G07
+RL -- G06
+@enduml

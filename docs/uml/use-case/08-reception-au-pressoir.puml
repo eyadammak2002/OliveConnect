@@ -1,0 +1,52 @@
+@startuml 08-reception-au-pressoir
+!pragma layout smetana
+left to right direction
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor black
+skinparam ArrowThickness 1
+skinparam ActorBorderColor black
+skinparam ActorBackgroundColor white
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1.5
+  FontStyle bold
+}
+
+actor "Responsable du pressoir" as RP
+actor "Administrateur" as ADM
+actor "Système du pressoir" as SYSP <<système>>
+
+rectangle "OliveConnect" {
+  usecase "Consulter les tournées à réceptionner" as UC72
+  usecase "Réceptionner les bennes" as UC73
+  usecase "Enregistrer poids et qualité" as UC74
+  usecase "Communiquer la capacité de traitement" as UC77
+  usecase "Statuer sur une réception" as UC75
+  usecase "Corriger une réception" as UC76
+  usecase "Consulter la synthèse du pressoir" as UC78
+  usecase "Gérer les pressoirs" as UC79
+  UC73 ..> UC74 : <<include>>
+  UC73 <.. UC77 : <<extend>>
+  UC75 <.. UC76 : <<extend>>
+}
+
+RP -- UC72
+RP -- UC73
+RP -- UC75
+RP -- UC78
+ADM -- UC78
+ADM -- UC79
+UC74 -- SYSP
+UC77 -- SYSP
+@enduml

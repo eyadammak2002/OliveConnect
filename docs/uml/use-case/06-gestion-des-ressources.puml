@@ -1,0 +1,48 @@
+@startuml 06-gestion-des-ressources
+!pragma layout smetana
+left to right direction
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor black
+skinparam ArrowThickness 1
+skinparam ActorBorderColor black
+skinparam ActorBackgroundColor white
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1.5
+  FontStyle bold
+}
+
+actor "Responsable logistique" as RL
+actor "Responsable de collecte" as RC
+
+rectangle "OliveConnect" {
+  usecase "Gérer les ouvriers saisonniers" as UC54
+  usecase "Gérer les tracteurs" as UC55
+  usecase "Gérer les bennes" as UC56
+  usecase "Gérer le matériel agricole" as UC57
+  usecase "Réapprovisionner le matériel" as UC58
+  usecase "Consulter la disponibilité des ressources" as UC61
+  usecase "Consulter le calendrier par ressource" as UC60
+  UC57 <.. UC58 : <<extend>>
+}
+
+RL -- UC54
+RL -- UC55
+RL -- UC56
+RL -- UC57
+RL -- UC61
+RL -- UC60
+RC -- UC61
+RC -- UC60
+@enduml

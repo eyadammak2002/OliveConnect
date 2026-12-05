@@ -1,0 +1,47 @@
+@startuml 03-declaration-et-gestion-des-recoltes
+!pragma layout smetana
+left to right direction
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor black
+skinparam ArrowThickness 1
+skinparam ActorBorderColor black
+skinparam ActorBackgroundColor white
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1.5
+  FontStyle bold
+}
+
+actor "Agriculteur" as AGR
+
+rectangle "OliveConnect" {
+  usecase "Déclarer une récolte planifiée" as UC25
+  usecase "Choisir un créneau disponible" as UC27
+  usecase "Déclarer une récolte urgente" as UC26
+  usecase "Consulter ses demandes de récolte" as UC28
+  usecase "Modifier une demande de récolte" as UC29
+  usecase "Annuler une demande de récolte" as UC30
+  usecase "Suivre l'avancement des collectes" as UC33
+  usecase "Consulter ses notifications" as UC31
+  UC25 ..> UC27 : <<include>>
+  UC28 <.. UC29 : <<extend>>
+  UC28 <.. UC30 : <<extend>>
+}
+
+AGR -- UC25
+AGR -- UC26
+AGR -- UC28
+AGR -- UC33
+AGR -- UC31
+@enduml

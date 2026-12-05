@@ -1,0 +1,60 @@
+@startuml 01-authentification-et-comptes
+!pragma layout smetana
+left to right direction
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor black
+skinparam ArrowThickness 1
+skinparam ActorBorderColor black
+skinparam ActorBackgroundColor white
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1.5
+  FontStyle bold
+}
+
+actor "Visiteur" as VIS
+actor "//Utilisateur authentifié//" as UA
+actor "Administrateur" as ADM
+actor "Service de messagerie" as MAIL <<système>>
+
+ADM -up-|> UA
+
+rectangle "OliveConnect" {
+  usecase "Demander son inscription" as UC01
+  usecase "Activer son compte" as UC10
+  usecase "Consulter l'aide en ligne" as UC11
+  usecase "S'authentifier" as UC02
+  usecase "Gérer son profil" as UC03
+  usecase "Traiter une demande d'inscription" as UC04
+  usecase "Inviter par e-mail" as UC08
+  usecase "Créer un compte utilisateur" as UC06
+  usecase "Attribuer un profil" as UC07
+  usecase "Gérer les comptes utilisateurs" as UC09
+
+  UC04 ..> UC08 : <<include>>
+  UC06 <.. UC08 : <<extend>>
+  UC06 ..> UC07 : <<include>>
+}
+
+VIS -- UC01
+VIS -- UC10
+VIS -- UC11
+UA -- UC11
+UA -- UC02
+UA -- UC03
+ADM -- UC04
+ADM -- UC06
+ADM -- UC09
+UC08 -- MAIL
+@enduml

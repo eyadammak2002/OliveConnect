@@ -1,0 +1,49 @@
+@startuml 09-tableau-de-bord-performances
+!pragma layout smetana
+left to right direction
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor black
+skinparam ArrowThickness 1
+skinparam ActorBorderColor black
+skinparam ActorBackgroundColor white
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1.5
+  FontStyle bold
+}
+
+actor "Responsable de collecte" as RC
+actor "Administrateur" as ADM
+actor "Responsable du pressoir" as RP
+
+rectangle "OliveConnect" {
+  usecase "Consulter le journal des événements" as UC87
+  usecase "Consulter le tableau de bord" as UC80
+  usecase "Consulter le rendement par verger" as UC83
+  usecase "Consulter les délais de collecte" as UC84
+  usecase "Consulter le taux de remplissage" as UC85
+  usecase "Consulter la charge des pressoirs" as UC88
+  UC80 ..> UC83 : <<include>>
+  UC80 ..> UC84 : <<include>>
+  UC80 ..> UC85 : <<include>>
+}
+
+RC -- UC87
+RC -- UC80
+ADM -- UC87
+ADM -- UC80
+ADM -- UC88
+RP -- UC80
+RP -- UC88
+@enduml
