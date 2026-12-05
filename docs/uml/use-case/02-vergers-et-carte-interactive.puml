@@ -1,0 +1,58 @@
+@startuml 02-vergers-et-carte-interactive
+!pragma layout smetana
+left to right direction
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor black
+skinparam ArrowThickness 1
+skinparam ActorBorderColor black
+skinparam ActorBackgroundColor white
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1.5
+  FontStyle bold
+}
+
+actor "Visiteur" as VIS
+actor "Agriculteur" as AGR
+actor "Responsable de collecte" as RC
+actor "Administrateur" as ADM
+
+rectangle "OliveConnect" {
+  usecase "Consulter la carte publique" as UC12
+  usecase "Consulter les informations générales" as UC13
+  usecase "Enregistrer un verger" as UC14
+  usecase "Localiser le verger" as UC15
+  usecase "Gérer ses vergers" as UC16
+  usecase "Consulter la carte détaillée" as UC18
+  usecase "Filtrer les vergers" as UC19
+  usecase "Consulter la fiche d'un verger" as UC17
+  usecase "Consulter les statistiques cartographiques" as UC20
+  usecase "Gérer les variétés d'olives" as UC21
+
+  UC14 ..> UC15 : <<include>>
+  UC18 <.. UC19 : <<extend>>
+  UC18 <.. UC17 : <<extend>>
+}
+
+VIS -- UC12
+VIS -- UC13
+AGR -- UC14
+AGR -- UC16
+AGR -- UC18
+RC -- UC18
+RC -- UC20
+ADM -- UC18
+ADM -- UC20
+ADM -- UC21
+@enduml

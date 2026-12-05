@@ -1,0 +1,54 @@
+@startuml 10-import-donnees-et-supervision
+!pragma layout smetana
+left to right direction
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor black
+skinparam ArrowThickness 1
+skinparam ActorBorderColor black
+skinparam ActorBackgroundColor white
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1.5
+  FontStyle bold
+}
+
+actor "Administrateur" as ADM
+actor "Système du pressoir" as SYSP <<système>>
+actor "Service météo / capteurs" as METEO <<système>>
+
+rectangle "OliveConnect" {
+  usecase "Importer les données dynamiques" as UC91
+  usecase "Contrôler la conformité des données" as UC92
+  usecase "Importer les référentiels" as UC90
+  usecase "Consulter le rapport d'import" as UC93
+  usecase "Paramétrer le système" as UC94
+  usecase "Superviser le serveur" as UC95
+  usecase "Consulter le journal d'activité" as UC96
+  usecase "Sauvegarder les données" as UC97
+  UC91 ..> UC92 : <<include>>
+  UC90 ..> UC92 : <<include>>
+}
+
+ADM -- UC91
+ADM -- UC90
+ADM -- UC93
+ADM -- UC94
+ADM -- UC95
+ADM -- UC96
+ADM -- UC97
+UC92 -[hidden]- SYSP
+UC92 -[hidden]- METEO
+UC91 -- SYSP
+UC91 -- METEO
+@enduml

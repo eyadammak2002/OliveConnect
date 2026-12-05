@@ -1,0 +1,40 @@
+@startuml 00b-hierarchie-des-acteurs
+!pragma layout smetana
+left to right direction
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor black
+skinparam ArrowThickness 1
+skinparam ActorBorderColor black
+skinparam ActorBackgroundColor white
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1.5
+  FontStyle bold
+}
+
+actor "//Utilisateur authentifié//" as UA
+actor "Agriculteur" as AGR
+actor "Responsable de collecte" as RC
+actor "Chef d'équipe de récolte" as CE
+actor "Responsable logistique" as RL
+actor "Responsable du pressoir" as RP
+actor "Administrateur" as ADM
+
+AGR -up-|> UA
+RC -up-|> UA
+CE -up-|> UA
+RL -up-|> UA
+RP -up-|> UA
+ADM -up-|> UA
+@enduml

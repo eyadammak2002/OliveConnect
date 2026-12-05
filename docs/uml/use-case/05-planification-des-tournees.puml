@@ -1,0 +1,51 @@
+@startuml 05-planification-des-tournees
+!pragma layout smetana
+left to right direction
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome true
+skinparam backgroundColor white
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam ArrowColor black
+skinparam ArrowThickness 1
+skinparam ActorBorderColor black
+skinparam ActorBackgroundColor white
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1
+}
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  BorderThickness 1.5
+  FontStyle bold
+}
+
+actor "Responsable de collecte" as RC
+actor "Responsable logistique" as RL
+
+rectangle "OliveConnect" {
+  usecase "Consulter les demandes en attente" as UC43
+  usecase "Valider une demande de récolte" as UC44
+  usecase "Rejeter une demande de récolte" as UC45
+  usecase "Planifier une tournée" as UC47
+  usecase "Consulter le contexte de planification" as UC48
+  usecase "Affecter les ressources" as UC49
+  usecase "Optimiser l'itinéraire" as UC51
+  usecase "Modifier ou annuler une tournée" as UC52
+  usecase "Consulter le calendrier des tournées" as UC53
+  UC47 ..> UC48 : <<include>>
+  UC47 ..> UC49 : <<include>>
+  UC47 <.. UC51 : <<extend>>
+}
+
+RC -- UC43
+RC -- UC44
+RC -- UC45
+RC -- UC47
+RC -- UC52
+RC -- UC53
+RL -- UC53
+@enduml
