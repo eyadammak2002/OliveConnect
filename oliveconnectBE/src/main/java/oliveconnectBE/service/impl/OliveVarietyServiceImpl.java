@@ -8,6 +8,9 @@ import oliveconnectBE.exception.DuplicateOliveVarietyException;
 import oliveconnectBE.exception.InvalidOliveVarietyException;
 import oliveconnectBE.exception.ResourceNotFoundException;
 import oliveconnectBE.service.interfaces.OliveVarietyService;
+import oliveconnectBE.config.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.text.Normalizer;
@@ -27,6 +30,7 @@ public class OliveVarietyServiceImpl implements OliveVarietyService {
     }
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.OLIVE_VARIETIES, key = "'active'")
     public List<OliveVarietyResponse> findActive() {
         return repository.findAll().stream()
                 .filter(OliveVariety::isActive)
@@ -36,6 +40,7 @@ public class OliveVarietyServiceImpl implements OliveVarietyService {
     }
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.OLIVE_VARIETIES, key = "'all'")
     public List<OliveVarietyResponse> findAll() {
         return repository.findAll().stream()
                 .sorted(Comparator.comparing(OliveVariety::getLabel, String.CASE_INSENSITIVE_ORDER))
@@ -71,6 +76,7 @@ public class OliveVarietyServiceImpl implements OliveVarietyService {
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.OLIVE_VARIETIES}, allEntries = true)
     public OliveVarietyResponse create(OliveVarietyRequest request) {
         String label = request.label().trim();
         ensureUniqueLabel(label, null);
@@ -85,6 +91,7 @@ public class OliveVarietyServiceImpl implements OliveVarietyService {
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.OLIVE_VARIETIES}, allEntries = true)
     public OliveVarietyResponse update(UUID id, OliveVarietyRequest request) {
         OliveVariety variety = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Variété d’olivier introuvable."));

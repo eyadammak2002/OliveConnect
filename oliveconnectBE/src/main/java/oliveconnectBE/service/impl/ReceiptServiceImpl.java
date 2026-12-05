@@ -25,6 +25,8 @@ import oliveconnectBE.service.interfaces.ReceiptService;
 import oliveconnectBE.service.interfaces.TourService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import oliveconnectBE.config.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -74,6 +76,7 @@ public class ReceiptServiceImpl implements ReceiptService {
     private record Stored(ReceiptByMillDay row, Mill mill, double capacityBefore) { }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public ReceiptResponse register(ReceiptRequest request, UUID receivedBy) {
         Stored stored = store(request, receivedBy);
         tracker.receiptRecorded(new BusinessEventTracker.ReceiptInfo(stored.row().getKey().getReceiptId(),
@@ -155,6 +158,7 @@ public class ReceiptServiceImpl implements ReceiptService {
      * (l'agriculteur voit alors « Livrée au pressoir ») et met à jour la capacité disponible communiquée.
      */
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public ReceiptResponse receiveTour(UUID tourId, PressoirDtos.PressoirReceptionRequest request, UUID receivedBy) {
         TourResponse tour = tourService.findAll().stream()
                 .filter(t -> t.id().equals(tourId))
@@ -216,6 +220,7 @@ public class ReceiptServiceImpl implements ReceiptService {
      * Les deux tables de réception sont mises à jour ; une correction du poids ajuste la capacité du pressoir.
      */
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public ReceiptResponse updateTourReceipt(UUID tourId, PressoirDtos.ReceiptUpdateRequest request, UUID actorId) {
         ReceiptByTour receipt = byTourRepository.findByTour(tourId).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Aucune réception enregistrée pour cette tournée."));

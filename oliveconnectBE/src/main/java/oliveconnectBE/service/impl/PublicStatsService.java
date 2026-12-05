@@ -8,6 +8,8 @@ import oliveconnectBE.entities.Mill;
 import oliveconnectBE.entities.Orchard;
 import oliveconnectBE.entities.ReceiptByMillDay;
 import oliveconnectBE.entities.enums.OrchardStatus;
+import oliveconnectBE.config.CacheConfig;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -39,6 +41,7 @@ public class PublicStatsService {
         this.receiptRepository = receiptRepository;
     }
 
+    @Cacheable(cacheNames = CacheConfig.PUBLIC_STATS, key = "'current'")
     public PublicStatsResponse stats() {
         List<Orchard> orchards = orchardRepository.findAll().stream()
                 .filter(orchard -> orchard.getOrchardStatus() != OrchardStatus.INACTIVE)

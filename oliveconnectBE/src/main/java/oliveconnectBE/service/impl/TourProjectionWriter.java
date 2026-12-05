@@ -9,6 +9,8 @@ import oliveconnectBE.entities.TourAllKey;
 import oliveconnectBE.entities.TourByTeamLeader;
 import oliveconnectBE.entities.TourByTeamLeaderKey;
 import oliveconnectBE.events.BusinessEventTracker;
+import oliveconnectBE.config.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -41,6 +43,7 @@ public class TourProjectionWriter {
      * (ou {@code null}) : si la date ou le chef d'équipe changent, la clé des projections change
      * et l'ancienne ligne doit être supprimée.
      */
+    @CacheEvict(cacheNames = CacheConfig.ADMIN_STATS, allEntries = true)
     public Tour save(Tour tour, Tour previous) {
         // État avant écriture, relu en base : sert à détecter les transitions (statut, étapes, quantités…).
         Tour before = tracker.isTracking() && tour.getId() != null
@@ -55,6 +58,7 @@ public class TourProjectionWriter {
         return saved;
     }
 
+    @CacheEvict(cacheNames = CacheConfig.ADMIN_STATS, allEntries = true)
     public void deleteProjections(Tour tour) {
         tourAllRepository.deleteById(new TourAllKey(ALL_SCOPE, tour.getScheduledDate(), tour.getId()));
         teamLeaderRepository.deleteById(

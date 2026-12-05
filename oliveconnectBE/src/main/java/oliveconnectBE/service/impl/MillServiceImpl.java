@@ -13,6 +13,8 @@ import oliveconnectBE.entities.enums.ReceiptQuality;
 import oliveconnectBE.exception.ResourceNotFoundException;
 import oliveconnectBE.mapper.MillMapper;
 import oliveconnectBE.service.interfaces.MillService;
+import oliveconnectBE.config.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -44,6 +46,7 @@ public class MillServiceImpl implements MillService {
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public MillResponse create(MillRequest request) {
         Mill mill = mapper.toEntity(request);
         Instant now = Instant.now();
@@ -84,6 +87,7 @@ public class MillServiceImpl implements MillService {
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public MillResponse update(UUID id, MillRequest request) {
         Mill mill = getOrThrow(id);
         Mill before = snapshot(mill);
@@ -100,11 +104,13 @@ public class MillServiceImpl implements MillService {
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public void delete(UUID id) {
         millRepository.delete(getOrThrow(id));
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.ADMIN_STATS}, allEntries = true)
     public MillResponse updateCapacity(UUID id, MillCapacityRequest request) {
         Mill mill = getOrThrow(id);
         if (request.availableCapacityKg() > mill.getDailyCapacityKg()) {
