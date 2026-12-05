@@ -71,6 +71,7 @@ public class CassandraModelMigration implements ApplicationRunner {
     private static final Logger logger = LoggerFactory.getLogger(CassandraModelMigration.class);
 
     private final CqlSession session;
+    private final CassandraConsistencyConfig consistencyConfig;
     private final ResourceRepository resourceRepository;
     private final RegistrationRequestRepository registrationRequestRepository;
     private final OrchardRepository orchardRepository;
@@ -82,6 +83,7 @@ public class CassandraModelMigration implements ApplicationRunner {
     private final Duration notificationTtl;
 
     public CassandraModelMigration(CqlSession session,
+                                   CassandraConsistencyConfig consistencyConfig,
                                    ResourceRepository resourceRepository,
                                    RegistrationRequestRepository registrationRequestRepository,
                                    OrchardRepository orchardRepository,
@@ -92,6 +94,7 @@ public class CassandraModelMigration implements ApplicationRunner {
                                    HarvestRequestService harvestRequestService,
                                    @Value("${app.notifications.ttl:P90D}") Duration notificationTtl) {
         this.session = session;
+        this.consistencyConfig = consistencyConfig;
         this.resourceRepository = resourceRepository;
         this.registrationRequestRepository = registrationRequestRepository;
         this.orchardRepository = orchardRepository;
@@ -105,6 +108,7 @@ public class CassandraModelMigration implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        consistencyConfig.verifyReplicationFactor("oliveconnect");
         createTypes();
         addColumns();
         execute("ALTER TABLE notifications WITH default_time_to_live = " + notificationTtl.toSeconds());
@@ -142,6 +146,8 @@ public class CassandraModelMigration implements ApplicationRunner {
             addColumn(table, "pressoir_id", "uuid");
             addColumn(table, "pressoir_name", "text");
         }
+        // Préférence de langue de l'interface (fr / en) ; null = non choisie. Colonne additive, sans effet sur l'existant.
+        addColumn("users", "preferred_language", "text");
         addColumn("orchards", "farmer_name", "text");
         addColumn("orchards", "olive_variety_name", "text");
         addColumn("orchards", "recent_alerts", "list<frozen<alert_summary>>");
@@ -159,6 +165,27 @@ public class CassandraModelMigration implements ApplicationRunner {
         addColumn("registration_requests", "olive_varieties", "text");
         addColumn("registration_requests", "olive_tree_count", "int");
         addColumn("registration_requests", "supporting_document_key", "text");
+
+        for (String table : new String[] {"receipts_by_tour", "receipts_by_mill_day"}) {
+            addColumn(table, "status", "text");
+            addColumn(table, "status_reason", "text");
+            addColumn(table, "updated_at", "timestamp");
+            addColumn(table, "updated_by", "uuid");
+        }
+        addColumn("notifications", "target_route", "text");
+        addColumn("notifications", "entity_type", "text");
+        addColumn("notifications", "entity_id", "uuid");
+        // Notifications Forward / Backward : expéditeur, sens, priorité, transition, motif et action attendue.
+        addColumn("notifications", "sender_id", "uuid");
+        addColumn("notifications", "sender_name", "text");
+        addColumn("notifications", "direction", "text");
+        addColumn("notifications", "priority", "text");
+        addColumn("notifications", "action", "text");
+        addColumn("notifications", "previous_status", "text");
+        addColumn("notifications", "new_status", "text");
+        addColumn("notifications", "reason", "text");
+        addColumn("notifications", "expected_action", "text");
+        addColumn("notifications", "read_at", "timestamp");
     }
 
     private void addColumn(String table, String name, String type) {

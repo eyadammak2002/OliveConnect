@@ -26,6 +26,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
@@ -37,11 +38,15 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 @Service
 public class WeatherServiceImpl {
@@ -61,6 +66,10 @@ public class WeatherServiceImpl {
     private static final Duration PLANNING_CACHE_DURATION = Duration.ofMinutes(30);
     private static final int PLANNING_FORECAST_DAYS = 16;
     private final ConcurrentHashMap<String, PlanningForecast> planningCache = new ConcurrentHashMap<>();
+    /** Nombre de vergers demandés en un seul appel Open-Meteo (limite la longueur de l'URL). */
+    private static final int BATCH_SIZE = 50;
+    /** Pas d'appel Open-Meteo avant cette date (quota atteint). */
+    private volatile Instant pausedUntil = Instant.EPOCH;
 
     public WeatherServiceImpl(
             OrchardRepository orchardRepository,
@@ -85,27 +94,27 @@ public class WeatherServiceImpl {
                     "Ce verger ne possède pas de coordonnées GPS.");
         }
 
-        if (!forceRefresh) {
-            Bundle cached = cache.get(orchardId);
-            if (isFresh(cached)) return cached;
+        Bundle latest = latestBundle(orchardId);
+        if (!forceRefresh && isFresh(latest)) return WeatherTexts.localize(latest);
 
-            var stored = snapshotRepository.findLatestByOrchardId(orchardId);
-            if (stored.isPresent()) {
-                Bundle snapshot = deserialize(stored.get().getPayload());
-                if (isFresh(snapshot)) {
-                    cache.put(orchardId, snapshot);
-                    return snapshot;
-                }
+        try {
+            return WeatherTexts.localize(fetchAndSave(orchard));
+        } catch (ResponseStatusException exception) {
+            // Open-Meteo indisponible (quota atteint, panne) : on sert la dernière météo connue
+            // plutôt qu'une erreur. Le champ updatedAt indique sa date au frontend.
+            if (latest != null) {
+                log.info("Météo du verger {} servie depuis le dernier relevé ({}) : {}",
+                        orchardId, latest.updatedAt(), exception.getReason());
+                return WeatherTexts.localize(latest);
             }
+            throw exception;
         }
-
-        return fetchAndSave(orchard);
     }
 
     public List<Alert> getAlerts(UUID farmerId, UUID orchardId) {
         findOwnedOrchard(farmerId, orchardId);
         return alertRepository.findByOrchardId(orchardId).stream()
-                .map(row -> deserialize(row.getPayload(), Alert.class))
+                .map(row -> WeatherTexts.localize(deserialize(row.getPayload(), Alert.class)))
                 .sorted(Comparator.comparing(Alert::generatedAt).reversed())
                 .toList();
     }
@@ -113,7 +122,7 @@ public class WeatherServiceImpl {
     public List<Recommendation> getRecommendations(UUID farmerId, UUID orchardId) {
         findOwnedOrchard(farmerId, orchardId);
         return recommendationRepository.findByOrchardId(orchardId).stream()
-                .map(row -> deserialize(row.getPayload(), Recommendation.class))
+                .map(row -> WeatherTexts.localize(deserialize(row.getPayload(), Recommendation.class)))
                 .sorted(Comparator.comparing(Recommendation::generatedAt).reversed())
                 .toList();
     }
@@ -138,7 +147,10 @@ public class WeatherServiceImpl {
         String cacheKey = String.format(java.util.Locale.ROOT, "%.2f,%.2f", latitude, longitude);
         PlanningForecast cached = planningCache.get(cacheKey);
         if (cached != null && Duration.between(cached.fetchedAt(), Instant.now()).compareTo(PLANNING_CACHE_DURATION) < 0) {
-            return cached.days();
+            return WeatherTexts.localizeDaily(cached.days());
+        }
+        if (isPaused()) {
+            return cached == null ? List.of() : WeatherTexts.localizeDaily(cached.days());
         }
         try {
             String uri = UriComponentsBuilder.fromUriString(apiUrl)
@@ -156,28 +168,95 @@ public class WeatherServiceImpl {
             if (response == null || response.path("daily").isMissingNode()) return List.of();
             List<Daily> days = readDaily(response);
             planningCache.put(cacheKey, new PlanningForecast(Instant.now(), days));
-            return days;
+            return WeatherTexts.localizeDaily(days);
         } catch (RestClientException exception) {
+            pauseIfRateLimited(exception);
             log.warn("Open-Meteo planning forecast failed for {}: {}", cacheKey, exception.getMessage());
-            return cached == null ? List.of() : cached.days();
+            return cached == null ? List.of() : WeatherTexts.localizeDaily(cached.days());
         }
     }
 
     private record PlanningForecast(Instant fetchedAt, List<Daily> days) {}
 
+    /**
+     * Rafraîchit en lot les vergers dont la météo est périmée : UN seul appel Open-Meteo
+     * pour {@link #BATCH_SIZE} vergers (coordonnées séparées par des virgules), au lieu d'un
+     * appel par verger. La fraîcheur est lue aussi dans Astra DB, pour ne pas tout redemander
+     * après chaque redémarrage / réveil du service.
+     */
     @Scheduled(fixedDelayString = "${app.weather.refresh-interval:PT30M}")
     public void refreshStaleForecasts() {
-        orchardRepository.findAll().stream()
+        if (isPaused()) {
+            log.debug("Rafraîchissement météo suspendu jusqu'à {} (quota Open-Meteo).", pausedUntil);
+            return;
+        }
+        List<Orchard> stale = orchardRepository.findAll().stream()
                 .filter(orchard -> orchard.getLatitude() != null && orchard.getLongitude() != null)
-                .filter(orchard -> !isFresh(cache.get(orchard.getKey().getId())))
-                .forEach(orchard -> {
-                    try {
-                        fetchAndSave(orchard);
-                    } catch (RestClientException | ResponseStatusException exception) {
-                        log.warn("Weather refresh failed for orchard {}: {}",
-                                orchard.getKey().getId(), exception.getMessage());
-                    }
-                });
+                .filter(orchard -> !isFresh(latestBundle(orchard.getKey().getId())))
+                .toList();
+
+        for (int from = 0; from < stale.size(); from += BATCH_SIZE) {
+            List<Orchard> batch = stale.subList(from, Math.min(from + BATCH_SIZE, stale.size()));
+            List<JsonNode> responses;
+            try {
+                responses = requestForecasts(batch);
+            } catch (ResponseStatusException exception) {
+                log.warn("Weather refresh failed for {} orchard(s): {}", batch.size(), exception.getReason());
+                return; // inutile d'insister : les lots suivants échoueraient de la même façon
+            }
+            for (int i = 0; i < batch.size(); i++) {
+                try {
+                    saveBundle(batch.get(i), responses.get(i));
+                } catch (RuntimeException exception) {
+                    log.warn("Weather refresh failed for orchard {}: {}",
+                            batch.get(i).getKey().getId(), exception.getMessage());
+                }
+            }
+        }
+    }
+
+    /** Dernière météo connue d'un verger : mémoire, sinon dernier relevé enregistré dans Astra DB. */
+    private Bundle latestBundle(UUID orchardId) {
+        Bundle cached = cache.get(orchardId);
+        if (cached != null) return cached;
+        try {
+            return snapshotRepository.findLatestByOrchardId(orchardId)
+                    .map(stored -> deserialize(stored.getPayload()))
+                    .map(bundle -> {
+                        cache.put(orchardId, bundle);
+                        return bundle;
+                    })
+                    .orElse(null);
+        } catch (IllegalStateException exception) {
+            log.warn("Dernier relevé météo illisible pour le verger {} : {}", orchardId, exception.getMessage());
+            return null;
+        }
+    }
+
+    private boolean isPaused() {
+        return Instant.now().isBefore(pausedUntil);
+    }
+
+    /**
+     * Quota Open-Meteo atteint (HTTP 429) : on arrête d'appeler jusqu'à la réinitialisation
+     * (minuit UTC pour la limite journalière), au lieu de réessayer en boucle.
+     */
+    private void pauseIfRateLimited(RestClientException exception) {
+        if (!(exception instanceof HttpClientErrorException.TooManyRequests tooMany)) return;
+        String reason = tooMany.getResponseBodyAsString();
+        Instant now = Instant.now();
+        Instant until;
+        if (reason.contains("Daily")) {
+            until = LocalDate.now(ZoneOffset.UTC).plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        } else if (reason.contains("Hourly")) {
+            until = now.truncatedTo(ChronoUnit.HOURS).plus(Duration.ofHours(1));
+        } else {
+            until = now.plus(Duration.ofMinutes(1));
+        }
+        if (until.isAfter(pausedUntil)) {
+            pausedUntil = until;
+            log.warn("Quota Open-Meteo atteint : appels météo suspendus jusqu'à {} (dernière météo connue servie en attendant).", until);
+        }
     }
 
     private Orchard findOwnedOrchard(UUID farmerId, UUID orchardId) {
@@ -191,11 +270,27 @@ public class WeatherServiceImpl {
     }
 
     private Bundle fetchAndSave(Orchard orchard) {
+        return saveBundle(orchard, requestForecasts(List.of(orchard)).get(0));
+    }
+
+    /**
+     * Un seul appel Open-Meteo pour plusieurs vergers. Avec plusieurs coordonnées, Open-Meteo
+     * renvoie un tableau JSON (une entrée par position, dans le même ordre) ; avec une seule, un objet.
+     */
+    private List<JsonNode> requestForecasts(List<Orchard> orchards) {
+        if (isPaused()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Le service météo est momentanément indisponible.");
+        }
+        String latitudes = orchards.stream().map(orchard -> String.valueOf(orchard.getLatitude()))
+                .collect(Collectors.joining(","));
+        String longitudes = orchards.stream().map(orchard -> String.valueOf(orchard.getLongitude()))
+                .collect(Collectors.joining(","));
         JsonNode response;
         try {
             String uri = UriComponentsBuilder.fromUriString(apiUrl)
-                    .queryParam("latitude", orchard.getLatitude())
-                    .queryParam("longitude", orchard.getLongitude())
+                    .queryParam("latitude", latitudes)
+                    .queryParam("longitude", longitudes)
                     .queryParam("current", "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m")
                     .queryParam("hourly", "temperature_2m,precipitation_probability,precipitation,relative_humidity_2m,wind_speed_10m,weather_code")
                     .queryParam("daily", "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max")
@@ -209,16 +304,27 @@ public class WeatherServiceImpl {
                     .toUriString();
             response = restClient.get().uri(uri).retrieve().body(JsonNode.class);
         } catch (RestClientException exception) {
-            log.warn("Open-Meteo request failed for orchard {}: {}",
-                    orchard.getKey().getId(), exception.getMessage());
+            pauseIfRateLimited(exception);
+            log.warn("Open-Meteo request failed via {} for {} orchard(s): {}",
+                    UriComponentsBuilder.fromUriString(apiUrl).build().getHost(), orchards.size(), exception.getMessage());
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Le service météo est momentanément indisponible.", exception);
         }
-        if (response == null || response.path("current").isMissingNode()) {
+        List<JsonNode> forecasts = new ArrayList<>();
+        if (response != null && response.isArray()) {
+            response.forEach(forecasts::add);
+        } else if (response != null) {
+            forecasts.add(response);
+        }
+        if (forecasts.size() != orchards.size()
+                || forecasts.stream().anyMatch(forecast -> forecast.path("current").isMissingNode())) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "La réponse du service météo est indisponible.");
         }
+        return forecasts;
+    }
 
+    private Bundle saveBundle(Orchard orchard, JsonNode response) {
         Instant fetchedAt = Instant.now();
         List<Hourly> hourly = readHourly(response);
         List<Daily> daily = readDaily(response);
@@ -370,19 +476,19 @@ public class WeatherServiceImpl {
             String dates = favorableDays.stream().map(Daily::date).limit(3)
                     .collect(java.util.stream.Collectors.joining(", "));
             recommendations.add(new Recommendation(UUID.randomUUID(),
-                    "Fenêtre météo favorable · " + favorableDays.size() + " jour(s)",
+                    WeatherTexts.FAVORABLE_PREFIX + favorableDays.size() + " jour(s)",
                     "Peu de pluie et vent modéré sont prévus notamment le " + dates
                             + ". Cette indication météo ne remplace pas l’évaluation de la maturité des olives.",
                     "low", generatedAt.toString(),
                     "Envisagez une récolte entre 8 h et 11 h et confirmez les conditions la veille."));
         }
         if (recommendations.isEmpty()) {
-            recommendations.add(new Recommendation(UUID.randomUUID(), "Surveiller les conditions de récolte",
+            recommendations.add(new Recommendation(UUID.randomUUID(), WeatherTexts.MONITOR_TITLE,
                     "Les prévisions ne réunissent pas les critères météo retenus pour un créneau favorable. Les conditions locales peuvent varier.",
                     "medium", generatedAt.toString(), "Consultez les prévisions horaires et réévaluez la planification avant la récolte."));
         }
         if (daily.stream().anyMatch(day -> day.precipitation() >= 20)) {
-            recommendations.add(new Recommendation(UUID.randomUUID(), "Inspection après les pluies",
+            recommendations.add(new Recommendation(UUID.randomUUID(), WeatherTexts.INSPECTION_TITLE,
                     "Des cumuls de pluie élevés sont prévus ; les chemins et les zones basses peuvent être temporairement affectés.",
                     "medium", generatedAt.toString(), "Inspectez les accès et les zones de ruissellement après l’épisode."));
         }
@@ -413,19 +519,9 @@ public class WeatherServiceImpl {
         return parent.path(field).path(index);
     }
 
+    /** Libellé enregistré (français) ; traduit à la lecture par {@link WeatherTexts}. */
     private String condition(int code) {
-        if (code == 0) return "Ensoleillé";
-        if (code == 1) return "Majoritairement ensoleillé";
-        if (code == 2) return "Partiellement nuageux";
-        if (code == 3) return "Couvert";
-        if (code == 45 || code == 48) return "Brouillard";
-        if (code >= 51 && code <= 57) return "Bruine";
-        if (code >= 61 && code <= 67) return "Pluie";
-        if (code >= 71 && code <= 77) return "Neige";
-        if (code >= 80 && code <= 82) return "Averses";
-        if (code >= 85 && code <= 86) return "Averses de neige";
-        if (code >= 95) return "Orage";
-        return "Conditions variables";
+        return WeatherTexts.conditionFr(code);
     }
 
     private String serialize(Object value) {

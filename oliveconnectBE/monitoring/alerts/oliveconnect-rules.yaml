@@ -1,0 +1,157 @@
+groups:
+  - name: oliveconnect-production
+    interval: 1m
+    rules:
+      - alert: OliveConnectBackendUnavailable
+        expr: |
+          absent(up{scrape_job="oliveconnect-api"})
+          or min(up{scrape_job="oliveconnect-api"}) == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: oliveconnect
+        annotations:
+          summary: OliveConnect backend is unavailable
+          description: The Prometheus target is absent or has been down for at least two minutes.
+          diagnosis: Check the Render service status, deployment logs, health endpoint, and scrape target configuration.
+          resolution: Restore the service and confirm up{scrape_job="oliveconnect-api"} is 1.
+          runbook: monitoring/README.md#alert-diagnostics
+
+      - alert: OliveConnectHttp5xxRateHigh
+        expr: |
+          (
+            sum(rate(http_server_requests_seconds_count{scrape_job="oliveconnect-api",status=~"5..",uri!~"/actuator(/.*)?"}[5m]))
+            /
+            clamp_min(sum(rate(http_server_requests_seconds_count{scrape_job="oliveconnect-api",uri!~"/actuator(/.*)?"}[5m])), 1e-9)
+          ) > 0.05
+          and
+          sum(rate(http_server_requests_seconds_count{scrape_job="oliveconnect-api",uri!~"/actuator(/.*)?"}[5m])) > 0
+        for: 10m
+        labels:
+          severity: warning
+          service: oliveconnect
+        annotations:
+          summary: OliveConnect HTTP 5xx rate is above 5%
+          description: More than 5% of observed non-Actuator requests failed with HTTP 5xx for ten minutes.
+          diagnosis: Inspect Render application logs and the HTTP errors panel; correlate affected endpoint and release.
+          resolution: Roll back or fix the failing endpoint and confirm the 5xx ratio stays below 5%.
+          runbook: monitoring/README.md#alert-diagnostics
+
+      - alert: OliveConnectHttpP95LatencyHigh
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{scrape_job="oliveconnect-api",uri!~"/actuator(/.*)?"}[5m]))
+          ) > 1
+          and
+          sum(rate(http_server_requests_seconds_count{scrape_job="oliveconnect-api",uri!~"/actuator(/.*)?"}[5m])) > 0
+        for: 10m
+        labels:
+          severity: warning
+          service: oliveconnect
+        annotations:
+          summary: OliveConnect HTTP p95 latency exceeds one second
+          description: The p95 latency for observed non-Actuator HTTP requests has exceeded one second for ten minutes.
+          diagnosis: Use the endpoint latency panel to identify slow routes; inspect database, external-service, and Render logs.
+          resolution: Confirm p95 latency remains below one second after the performance fix.
+          runbook: monitoring/README.md#alert-diagnostics
+
+      - alert: OliveConnectJvmHeapHigh
+        expr: |
+          (
+            sum(jvm_memory_used_bytes{scrape_job="oliveconnect-api",area="heap"})
+            /
+            clamp_min(sum(jvm_memory_max_bytes{scrape_job="oliveconnect-api",area="heap"}), 1)
+          ) > 0.8
+          and
+          sum(jvm_memory_max_bytes{scrape_job="oliveconnect-api",area="heap"}) > 0
+        for: 10m
+        labels:
+          severity: warning
+          service: oliveconnect
+        annotations:
+          summary: OliveConnect JVM heap usage exceeds 80%
+          description: Heap usage has remained above 80% of the JVM-reported maximum for ten minutes.
+          diagnosis: Inspect heap and memory-pool panels, GC activity, Render memory limits, and recent application changes.
+          resolution: Confirm heap usage remains below 80% or document an approved capacity adjustment.
+          runbook: monitoring/README.md#alert-diagnostics
+
+      - alert: OliveConnectProcessCpuHigh
+        expr: |
+          process_cpu_usage{scrape_job="oliveconnect-api"} > 0.8
+          and
+          count(process_cpu_usage{scrape_job="oliveconnect-api"}) > 0
+        for: 10m
+        labels:
+          severity: warning
+          service: oliveconnect
+        annotations:
+          summary: OliveConnect process CPU exceeds 80%
+          description: JVM process CPU usage has remained above 80% for ten minutes.
+          diagnosis: Correlate request throughput, GC, thread activity, and recent deployments; inspect Render CPU limits.
+          resolution: Confirm process CPU remains below 80% after mitigation.
+          runbook: monitoring/README.md#alert-diagnostics
+
+      - alert: OliveConnectCassandraClientTimeouts
+        expr: |
+          sum(increase({__name__=~".*_cql_client_timeouts_total",scrape_job="oliveconnect-api"}[5m])) > 0
+          and
+          count({__name__=~".*_cql_client_timeouts_total",scrape_job="oliveconnect-api"}) > 0
+        for: 2m
+        labels:
+          severity: warning
+          service: oliveconnect
+        annotations:
+          summary: Cassandra client timeouts observed
+          description: The Cassandra driver recorded client timeouts during the last five minutes.
+          diagnosis: Inspect Cassandra timeout and latency panels, Astra health, network reachability, and driver logs.
+          resolution: Confirm no new client timeouts occur for five minutes.
+          runbook: monitoring/README.md#alert-diagnostics
+
+      - alert: OliveConnectCassandraNodeTimeouts
+        expr: |
+          sum(increase({__name__=~".*_errors_request_(read|write)_timeouts_total",scrape_job="oliveconnect-api"}[5m])) > 0
+          and
+          count({__name__=~".*_errors_request_(read|write)_timeouts_total",scrape_job="oliveconnect-api"}) > 0
+        for: 2m
+        labels:
+          severity: warning
+          service: oliveconnect
+        annotations:
+          summary: Cassandra nodes reported request timeouts
+          description: One or more driver node timeout counters increased during the last five minutes.
+          diagnosis: Check Cassandra node errors, CQL latency, Astra metrics, and application query patterns.
+          resolution: Confirm the node timeout counters stop increasing for five minutes.
+          runbook: monitoring/README.md#alert-diagnostics
+
+      - alert: OliveConnectCassandraRetries
+        expr: |
+          sum(rate({__name__=~".*_retries_total",scrape_job="oliveconnect-api"}[5m])) > 0
+          and
+          count({__name__=~".*_retries_total",scrape_job="oliveconnect-api"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: oliveconnect
+        annotations:
+          summary: Cassandra driver retries detected
+          description: The Cassandra driver retry counter increased over the last five minutes.
+          diagnosis: Inspect Cassandra node errors, latency, request timeouts, and retry policy behavior.
+          resolution: Confirm retries stop or remain within an explicitly accepted baseline.
+          runbook: monitoring/README.md#alert-diagnostics
+
+      - alert: OliveConnectCassandraMetricsMissing
+        expr: |
+          (up{scrape_job="oliveconnect-api"} == 1)
+          and
+          absent({__name__=~".*_connected_nodes",scrape_job="oliveconnect-api"})
+        for: 10m
+        labels:
+          severity: warning
+          service: oliveconnect
+        annotations:
+          summary: Cassandra driver metrics are missing
+          description: The backend scrape is healthy, but no Cassandra connected-nodes metric has been observed for ten minutes.
+          diagnosis: Verify the deployed CassandraMetricsConfig, Micrometer driver dependency, and active CqlSession.
+          resolution: Confirm connected-nodes and CQL request series appear after a real Cassandra request.
+          runbook: monitoring/README.md#alert-diagnostics

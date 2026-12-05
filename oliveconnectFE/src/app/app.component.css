@@ -103,6 +103,8 @@
 .popover-item { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 10px; padding: 13px 16px; border-bottom: 1px solid #edf1eb; }
 .popover-item strong { display: block; color: #2e4634; font-size: 12px; }
 .popover-item p { margin: 4px 0 0; color: #718075; font-size: 11px; line-height: 1.4; }
+a.popover-item { color: inherit; text-decoration: none; }
+a.popover-item:hover { background: #f6faf1; }
 .popover-dot { width: 7px; height: 7px; margin-top: 3px; border-radius: 50%; background: #a9b5a7; }
 .popover-dot.unread { background: #b4473b; }
 .notification-empty { margin: 0; padding: 20px 16px; color: #718075; font-size: 12px; }
@@ -248,6 +250,7 @@
 .agriculture-shell .notification-popover { border-color: rgba(154, 202, 132, .2); background: rgba(9, 39, 25, .97); backdrop-filter: blur(18px); }
 .agriculture-shell .notification-popover > header { border-bottom-color: rgba(190, 218, 174, .1); color: #e7f0e2; }
 .agriculture-shell .popover-item { border-bottom-color: rgba(190, 218, 174, .08); }
+.agriculture-shell a.popover-item:hover { background: rgba(237, 247, 231, .05); }
 .agriculture-shell .popover-item strong { color: #e3eddd; }
 .agriculture-shell .popover-item p,.agriculture-shell .notification-empty { color: #a8bda8; }
 .agriculture-shell .notification-empty { background: transparent; }

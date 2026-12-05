@@ -1,5 +1,6 @@
 package oliveconnectBE.service.impl;
 
+import oliveconnectBE.config.ResourceTime;
 import oliveconnectBE.dao.TourAllRepository;
 import oliveconnectBE.dao.TourByTeamLeaderRepository;
 import oliveconnectBE.dao.TourRepository;
@@ -21,6 +22,7 @@ import oliveconnectBE.entities.enums.HarvestRequestStatus;
 import oliveconnectBE.entities.enums.ResourceCategory;
 import oliveconnectBE.entities.enums.Role;
 import oliveconnectBE.entities.enums.TourStatus;
+import oliveconnectBE.events.NotificationDetails;
 import oliveconnectBE.entities.udt.ResourceSnapshot;
 import oliveconnectBE.entities.udt.TourStop;
 import oliveconnectBE.exception.ResourceNotFoundException;
@@ -53,6 +55,7 @@ public class TourServiceImpl implements TourService {
     private final HarvestRequestService harvestRequestService;
     private final TourPlanningServiceImpl planning;
     private final NotificationService notifications;
+    private final IncidentService incidents;
 
     private static final DateTimeFormatter DAY_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.FRENCH);
 
@@ -60,7 +63,8 @@ public class TourServiceImpl implements TourService {
                            TourByTeamLeaderRepository teamLeaderRepository,
                            TourProjectionWriter projectionWriter, UserRepository userRepository,
                            ResourceStore resources, HarvestRequestService harvestRequestService,
-                           TourPlanningServiceImpl planning, NotificationService notifications) {
+                           TourPlanningServiceImpl planning, NotificationService notifications,
+                           IncidentService incidents) {
         this.tourRepository = tourRepository;
         this.tourAllRepository = tourAllRepository;
         this.teamLeaderRepository = teamLeaderRepository;
@@ -70,6 +74,7 @@ public class TourServiceImpl implements TourService {
         this.harvestRequestService = harvestRequestService;
         this.planning = planning;
         this.notifications = notifications;
+        this.incidents = incidents;
     }
 
     /**
@@ -107,14 +112,17 @@ public class TourServiceImpl implements TourService {
         Tour previousKeys = TourProjectionWriter.keySnapshot(tour);
         Instant now = Instant.now();
         Set<UUID> nextIds = new HashSet<>(request.harvestRequestIds());
+        List<HarvestRequest> removed = new ArrayList<>();
         for (HarvestRequest old : loadRequests(requestIds(tour))) {
             if (!nextIds.contains(old.getKey().getId())) {
                 clearSchedule(old, now);
+                removed.add(old);
             }
         }
         tour.setScheduledDate(request.scheduledDate());
         applyPlan(tour, plan, request.resourcesSummary(), request.notes(), now);
         projectionWriter.save(tour, previousKeys);
+        notifyUpdated(tour, previousKeys, plan.requests(), removed);
         return response(tour);
     }
 
@@ -123,13 +131,32 @@ public class TourServiceImpl implements TourService {
         Tour tour = getTour(tourId);
         ensurePlanned(tour);
         Instant now = Instant.now();
-        for (HarvestRequest row : loadRequests(requestIds(tour))) {
+        List<HarvestRequest> rows = loadRequests(requestIds(tour));
+        for (HarvestRequest row : rows) {
             clearSchedule(row, now);
         }
         tour.getStops().forEach(stop -> stop.setStatus(HarvestRequestStatus.APPROVED));
         tour.setStatus(TourStatus.CANCELLED);
         tour.setUpdatedAt(now);
         projectionWriter.save(tour, null);
+
+        String message = "La tournée prévue le " + day(tour) + " a été annulée.";
+        // Notification BACKWARD : la tournée planifiée revient en arrière, chaque acteur reprend sa part.
+        NotificationDetails cancelled = NotificationDetails.transition(TourStatus.PLANNED, TourStatus.CANCELLED);
+        rows.stream()
+                .map(row -> row.getKey().getFarmerId())
+                .filter(Objects::nonNull)
+                .distinct()
+                .forEach(farmerId -> notifications.notifyUser(farmerId, "Tournée annulée",
+                        message + " Votre demande reste validée et pourra être replanifiée.", "TOUR_CANCELLED",
+                        tour.getId(), cancelled));
+        notifications.notifyUser(tour.getTeamLeaderId(), "Tournée annulée", message, "TOUR_CANCELLED", tour.getId(),
+                cancelled);
+        // Le pressoir est prévenu par le suivi des changements (TOUR_CANCELLED).
+        notifications.notifyRole(Role.LOGISTICS_MANAGER, "Tournée annulée",
+                "La tournée prévue le " + day(tour) + pressoirSuffix(tour)
+                        + " a été annulée. Les ressources réservées sont libérées.",
+                "TOUR_CANCELLED", tour.getId(), cancelled);
     }
 
     @Override
@@ -160,12 +187,22 @@ public class TourServiceImpl implements TourService {
         Instant now = Instant.now();
         tour.setStatus(TourStatus.IN_PROGRESS);
         tour.setUpdatedAt(now);
-        for (HarvestRequest row : loadRequests(requestIds(tour))) {
+        List<HarvestRequest> rows = loadRequests(requestIds(tour));
+        for (HarvestRequest row : rows) {
             row.setTourStatus(TourStatus.IN_PROGRESS);
             row.setUpdatedAt(now);
             harvestRequestService.saveAndIndex(row);
         }
         projectionWriter.save(tour, null);
+
+        String date = day(tour);
+        for (HarvestRequest row : rows) {
+            notifications.notifyUser(row.getKey().getFarmerId(), "Collecte en cours",
+                    "L'équipe de récolte a démarré la tournée du " + date + ". La collecte de votre verger « "
+                            + orchardLabel(row) + " » est en cours.",
+                    "TOUR_STARTED", tour.getId());
+        }
+        // Responsable de collecte, administrateur et logistique : notifiés par le suivi des changements (TOUR_STARTED).
         return response(tour);
     }
 
@@ -177,12 +214,21 @@ public class TourServiceImpl implements TourService {
         }
         Instant now = Instant.now();
         tour.setStatus(TourStatus.COMPLETED);
-        tour.setHarvestedQuantityKg(request.harvestedQuantityKg());
+        // Les saisies par verger du chef d'équipe font foi : le total de clôture en est la somme. Le total saisi
+        // n'est retenu que pour une tournée sans aucune saisie par verger.
+        tour.setHarvestedQuantityKg(HarvestQuantities.recordedStopsKg(tour)
+                .map(kg -> (int) Math.round(kg))
+                .orElse(request.harvestedQuantityKg()));
         if (request.notes() != null && !request.notes().isBlank()) {
             tour.setNotes(request.notes().trim());
         }
         tour.setUpdatedAt(now);
-        for (HarvestRequest row : loadRequests(requestIds(tour))) {
+        Set<UUID> alreadyNotified = new HashSet<>();
+        tour.getStops().stream()
+                .filter(stop -> stop.getStatus() == HarvestRequestStatus.COMPLETED)
+                .forEach(stop -> alreadyNotified.add(stop.getRequestId()));
+        List<HarvestRequest> rows = loadRequests(requestIds(tour));
+        for (HarvestRequest row : rows) {
             row.setStatus(HarvestRequestStatus.COMPLETED);
             row.setTourStatus(TourStatus.COMPLETED);
             row.setUpdatedAt(now);
@@ -190,6 +236,7 @@ public class TourServiceImpl implements TourService {
         }
         tour.getStops().forEach(stop -> stop.setStatus(HarvestRequestStatus.COMPLETED));
         projectionWriter.save(tour, null);
+        notifyHarvested(tour, rows, alreadyNotified);
         return response(tour);
     }
 
@@ -207,11 +254,21 @@ public class TourServiceImpl implements TourService {
                 .filter(s -> requestId.equals(s.getRequestId()))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Ce verger ne fait pas partie de la tournée."));
+        boolean wasCompleted = stop.getStatus() == HarvestRequestStatus.COMPLETED;
         stop.setHarvestedQuantity(request.harvestedQuantityKg().doubleValue());
         // Une étape terminée passe à COMPLETED ; sinon elle reste au statut de planification.
         stop.setStatus(request.completed() ? HarvestRequestStatus.COMPLETED : HarvestRequestStatus.SCHEDULED);
         tour.setUpdatedAt(Instant.now());
         projectionWriter.save(tour, null);
+        if (request.completed() && !wasCompleted) {
+            notifyFarmerOfStop(tour, stop.getRequestId(), "Récolte de votre verger terminée",
+                    "La récolte de votre verger « " + Objects.requireNonNullElse(stop.getOrchardName(), "")
+                            + " » est terminée : "
+                            + String.format(Locale.FRENCH, "%,.0f kg récoltés", stop.getHarvestedQuantity())
+                            + ". Les olives partent vers le pressoir"
+                            + (tour.getPressoirName() != null ? " " + tour.getPressoirName() : "") + ".",
+                    "TOUR_STOP_HARVESTED");
+        }
         return response(tour);
     }
 
@@ -223,7 +280,9 @@ public class TourServiceImpl implements TourService {
         }
         Instant now = Instant.now();
         tour.setStatus(TourStatus.COMPLETED);
-        tour.setHarvestedQuantityKg(receivedKg);
+        // La réception au pressoir est un événement distinct de la récolte : le poids reçu est enregistré dans la
+        // réception, jamais comme quantité récoltée. Seules les saisies par verger du chef d'équipe sont reprises.
+        HarvestQuantities.recordedStopsKg(tour).ifPresent(kg -> tour.setHarvestedQuantityKg((int) Math.round(kg)));
         if (notes != null && !notes.isBlank()) tour.setNotes(notes.trim());
         tour.setUpdatedAt(now);
         for (HarvestRequest row : loadRequests(requestIds(tour))) {
@@ -255,12 +314,21 @@ public class TourServiceImpl implements TourService {
             case "LOW" -> "basse";
             default -> "moyenne";
         };
-        String day = DAY_FORMAT.format(tour.getScheduledDate().atZone(java.time.ZoneId.systemDefault()));
+        String day = DAY_FORMAT.format(tour.getScheduledDate().atZone(ResourceTime.ZONE));
         String title = "Incident terrain : " + request.type().trim();
         String message = "Tournée du " + day + (orchard != null ? " · " + orchard : "")
                 + " · priorité " + priority + " — " + request.description().trim();
-        notifications.notifyRole(Role.COLLECTION_MANAGER, title, message, "FIELD_INCIDENT", tour.getId());
+        UUID farmerId = request.requestId() == null ? null : farmerOf(request.requestId());
+        incidents.report(tour, teamLeaderId, tour.getTeamLeaderName(), request.requestId(), orchard, farmerId, request.type(),
+                request.priority(), request.description());
         notifications.notifyUser(teamLeaderId, title, message, "FIELD_INCIDENT_SENT", tour.getId());
+        if (request.requestId() != null) {
+            notifyFarmerOfStop(tour, request.requestId(), "Incident lors de la collecte",
+                    "Un incident (" + request.type().trim() + ") a été signalé lors de la collecte de votre verger « "
+                            + orchard + " » le " + day
+                            + ". Le responsable de collecte est informé et vous tiendra au courant.",
+                    "FIELD_INCIDENT_FARMER");
+        }
     }
 
     @Override
@@ -429,6 +497,91 @@ public class TourServiceImpl implements TourService {
                     .append(" % de probabilité, prévoyez des bâches.");
         }
         notifications.notifyUser(plan.leader().getId(), "Tournée assignée", message.toString(), "TOUR_ASSIGNED", tour.getId());
+        int resourceCount = tour.getAssignedResources() == null ? 0 : tour.getAssignedResources().size();
+        notifications.notifyRole(Role.LOGISTICS_MANAGER, "Nouvelle tournée planifiée",
+                "Nouvelle tournée planifiée le " + date + " mobilisant " + resourceCount + " ressource(s) "
+                        + "(chef d'équipe : " + plan.leader().getFullName() + ").",
+                "TOUR_PLANNED_LOGISTICS", tour.getId());
+        // Responsable pressoir (livraison attendue), collecte et administrateur : suivi des changements (TOUR_PLANNED).
+    }
+
+    /**
+     * Modification d'une tournée planifiée : les agriculteurs conservés ou ajoutés et le chef d'équipe sont
+     * prévenus ; les agriculteurs retirés reçoivent un message dédié ; l'ancien chef d'équipe est prévenu s'il change.
+     */
+    private void notifyUpdated(Tour tour, Tour previous, List<HarvestRequest> current, List<HarvestRequest> removed) {
+        String message = "La tournée prévue le " + day(tour) + " a été mise à jour par le responsable de collecte.";
+        notifyFarmersOnce(current, "Tournée modifiée", message, "TOUR_UPDATED", tour.getId());
+        for (HarvestRequest row : removed) {
+            notifications.notifyUser(row.getKey().getFarmerId(), "Verger retiré d'une tournée",
+                    "Votre verger « " + orchardLabel(row) + " » a été retiré de la tournée du " + day(previous)
+                            + ". Votre demande reste validée et pourra être replanifiée.",
+                    "TOUR_UPDATED", tour.getId());
+        }
+        notifications.notifyUser(tour.getTeamLeaderId(), "Tournée modifiée", message, "TOUR_UPDATED", tour.getId());
+        notifications.notifyRole(Role.LOGISTICS_MANAGER, "Tournée modifiée",
+                "La tournée du " + day(previous) + " a été modifiée : désormais le " + day(tour) + ", "
+                        + current.size() + " verger(s)" + pressoirSuffix(tour) + ".",
+                "TOUR_UPDATED", tour.getId());
+        if (previous.getTeamLeaderId() != null && !previous.getTeamLeaderId().equals(tour.getTeamLeaderId())) {
+            notifications.notifyUser(previous.getTeamLeaderId(), "Tournée réassignée",
+                    "La tournée du " + day(previous) + " a été confiée à un autre chef d'équipe.",
+                    "TOUR_UPDATED", tour.getId());
+        }
+    }
+
+    /** Clôture terrain par le chef d'équipe : agriculteurs, responsables de collecte et responsables pressoir. */
+    private void notifyHarvested(Tour tour, List<HarvestRequest> rows, Set<UUID> alreadyNotified) {
+        for (HarvestRequest row : rows) {
+            if (alreadyNotified.contains(row.getKey().getId())) continue;
+            Double harvested = tour.getStops().stream()
+                    .filter(stop -> row.getKey().getId().equals(stop.getRequestId()))
+                    .map(TourStop::getHarvestedQuantity)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElse(null);
+            notifications.notifyUser(row.getKey().getFarmerId(), "Récolte terminée",
+                    "La récolte de votre verger « " + orchardLabel(row) + " » est terminée"
+                            + (harvested != null ? String.format(Locale.FRENCH, " (%,.0f kg récoltés)", harvested) : "") + ".",
+                    "TOUR_HARVESTED", tour.getId());
+        }
+        // Responsable pressoir (livraison prête à réceptionner), collecte, logistique, administrateur et chef d'équipe :
+        // suivi des changements (TOUR_COMPLETED, avec bilan).
+    }
+
+    /** Une seule notification par agriculteur, même s'il a plusieurs vergers dans la tournée. */
+    private void notifyFarmersOnce(List<HarvestRequest> rows, String title, String message, String type, UUID tourId) {
+        rows.stream()
+                .map(row -> row.getKey().getFarmerId())
+                .filter(Objects::nonNull)
+                .distinct()
+                .forEach(farmerId -> notifications.notifyUser(farmerId, title, message, type, tourId));
+    }
+
+    /** Prévient l'agriculteur propriétaire d'une étape (verger) de la tournée. */
+    private void notifyFarmerOfStop(Tour tour, UUID requestId, String title, String message, String type) {
+        UUID farmerId = farmerOf(requestId);
+        if (farmerId != null) notifications.notifyUser(farmerId, title, message, type, tour.getId());
+    }
+
+    private UUID farmerOf(UUID requestId) {
+        try {
+            return harvestRequestService.getByRequestId(requestId).getKey().getFarmerId();
+        } catch (RuntimeException ex) {
+            return null; // demande introuvable : l'action terrain ne doit pas échouer pour une notification
+        }
+    }
+
+    private static String pressoirSuffix(Tour tour) {
+        return tour.getPressoirName() == null ? "" : ", pressoir " + tour.getPressoirName();
+    }
+
+    private static String day(Tour tour) {
+        return tour.getScheduledDate() == null ? "" : DAY_FORMAT.format(tour.getScheduledDate().atZone(ResourceTime.ZONE));
+    }
+
+    private static String orchardLabel(HarvestRequest row) {
+        return Objects.requireNonNullElse(row.getOrchardName(), "");
     }
 
     private List<HarvestRequest> validateSelectableRequests(List<UUID> ids, UUID currentTourId) {
@@ -522,7 +675,8 @@ public class TourServiceImpl implements TourService {
                 tractors.isEmpty() ? null : tractors.get(0), tractors,
                 resourceIds(tour, ResourceCategory.BENNE), resourceIds(tour, ResourceCategory.WORKER),
                 resourceIds(tour, ResourceCategory.EQUIPMENT), tour.getPressoirId(), tour.getPressoirName(),
-                tour.getStops(), tour.getAssignedResources(), tour.getResourcesSummary(), tour.getHarvestedQuantityKg(), tour.getNotes(),
+                tour.getStops(), tour.getAssignedResources(), tour.getResourcesSummary(), tour.getHarvestedQuantityKg(),
+                HarvestQuantities.harvestedKg(tour), tour.getNotes(),
                 tour.getCreatedAt(), tour.getUpdatedAt());
     }
 }

@@ -78,6 +78,24 @@ export interface PressoirTour {
   benneFillRate: number | null;
   status: 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
   received: boolean;
+  receiptStatus: ReceiptStatus | null;
+  receiptStatusReason: string | null;
+  receiptQuality: ReceiptQuality | null;
+  receiptAcidity: number | null;
+}
+
+/** Cycle de vie d'une réception : réceptionnée → validée | refusée → clôturée. */
+export type ReceiptStatus = 'RECEIVED' | 'VALIDATED' | 'REFUSED' | 'CLOSED';
+export type ReceiptAction = 'UPDATE' | 'VALIDATE' | 'REFUSE' | 'CLOSE';
+
+/** PATCH /api/receipts/by-tour/{tourId} */
+export interface ReceiptUpdateRequest {
+  action: ReceiptAction;
+  weightKg?: number | null;
+  quality?: ReceiptQuality | null;
+  acidityPercent?: number | null;
+  notes?: string | null;
+  reason?: string | null;
 }
 
 export interface PressoirOverview {

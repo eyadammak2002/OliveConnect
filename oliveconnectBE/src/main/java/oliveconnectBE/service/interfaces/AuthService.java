@@ -12,4 +12,7 @@ public interface AuthService {
     AuthResponse login(LoginRequest request);
     MessageResponse acceptInvitation(AcceptInvitationRequest request);
     UserResponse currentUser(UUID userId);
+
+    /** Enregistre la langue préférée (fr / en) du compte authentifié. */
+    UserResponse updateLanguage(UUID userId, String language);
 }

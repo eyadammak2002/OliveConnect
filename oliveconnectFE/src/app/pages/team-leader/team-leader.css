@@ -177,15 +177,8 @@
 .tl-app .spark { width: 100%; height: 150px; }
 
 /* ---------- Carte ---------- */
-.tl-app .tl-map { height: 380px; border-radius: 12px; border: 1px solid var(--tl-line); z-index: 0; }
+.tl-app .tl-map { height: 380px; } /* cadre, fond et marqueurs : src/styles/olive-map.css */
 .tl-app .tl-map.tall { height: 56vh; min-height: 360px; }
-.tl-app .map-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12.5px; color: var(--tl-soft); }
-.tl-app .map-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.tl-app .map-legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
-.tl-app .tl-pin { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
-.tl-app .tl-pin.cp { border-radius: 6px; transform: none; width: 20px; height: 20px; background: #7c3aed; }
-.tl-app .leaflet-popup-content { font-family: var(--tl-font); font-size: 13px; margin: 12px 14px; }
-.tl-app .leaflet-popup-content b { font-size: 14px; }
 
 /* ---------- Divers ---------- */
 .tl-app .list { display: flex; flex-direction: column; }
@@ -326,6 +319,9 @@
 .tl-app .tl-badge { top: -3px; right: -3px; background: #d64b3c; }
 .tl-app .tl-popover { border-radius: 14px; }
 .tl-app .tl-notif { cursor: default; }
+.tl-app a.tl-notif.linked { cursor: pointer; color: inherit; text-decoration: none; }
+.tl-app a.tl-notif.linked:hover { background: #eef6ea; }
+.tl-app a.tl-notif.linked:focus-visible { outline: 2px solid var(--tl-brand); outline-offset: -2px; }
 .tl-app .tl-notif-empty { padding: 24px; color: var(--tl-soft); text-align: center; }
 .tl-app .tl-banner { gap: 12px; padding: 10px clamp(14px, 1.8vw, 26px); border-bottom: 1px solid #f0d5d0; background: #fff5f3; color: #923d35; font-size: 13.5px; }
 

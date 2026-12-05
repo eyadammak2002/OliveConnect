@@ -59,6 +59,35 @@ export const routes: Routes = [
     data: { roles: ['TEAM_LEADER'] },
     loadChildren: () => import('./pages/team-leader/team-leader.routes').then((m) => m.TEAM_LEADER_ROUTES),
   },
+  {
+    path: 'harvest-monitoring',
+    loadComponent: () => import('./pages/harvest-monitoring/harvest-monitoring-page')
+      .then((module) => module.HarvestMonitoringPage),
+    canActivate: [authGuard],
+    data: { roles: ['ADMIN'] },
+  },
+  {
+    path: 'collection-supervision',
+    loadComponent: () => import('./pages/collection-supervision/collection-supervision-page')
+      .then((module) => module.CollectionSupervisionPage),
+    canActivate: [authGuard],
+    data: { roles: ['ADMIN'] },
+  },
+  {
+    path: 'statistics',
+    loadComponent: () => import('./pages/statistics/statistics-page')
+      .then((module) => module.StatisticsPage),
+    canActivate: [authGuard],
+    // Périmètre des données calculé côté serveur selon le rôle (le chef d'équipe y accède depuis son espace).
+    data: { roles: ['ADMIN', 'FARMER', 'COLLECTION_MANAGER', 'TEAM_LEADER', 'LOGISTICS_MANAGER', 'MILL_MANAGER'] },
+  },
+  {
+    path: 'activity-log',
+    loadComponent: () => import('./pages/activity-log/activity-log-page')
+      .then((module) => module.ActivityLogPage),
+    canActivate: [authGuard],
+    data: { roles: ['ADMIN'] },
+  },
   { path: 'users', component: UsersPage, canActivate: [authGuard], data: { roles: ['ADMIN'] } },
   {
     path: 'notifications',

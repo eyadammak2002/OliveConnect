@@ -28,6 +28,10 @@ public class User {
 
     private boolean enabled;
 
+    /** Langue de l'interface choisie par l'utilisateur ({@code fr} ou {@code en}) ; null si jamais choisie. */
+    @Column("preferred_language")
+    private String preferredLanguage;
+
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
     public String getEmail() { return email; }
@@ -42,4 +46,6 @@ public class User {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public String getPreferredLanguage() { return preferredLanguage; }
+    public void setPreferredLanguage(String preferredLanguage) { this.preferredLanguage = preferredLanguage; }
 }

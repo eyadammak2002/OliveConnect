@@ -1,5 +1,6 @@
+import { TranslatePipe, LocaleNumberPipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { enumLabel, translate } from '../../i18n/i18n.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -13,7 +14,7 @@ type CreationMode = 'INVITE' | 'CREATE';
 
 @Component({
   selector: 'app-users-page',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [TranslatePipe, LocaleNumberPipe, LocaleDatePipe, ReactiveFormsModule],
   templateUrl: './users-page.html',
   styleUrl: './users-page.css',
 })
@@ -32,27 +33,27 @@ export class UsersPage implements OnInit {
     'ADMIN',
   ];
   readonly roleFilters: { value: RoleFilter; label: string }[] = [
-    { value: 'ALL', label: 'Tous les rôles' },
-    { value: 'ADMIN', label: 'Administrateurs' },
-    { value: 'FARMER', label: 'Agriculteurs' },
-    { value: 'COLLECTION_MANAGER', label: 'Responsables de collecte' },
-    { value: 'TEAM_LEADER', label: 'Chefs d’équipe' },
-    { value: 'LOGISTICS_MANAGER', label: 'Responsables logistique' },
-    { value: 'MILL_MANAGER', label: 'Responsables pressoir' },
+    { value: 'ALL', get label() { return translate('users.f.allRoles'); } },
+    { value: 'ADMIN', get label() { return translate('users.f.admins'); } },
+    { value: 'FARMER', get label() { return translate('users.f.farmers'); } },
+    { value: 'COLLECTION_MANAGER', get label() { return translate('users.f.collection'); } },
+    { value: 'TEAM_LEADER', get label() { return translate('users.f.leaders'); } },
+    { value: 'LOGISTICS_MANAGER', get label() { return translate('users.f.logistics'); } },
+    { value: 'MILL_MANAGER', get label() { return translate('users.f.mill'); } },
   ];
   readonly statusFilters: { value: StatusFilter; label: string }[] = [
-    { value: 'ALL', label: 'Tous les statuts' },
-    { value: 'ACTIVE', label: 'Actifs' },
-    { value: 'PENDING', label: 'En attente d’activation' },
+    { value: 'ALL', get label() { return translate('users.f.allStatuses'); } },
+    { value: 'ACTIVE', get label() { return translate('users.f.active'); } },
+    { value: 'PENDING', get label() { return translate('users.f.pending'); } },
   ];
   /** Ordre et couleurs de la légende « Répartition par rôle ». */
   private readonly roleSegments: { label: string; roles: string[]; color: string }[] = [
-    { label: 'Agriculteurs', roles: ['FARMER'], color: '#1f8a3b' },
-    { label: 'Responsables', roles: ['COLLECTION_MANAGER'], color: '#3b82f6' },
-    { label: 'Chefs d’équipe', roles: ['TEAM_LEADER'], color: '#f5a524' },
-    { label: 'Logistique', roles: ['LOGISTICS_MANAGER'], color: '#9b51e0' },
-    { label: 'Pressoirs', roles: ['MILL_MANAGER'], color: '#2bb3a3' },
-    { label: 'Autres', roles: ['ADMIN'], color: '#9aa3ad' },
+    { get label() { return translate('adminDash.seg.farmers'); }, roles: ['FARMER'], color: '#1f8a3b' },
+    { get label() { return translate('adminDash.seg.managers'); }, roles: ['COLLECTION_MANAGER'], color: '#3b82f6' },
+    { get label() { return translate('adminDash.seg.leaders'); }, roles: ['TEAM_LEADER'], color: '#f5a524' },
+    { get label() { return translate('adminDash.seg.logistics'); }, roles: ['LOGISTICS_MANAGER'], color: '#9b51e0' },
+    { get label() { return translate('users.seg.mills'); }, roles: ['MILL_MANAGER'], color: '#2bb3a3' },
+    { get label() { return translate('adminDash.seg.others'); }, roles: ['ADMIN'], color: '#9aa3ad' },
   ];
 
   readonly users = signal<User[]>([]);
@@ -134,6 +135,18 @@ export class UsersPage implements OnInit {
     return counts.map((count) => ({ count, height: 18 + count / max * 82 }));
   });
   readonly weekCount = computed(() => this.weekBars().reduce((sum, bar) => sum + bar.count, 0));
+  /** Dates des événements connus : comptes créés + demandes d’adhésion reçues. */
+  private readonly activityDates = computed(() => [
+    ...this.users().map((user) => user.createdAt),
+    ...this.registrationRequests().map((request) => request.requestedAt),
+  ].filter((date) => !!date));
+  readonly todayActivity = computed(() => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    return this.activityDates().filter((date) => new Date(date) >= start).length;
+  });
+  readonly activitySpark = computed(() => this.sparkline(
+    this.activityDates().map((date) => ({ createdAt: date } as User))));
   readonly roleDistribution = computed(() => {
     const total = this.users().length;
     let accumulated = 0;
@@ -253,10 +266,10 @@ export class UsersPage implements OnInit {
     request$.pipe(finalize(() => this.submitInProgress.set(false))).subscribe({
       next: () => {
         this.success.set(id
-          ? 'Les informations du compte ont été mises à jour.'
+          ? 'users.msg.updated'
           : this.creationMode() === 'CREATE'
-            ? 'Le compte a été créé.'
-            : 'Invitation envoyée. Le compte sera activé après acceptation.');
+            ? 'users.msg.created'
+            : 'users.msg.invited');
         this.modalOpen.set(false);
         this.editingId.set(null);
         this.form.controls.email.enable();
@@ -325,7 +338,7 @@ export class UsersPage implements OnInit {
       })))
       .subscribe({
         next: () => {
-          this.success.set(`La demande de ${request.fullName} a été approuvée.`);
+          this.success.set(translate('users.msg.approved').replace('{name}', request.fullName));
           this.loadUsers();
           this.loadRegistrationRequests();
         },
@@ -334,7 +347,7 @@ export class UsersPage implements OnInit {
   }
 
   rejectRegistration(request: RegistrationRequest): void {
-    if (!confirm(`Refuser la demande de ${request.fullName} ?`)) return;
+    if (!confirm(translate('users.msg.confirmReject', { name: request.fullName }))) return;
     this.userService.rejectRegistration(request.email).subscribe({
       next: () => this.loadRegistrationRequests(),
       error: (error: HttpErrorResponse) => this.reportError(error),
@@ -345,7 +358,7 @@ export class UsersPage implements OnInit {
     this.userService.downloadRegistrationDocument(request.email).subscribe({
       next: (response) => {
         if (!response.body) {
-          this.error.set('Le justificatif reçu est vide.');
+          this.error.set('users.msg.emptyDoc');
           return;
         }
         const contentDisposition = response.headers.get('content-disposition') ?? '';
@@ -362,10 +375,10 @@ export class UsersPage implements OnInit {
   }
 
   remove(user: User): void {
-    if (!confirm(`Supprimer définitivement le compte de ${user.fullName} ?`)) return;
+    if (!confirm(translate('users.msg.confirmDelete', { name: user.fullName }))) return;
     this.userService.delete(user.id).subscribe({
       next: () => {
-        this.success.set(`Le compte de ${user.fullName} a été supprimé.`);
+        this.success.set(translate('users.msg.deleted').replace('{name}', user.fullName));
         this.loadUsers();
       },
       error: (error: HttpErrorResponse) => this.reportError(error),
@@ -377,27 +390,12 @@ export class UsersPage implements OnInit {
   }
 
   roleShortLabel(role: string): string {
-    const labels: Record<string, string> = {
-      ADMIN: 'Administrateur',
-      FARMER: 'Agriculteur',
-      COLLECTION_MANAGER: 'Responsable',
-      TEAM_LEADER: 'Chef d’équipe',
-      LOGISTICS_MANAGER: 'Logistique',
-      MILL_MANAGER: 'Pressoir',
-    };
-    return labels[role] ?? role;
+    return enumLabel('role', role, role);
   }
 
   roleLabel(role: string): string {
-    const labels: Record<string, string> = {
-      ADMIN: 'Administrateur',
-      FARMER: 'Agriculteur',
-      COLLECTION_MANAGER: 'Responsable de collecte',
-      TEAM_LEADER: 'Chef d’équipe',
-      LOGISTICS_MANAGER: 'Responsable logistique',
-      MILL_MANAGER: 'Responsable pressoir',
-    };
-    return labels[role] ?? `Rôle à corriger (${role})`;
+    const label = enumLabel('role', role, role);
+    return label !== role ? label : translate('users.roleToFix', { role });
   }
 
   /** % de comptes créés sur les 30 derniers jours par rapport aux comptes antérieurs. */
@@ -441,16 +439,16 @@ export class UsersPage implements OnInit {
 
   private reportError(error: HttpErrorResponse): void {
     if (error.status === 0) {
-      this.error.set('Backend injoignable. Vérifiez que le service est disponible.');
+      this.error.set('common.errors.unreachable');
       return;
     }
     if (error.status === 409) {
-      this.error.set('Cette adresse e-mail est déjà associée à un compte.');
+      this.error.set('users.msg.emailUsed');
       return;
     }
     const body = error.error;
     this.error.set(body && typeof body === 'object'
       ? Object.values(body).join(' | ')
-      : 'Une erreur inattendue est survenue.');
+      : 'common.errors.generic');
   }
 }

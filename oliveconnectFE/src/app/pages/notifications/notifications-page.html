@@ -1,23 +1,23 @@
 <section class="notifications-page">
   <header class="oc-banner">
     <div class="oc-banner-copy">
-      <span class="oc-banner-pill"><span></span> Centre de suivi</span>
-      <h1>Notifications</h1>
-      <p>Restez informé des dernières alertes et événements importants.</p>
+      <span class="oc-banner-pill"><span></span> {{ 'notif.kicker' | t }}</span>
+      <h1>{{ 'notif.title' | t }}</h1>
+      <p>{{ 'notif.subtitle' | t }}</p>
     </div>
   </header>
 
   <section class="notifications-card" aria-labelledby="notifications-list-title">
     @if (error()) {
       <div class="state">
-        <p class="state-title error" role="alert">{{ error() }}</p>
+        <p class="state-title error" role="alert">{{ error() | t }}</p>
         <button class="refresh-button" type="button" (click)="refresh()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
-          Réessayer
+          {{ 'common.retry' | t }}
         </button>
       </div>
     } @else if (loading()) {
-      <div class="state"><p class="state-text" role="status">Chargement des notifications…</p></div>
+      <div class="state"><p class="state-text" role="status">{{ 'notif.loading' | t }}</p></div>
     } @else if (notifications.items().length === 0) {
       <div class="state empty">
         <svg class="empty-bell" viewBox="0 0 240 130" aria-hidden="true">
@@ -41,51 +41,66 @@
           <path class="bell" d="M114 91a6 6 0 0 0 12 0Z"/>
           <path class="ring" d="M150 30l5-7m2 15 8-3m-12-13 1-6"/>
         </svg>
-        <h2 class="state-title">Aucune notification pour le moment.</h2>
-        <p class="state-text">Vous serez informé ici des nouvelles alertes et activités importantes.</p>
+        <h2 class="state-title">{{ 'notif.empty' | t }}</h2>
+        <p class="state-text">{{ 'notif.emptyText' | t }}</p>
         <button class="refresh-button" type="button" (click)="refresh()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
-          Actualiser
+          {{ 'common.refresh' | t }}
         </button>
       </div>
     } @else {
       <header class="list-head">
         <div>
-          <h2 id="notifications-list-title">Historique</h2>
-          <p>{{ notifications.items().length }} notification(s) · {{ unread() }} non lue(s)</p>
+          <h2 id="notifications-list-title">{{ 'notif.history' | t }}</h2>
+          <p>{{ 'notif.counts' | t: { total: notifications.items().length, unread: unread() } }}</p>
         </div>
         <div class="list-actions">
           @if (unread() > 0) {
             <button class="mark-button" type="button" (click)="markAllRead()" [disabled]="markingRead()">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12.5 4 4 8-9M11 16.5l1 1 9-10"/></svg>
-              {{ markingRead() ? 'Mise à jour…' : 'Tout marquer comme lu' }}
+              {{ (markingRead() ? 'common.updating' : 'notif.markAll') | t }}
             </button>
           }
-          <button class="refresh-button small" type="button" (click)="refresh()" aria-label="Actualiser les notifications">
+          <button class="refresh-button small" type="button" (click)="refresh()" [attr.aria-label]="'notif.refreshAria' | t">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
-            Actualiser
+            {{ 'common.refresh' | t }}
           </button>
         </div>
       </header>
 
       <div class="notification-list">
         @for (notification of notifications.items(); track notification.id) {
-          <article class="notification-row" [class.unread]="!notification.isRead">
-            <span class="notification-mark" aria-hidden="true"></span>
-            <div class="notification-content">
-              <div class="notification-meta">
-                <span class="type-badge" [attr.data-category]="typeCategory(notification.type)">{{ typeLabel(notification.type) }}</span>
-                <time [attr.datetime]="notification.createdAt">{{ notification.createdAt | date:'dd/MM/yyyy, HH:mm' }}</time>
-              </div>
-              <h3>{{ notification.title }}</h3>
-              <p>{{ notification.message }}</p>
-            </div>
-            @if (!notification.isRead) {
-              <span class="unread-label">Non lue</span>
-            }
-          </article>
+          @if (route(notification); as link) {
+            <a class="notification-row linked" [class.unread]="!notification.isRead" [attr.href]="link"
+               (click)="open($event, notification)"
+               [attr.aria-label]="notification.title + ' — ' + ('notif.openLinked' | t)">
+              <ng-container *ngTemplateOutlet="rowContent; context: { $implicit: notification }" />
+            </a>
+          } @else {
+            <article class="notification-row" [class.unread]="!notification.isRead">
+              <ng-container *ngTemplateOutlet="rowContent; context: { $implicit: notification }" />
+            </article>
+          }
         }
       </div>
     }
   </section>
 </section>
+
+<ng-template #rowContent let-notification>
+  <span class="notification-mark" aria-hidden="true"></span>
+  <div class="notification-content">
+    <div class="notification-meta">
+      <span class="type-badge" [attr.data-category]="typeCategory(notification.type)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="typeIcon(notification.type)"/></svg>
+        {{ typeLabel(notification.type) }}
+      </span>
+      <time [attr.datetime]="notification.createdAt">{{ notification.createdAt | ldate:'dd/MM/yyyy, HH:mm' }}</time>
+    </div>
+    <h3>{{ notification.title }}</h3>
+    <p>{{ notification.message }}</p>
+  </div>
+  @if (!notification.isRead) {
+    <span class="unread-label">{{ 'notif.unread' | t }}</span>
+  }
+</ng-template>

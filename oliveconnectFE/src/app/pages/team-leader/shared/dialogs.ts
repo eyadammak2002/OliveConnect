@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { LocaleDatePipe, LocaleNumberPipe, TranslateEnumPipe, TranslatePipe } from '../../../i18n/i18n.pipes';
 import { FormsModule } from '@angular/forms';
 import { TeamLeaderStore } from '../team-leader.store';
 import {
@@ -7,41 +7,42 @@ import {
   ResourceKind, TOUR_STATUS_LABEL, progressOf,
 } from '../team-leader.model';
 import { TlIcon, TlModal, TlProgress, TlStatus } from './ui';
+import { translate } from '../../../i18n/i18n.service';
 
 /* ------------------------------------------------------------------ Enregistrer une récolte */
 @Component({
   selector: 'tl-harvest-dialog',
-  imports: [FormsModule, DecimalPipe, TlModal, TlIcon, TlProgress],
+  imports: [FormsModule, LocaleNumberPipe, TranslatePipe, TlModal, TlIcon, TlProgress],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <tl-modal title="Enregistrer une récolte" subtitle="La quantité est ajoutée au total déjà enregistré pour ce verger" (closed)="close()">
+    <tl-modal [title]="'tl.recordHarvest' | t" [subtitle]="'tl.dlg.hvSub' | t" (closed)="close()">
       <form (ngSubmit)="submit()" novalidate>
         <div class="form-grid">
           <div class="field">
-            <label for="h-orchard">Verger de la tournée en cours *</label>
+            <label for="h-orchard">{{ 'tl.dlg.hvOrchard' | t }} *</label>
             <select id="h-orchard" name="orchardId" [ngModel]="form().orchardId" (ngModelChange)="patch({ orchardId: $event })">
-              <option value="">— Choisir le verger —</option>
+              <option value="">{{ 'tl.dlg.choose' | t }}</option>
               @for (o of selectable(); track o.id) {
                 <option [value]="o.id">{{ o.name }} · {{ o.farmer }}</option>
               }
             </select>
-            @if (selectable().length === 0) { <small class="hint">Démarrez d’abord une tournée pour enregistrer des récoltes.</small> }
+            @if (selectable().length === 0) { <small class="hint">{{ 'tl.dlg.startFirst' | t }}</small> }
           </div>
           @if (orchard(); as o) {
             <div class="preview">
-              <span>Estimé <b>{{ o.estimatedKg | number: '1.0-0' : 'fr' }} kg</b></span>
-              <span>Déjà récolté <b>{{ o.harvestedKg | number: '1.0-0' : 'fr' }} kg</b></span>
-              <span>Reste <b>{{ Math.max(0, o.estimatedKg - o.harvestedKg) | number: '1.0-0' : 'fr' }} kg</b></span>
+              <span>{{ 'tl.estimated' | t }} <b>{{ o.estimatedKg | lnumber: '1.0-0' }} kg</b></span>
+              <span>{{ 'tl.dlg.already' | t }} <b>{{ o.harvestedKg | lnumber: '1.0-0' }} kg</b></span>
+              <span>{{ 'tl.dlg.remaining' | t }} <b>{{ Math.max(0, o.estimatedKg - o.harvestedKg) | lnumber: '1.0-0' }} kg</b></span>
             </div>
           }
           <div class="form-grid two">
             <div class="field">
-              <label for="h-qty">Quantité récoltée (kg) *</label>
-              <input id="h-qty" name="quantityKg" type="number" inputmode="numeric" min="1" step="1" placeholder="ex. 1250"
+              <label for="h-qty">{{ 'tl.dlg.qty' | t }} *</label>
+              <input id="h-qty" name="quantityKg" type="number" inputmode="numeric" min="1" step="1" [placeholder]="'tl.dlg.qtyPh' | t"
                      [ngModel]="form().quantityKg" (ngModelChange)="patch({ quantityKg: $event })">
             </div>
             <div class="field">
-              <label for="h-st">État du verger après cette saisie *</label>
+              <label for="h-st">{{ 'tl.dlg.after' | t }} *</label>
               <select id="h-st" name="statusAfter" [ngModel]="form().statusAfter" (ngModelChange)="patch({ statusAfter: $event })">
                 <option value="PARTIAL">{{ statusLabel.PARTIAL }}</option>
                 <option value="HARVESTED">{{ statusLabel.HARVESTED }}</option>
@@ -51,7 +52,7 @@ import { TlIcon, TlModal, TlProgress, TlStatus } from './ui';
 
           @if (orchard() && evaluation().newTotalKg > 0) {
             <div class="preview" aria-live="polite">
-              <span>Total après saisie <b>{{ evaluation().newTotalKg | number: '1.0-0' : 'fr' }} kg</b></span>
+              <span>{{ 'tl.dlg.totalAfter' | t }} <b>{{ evaluation().newTotalKg | lnumber: '1.0-0' }} kg</b></span>
               <tl-progress style="flex:1;min-width:160px" [value]="evaluation().newProgress" />
             </div>
           }
@@ -63,9 +64,9 @@ import { TlIcon, TlModal, TlProgress, TlStatus } from './ui';
           }
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn" (click)="close()">Annuler</button>
+          <button type="button" class="btn" (click)="close()">{{ 'common.cancel' | t }}</button>
           <button type="submit" class="btn primary" [disabled]="store.busy()">
-            @if (store.busy()) { <span class="spin"></span> } Enregistrer la récolte
+            @if (store.busy()) { <span class="spin"></span> } {{ 'tl.dlg.save' | t }}
           </button>
         </div>
       </form>
@@ -93,7 +94,8 @@ export class HarvestDialog {
   protected readonly evaluation = computed(() => this.store.evaluateHarvest(this.form()));
   protected readonly visibleErrors = computed(() => {
     const errs = this.evaluation().errors;
-    return this.submitted() ? errs : errs.filter((e) => !e.startsWith('Sélectionnez') && !e.startsWith('Saisissez'));
+    const missing = this.evaluation().missing;
+    return this.submitted() ? errs : errs.filter((e) => !missing.includes(e));
   });
 
   protected patch(p: Partial<HarvestFormValue>): void {
@@ -118,51 +120,51 @@ export class HarvestDialog {
 /* ------------------------------------------------------------------ Signaler un incident */
 @Component({
   selector: 'tl-alert-dialog',
-  imports: [FormsModule, TlModal, TlIcon],
+  imports: [FormsModule, TranslatePipe, TranslateEnumPipe, TlModal, TlIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <tl-modal title="Signaler un incident" subtitle="L’incident est transmis immédiatement au responsable de collecte" (closed)="close()">
+    <tl-modal [title]="'tl.hv.report' | t" [subtitle]="'tl.dlg.alSub' | t" (closed)="close()">
       <form (ngSubmit)="submit()" novalidate>
         <div class="form-grid">
           <div class="field">
-            <label for="a-type">Type d’incident *</label>
+            <label for="a-type">{{ 'tl.dlg.alType' | t }} *</label>
             <select id="a-type" name="type" [(ngModel)]="type">
-              @for (t of types; track t) { <option [value]="t">{{ t }}</option> }
+              @for (t of types; track t) { <option [value]="t">{{ t | tenum: 'tlAlertType' }}</option> }
             </select>
           </div>
           <div class="form-grid two">
             <div class="field">
-              <label for="a-tour">Tournée *</label>
+              <label for="a-tour">{{ 'tl.tour' | t }} *</label>
               <select id="a-tour" name="tourId" [ngModel]="tourId()" (ngModelChange)="tourId.set($event); orchardId = ''">
-                <option value="">— Choisir —</option>
+                <option value="">{{ 'tl.dlg.chooseShort' | t }}</option>
                 @for (t of openTours(); track t.id) { <option [value]="t.id">{{ t.reference }}</option> }
               </select>
             </div>
             <div class="field">
-              <label for="a-or">Verger concerné</label>
+              <label for="a-or">{{ 'tl.dlg.orchardConcerned' | t }}</label>
               <select id="a-or" name="orchardId" [(ngModel)]="orchardId">
-                <option value="">Toute la tournée</option>
+                <option value="">{{ 'tl.dlg.wholeTour' | t }}</option>
                 @for (o of tourOrchards(); track o.id) { <option [value]="o.id">{{ o.name }}</option> }
               </select>
             </div>
           </div>
           <div class="field">
-            <label for="a-pr">Priorité *</label>
+            <label for="a-pr">{{ 'tl.dlg.priority' | t }} *</label>
             <select id="a-pr" name="priority" [(ngModel)]="priority">
               @for (p of priorities; track p) { <option [value]="p">{{ priorityLabel[p] }}</option> }
             </select>
           </div>
           <div class="field">
-            <label for="a-d">Description * <small style="font-weight:400">({{ description.length }}/400)</small></label>
-            <textarea id="a-d" name="description" maxlength="400" [(ngModel)]="description" placeholder="Décrivez la situation sur le terrain…"></textarea>
+            <label for="a-d">{{ 'tl.dlg.description' | t }} * <small style="font-weight:400">({{ description.length }}/400)</small></label>
+            <textarea id="a-d" name="description" maxlength="400" [(ngModel)]="description" [placeholder]="'tl.dlg.descPh' | t"></textarea>
           </div>
-          @if (openTours().length === 0) { <div class="msg info"><tl-icon name="info" [size]="16" /><span>Aucune tournée planifiée ou en cours : vous ne pouvez pas signaler d’incident pour le moment.</span></div> }
+          @if (openTours().length === 0) { <div class="msg info"><tl-icon name="info" [size]="16" /><span>{{ 'tl.dlg.noOpen' | t }}</span></div> }
           @if (error()) { <div class="msg err"><tl-icon name="alert" [size]="16" /><span>{{ error() }}</span></div> }
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn" (click)="close()">Annuler</button>
+          <button type="button" class="btn" (click)="close()">{{ 'common.cancel' | t }}</button>
           <button type="submit" class="btn primary" [disabled]="store.busy() || openTours().length === 0">
-            @if (store.busy()) { <span class="spin"></span> } Transmettre l’incident
+            @if (store.busy()) { <span class="spin"></span> } {{ 'tl.dlg.send' | t }}
           </button>
         </div>
       </form>
@@ -195,8 +197,8 @@ export class AlertDialog {
 
   protected async submit(): Promise<void> {
     this.error.set('');
-    if (!this.tourId()) return this.error.set('Choisissez la tournée concernée.');
-    if (this.description.trim().length < 10) return this.error.set('Décrivez le problème (10 caractères minimum).');
+    if (!this.tourId()) return this.error.set(translate('tl.chooseTour'));
+    if (this.description.trim().length < 10) return this.error.set(translate('tl.describe'));
     const ok = await this.store.createAlert({
       type: this.type, tourId: this.tourId(), orchardId: this.orchardId, description: this.description, priority: this.priority,
     });
@@ -207,23 +209,23 @@ export class AlertDialog {
 /* ------------------------------------------------------------------ Détails d'une tournée */
 @Component({
   selector: 'tl-tour-detail-dialog',
-  imports: [DatePipe, DecimalPipe, TlModal, TlStatus, TlProgress],
+  imports: [LocaleDatePipe, LocaleNumberPipe, TranslatePipe, TlModal, TlStatus, TlProgress],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (tour(); as t) {
-      <tl-modal [title]="t.reference" subtitle="Détail de la tournée" [wide]="true" (closed)="close()">
+      <tl-modal [title]="t.reference" [subtitle]="'tl.dlg.tourDetail' | t" [wide]="true" (closed)="close()">
         <dl class="kv">
-          <dt>Statut</dt><dd><tl-status [status]="t.status" [label]="tourLabel[t.status]" /></dd>
-          <dt>Date prévue</dt><dd>{{ t.startsAt | date: 'EEEE d MMMM y, HH:mm' : '' : 'fr' }}</dd>
-          <dt>Pressoir</dt><dd>{{ t.pressoirName ?? '—' }}</dd>
-          <dt>Quantité estimée</dt><dd>{{ t.dailyTargetKg | number: '1.0-0' : 'fr' }} kg</dd>
-          <dt>Récolté</dt><dd>{{ store.tourHarvestedKg(t.id) | number: '1.0-0' : 'fr' }} kg</dd>
+          <dt>{{ 'common.status' | t }}</dt><dd><tl-status [status]="t.status" [label]="tourLabel[t.status]" /></dd>
+          <dt>{{ 'tl.dlg.planned' | t }}</dt><dd>{{ t.startsAt | ldate: 'EEEE d MMMM y, HH:mm' }}</dd>
+          <dt>{{ 'tl.resource.PRESSOIR' | t }}</dt><dd>{{ t.pressoirName ?? '—' }}</dd>
+          <dt>{{ 'tl.dlg.estQty' | t }}</dt><dd>{{ t.dailyTargetKg | lnumber: '1.0-0' }} kg</dd>
+          <dt>{{ 'tl.harvested' | t }}</dt><dd>{{ store.tourHarvestedKg(t.id) | lnumber: '1.0-0' }} kg</dd>
           @for (g of groups(); track g.kind) {
             <dt>{{ resourceLabel[g.kind] }}</dt><dd>{{ g.names }}</dd>
           }
-          @if (t.notes) { <dt>Notes</dt><dd style="font-weight:400">{{ t.notes }}</dd> }
+          @if (t.notes) { <dt>{{ 'tl.dlg.notes' | t }}</dt><dd style="font-weight:400">{{ t.notes }}</dd> }
         </dl>
-        <h3 class="dialog-subtitle">Vergers ({{ orchards().length }})</h3>
+        <h3 class="dialog-subtitle">{{ 'tl.dlg.orchards' | t: { count: orchards().length } }}</h3>
         <div class="list">
           @for (o of orchards(); track o.id) {
             <div class="row-item">

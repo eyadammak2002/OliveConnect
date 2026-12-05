@@ -43,6 +43,7 @@ public class UserServiceImpl implements UserService {
     private final EmailService emailService;
     private final SecureRandom secureRandom = new SecureRandom();
     private final String appBaseUrl;
+    private final oliveconnectBE.events.AccountEventTracker accountEvents;
 
     public UserServiceImpl(UserRepository userRepository,
                            UserByEmailRepository userByEmailRepository,
@@ -50,7 +51,9 @@ public class UserServiceImpl implements UserService {
                            UserMapper mapper,
                            InvitationTokenRepository invitationTokenRepository,
                            EmailService emailService,
-                           @Value("${app.base-url}") String appBaseUrl) {
+                           @Value("${app.base-url}") String appBaseUrl,
+                           oliveconnectBE.events.AccountEventTracker accountEvents) {
+        this.accountEvents = accountEvents;
         this.userRepository = userRepository;
         this.userByEmailRepository = userByEmailRepository;
         this.passwordEncoder = passwordEncoder;
@@ -77,6 +80,7 @@ public class UserServiceImpl implements UserService {
 
         userRepository.save(user);
         userByEmailRepository.save(new UserByEmail(email, user.getId()));
+        accountEvents.accountCreated(user, false);
         return mapper.toResponse(user);
     }
 
@@ -115,6 +119,7 @@ public class UserServiceImpl implements UserService {
             logger.error("Échec de l'envoi SMTP de l'invitation; le compte provisoire a été supprimé.", ex);
             throw new InvitationDeliveryException(ex);
         }
+        accountEvents.accountCreated(user, true);
         return mapper.toResponse(user);
     }
 
@@ -131,9 +136,15 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse update(UUID id, UserUpdateRequest req) {
         User user = getOrThrow(id);
+        User before = new User();
+        before.setId(user.getId());
+        before.setFullName(user.getFullName());
+        before.setRole(user.getRole());
         user.setFullName(req.fullName());
         user.setRole(req.role().name());
-        return mapper.toResponse(userRepository.save(user));
+        User saved = userRepository.save(user);
+        accountEvents.accountUpdated(before, saved);
+        return mapper.toResponse(saved);
     }
 
     @Override
@@ -141,6 +152,7 @@ public class UserServiceImpl implements UserService {
         User user = getOrThrow(id);
         userByEmailRepository.deleteById(user.getEmail());
         userRepository.deleteById(id);
+        accountEvents.accountDeleted(user);
     }
 
     private User getOrThrow(UUID id) {

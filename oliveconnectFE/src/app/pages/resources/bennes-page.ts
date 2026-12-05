@@ -1,3 +1,5 @@
+import { TranslatePipe, TranslateEnumPipe, LocaleNumberPipe } from '../../i18n/i18n.pipes';
+import { translate } from '../../i18n/i18n.service';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -13,7 +15,7 @@ import {
 @Component({
   selector: 'app-bennes-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [TranslatePipe, TranslateEnumPipe, LocaleNumberPipe, CommonModule, FormsModule, ReactiveFormsModule],
   templateUrl: './bennes-page.html',
   styleUrl: './resources-shared.css',
 })
@@ -58,7 +60,7 @@ export class BennesPage implements OnInit {
     }).subscribe({
       next: () => this.loadBennes(),
       error: () => {
-        this.errorMessage = 'Erreur lors de la modification de la disponibilité.';
+        this.errorMessage = 'res.bennes.toggleErr';
       },
     });
   }
@@ -72,7 +74,7 @@ export class BennesPage implements OnInit {
         this.loading = false;
       },
       error: () => {
-        this.errorMessage = 'Impossible de charger les bennes.';
+        this.errorMessage = 'res.bennes.loadErr';
         this.loading = false;
       },
     });
@@ -117,26 +119,26 @@ export class BennesPage implements OnInit {
     if (this.editingId) {
       this.benneService.update(this.editingId, request).subscribe({
         next: () => {
-          this.successMessage = 'Benne modifiée avec succès.';
+          this.successMessage = 'res.bennes.updated';
           this.resetForm();
           this.loadBennes();
           this.saving = false;
         },
         error: () => {
-          this.errorMessage = 'Erreur lors de la modification.';
+          this.errorMessage = 'res.bennes.updateErr';
           this.saving = false;
         },
       });
     } else {
       this.benneService.create(request).subscribe({
         next: () => {
-          this.successMessage = 'Benne ajoutée avec succès.';
+          this.successMessage = 'res.bennes.added';
           this.resetForm();
           this.loadBennes();
           this.saving = false;
         },
         error: () => {
-          this.errorMessage = 'Erreur lors de l’ajout.';
+          this.errorMessage = 'res.bennes.addErr';
           this.saving = false;
         },
       });
@@ -158,7 +160,7 @@ export class BennesPage implements OnInit {
   }
 
   deleteBenne(benne: Benne): void {
-    if (!confirm(`Voulez-vous supprimer la benne ${benne.reference} ?`)) {
+    if (!confirm(translate('res.bennes.confirmDelete', { ref: benne.reference }))) {
       return;
     }
 
@@ -167,7 +169,7 @@ export class BennesPage implements OnInit {
 
     this.benneService.delete(benne.id).subscribe({
       next: () => {
-        this.successMessage = 'Benne supprimée avec succès.';
+        this.successMessage = 'res.bennes.deleted';
 
         if (this.editingId === benne.id) {
           this.resetForm();
@@ -176,7 +178,7 @@ export class BennesPage implements OnInit {
         this.loadBennes();
       },
       error: () => {
-        this.errorMessage = 'Erreur lors de la suppression.';
+        this.errorMessage = 'res.bennes.deleteErr';
       },
     });
   }

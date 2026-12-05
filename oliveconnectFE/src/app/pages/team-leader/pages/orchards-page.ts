@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { LocaleNumberPipe, TranslateEnumPipe, TranslatePipe } from '../../../i18n/i18n.pipes';
 import { TeamLeaderStore } from '../team-leader.store';
 import { ORCHARD_STATUS_LABEL, progressOf } from '../team-leader.model';
 import { OrchardMap } from '../shared/orchard-map';
@@ -7,13 +7,13 @@ import { TlEmpty, TlIcon, TlProgress, TlStatus } from '../shared/ui';
 
 @Component({
   selector: 'app-tl-orchards',
-  imports: [DecimalPipe, OrchardMap, TlIcon, TlStatus, TlProgress, TlEmpty],
+  imports: [LocaleNumberPipe, TranslatePipe, TranslateEnumPipe, OrchardMap, TlIcon, TlStatus, TlProgress, TlEmpty],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="tl-title">
-      <div><h1>Mes vergers</h1><p>Localisation et avancement des vergers de vos tournées.</p></div>
+      <div><h1>{{ 'tl.nav.orchards' | t }}</h1><p>{{ 'tl.orch.sub' | t }}</p></div>
       <div class="seg">
-        <button type="button" [class.on]="tourId() === ''" (click)="tourId.set('')">Toutes les tournées</button>
+        <button type="button" [class.on]="tourId() === ''" (click)="tourId.set('')">{{ 'tl.orch.allTours' | t }}</button>
         @for (t of store.tours(); track t.id) { <button type="button" [class.on]="tourId() === t.id" (click)="tourId.set(t.id)">{{ t.reference.slice(-4) }}</button> }
       </div>
     </div>
@@ -29,23 +29,23 @@ import { TlEmpty, TlIcon, TlProgress, TlStatus } from '../shared/ui';
               <tl-status [status]="o.status" [label]="label[o.status]" />
             </div>
             <dl class="kv" style="grid-template-columns:100px 1fr">
-              <dt>Agriculteur</dt><dd>{{ o.farmer }}</dd>
-              <dt>Surface</dt><dd>{{ o.areaHa !== null ? o.areaHa + ' ha' : '—' }}</dd>
-              <dt>Maturité</dt><dd>{{ o.maturity }}</dd>
-              <dt>Variété</dt><dd>{{ o.variety }}</dd>
-              <dt>Récolté</dt><dd>{{ o.harvestedKg | number: '1.0-0' : 'fr' }} / {{ o.estimatedKg | number: '1.0-0' : 'fr' }} kg</dd>
+              <dt>{{ 'tl.farmer' | t }}</dt><dd>{{ o.farmer }}</dd>
+              <dt>{{ 'tl.area' | t }}</dt><dd>{{ o.areaHa !== null ? (o.areaHa | lnumber: '1.0-1') + ' ha' : '—' }}</dd>
+              <dt>{{ 'tl.maturity' | t }}</dt><dd>{{ o.maturity | tenum: 'tlMaturity' }}</dd>
+              <dt>{{ 'tl.variety' | t }}</dt><dd>{{ o.variety }}</dd>
+              <dt>{{ 'tl.harvested' | t }}</dt><dd>{{ o.harvestedKg | lnumber: '1.0-0' }} / {{ o.estimatedKg | lnumber: '1.0-0' }} kg</dd>
             </dl>
             <tl-progress [value]="progress(o)" />
             <div class="btn-row">
               @if (canHarvest(o)) {
-                <button class="btn sm primary" type="button" (click)="$event.stopPropagation(); store.harvestModal.set({ orchardId: o.id })"><tl-icon name="scale" [size]="15" /> Récolte</button>
+                <button class="btn sm primary" type="button" (click)="$event.stopPropagation(); store.harvestModal.set({ orchardId: o.id })"><tl-icon name="scale" [size]="15" /> {{ 'tl.harvestBtn' | t }}</button>
               }
               @if (store.tourOf(o.tourId)?.status !== 'COMPLETED') {
-                <button class="btn sm" type="button" (click)="$event.stopPropagation(); store.alertModal.set({ orchardId: o.id })"><tl-icon name="alert" [size]="15" /> Incident</button>
+                <button class="btn sm" type="button" (click)="$event.stopPropagation(); store.alertModal.set({ orchardId: o.id })"><tl-icon name="alert" [size]="15" /> {{ 'tl.incident' | t }}</button>
               }
             </div>
           </article>
-        } @empty { <div class="tl-card" style="grid-column:1/-1"><tl-empty icon="trees" title="Aucun verger">Aucun verger affecté.</tl-empty></div> }
+        } @empty { <div class="tl-card" style="grid-column:1/-1"><tl-empty icon="trees" [title]="'tl.orch.none' | t">{{ 'tl.orch.noneText' | t }}</tl-empty></div> }
       </section>
     }`,
 })

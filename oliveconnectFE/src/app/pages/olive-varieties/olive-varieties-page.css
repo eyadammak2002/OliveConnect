@@ -48,9 +48,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px clamp(16px, 1.6vw, 24px);
-  background:
-    radial-gradient(circle at 96% 0%, rgba(143, 209, 79, .28), transparent 40%),
-    linear-gradient(120deg, var(--forest-dark), var(--forest) 70%, #2a6b3c);
+  background: var(--olive-section-gradient);
   color: #fff;
 }
 .card-head h2 { margin: 0; color: #fff; font-family: var(--font-body); font-size: clamp(17px, 1.3vw, 20px); font-weight: 700; }

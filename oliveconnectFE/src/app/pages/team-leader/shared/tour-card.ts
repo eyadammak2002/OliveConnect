@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { LocaleDatePipe, LocaleNumberPipe, TranslatePipe } from '../../../i18n/i18n.pipes';
 import { TeamLeaderStore } from '../team-leader.store';
 import { FieldTour, ORCHARD_STATUS_LABEL, TourAction, progressOf } from '../team-leader.model';
 import { TlIcon, TlProgress, TlStatus, TlStatusFlow } from './ui';
@@ -7,7 +7,7 @@ import { TlIcon, TlProgress, TlStatus, TlStatusFlow } from './ui';
 /** Carte d'une tournée : frise des statuts, vergers en résumé et uniquement les actions possibles. */
 @Component({
   selector: 'tl-tour-card',
-  imports: [DatePipe, DecimalPipe, TlIcon, TlStatus, TlProgress, TlStatusFlow],
+  imports: [LocaleDatePipe, LocaleNumberPipe, TranslatePipe, TlIcon, TlStatus, TlProgress, TlStatusFlow],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (tour(); as t) {
@@ -16,21 +16,21 @@ import { TlIcon, TlProgress, TlStatus, TlStatusFlow } from './ui';
           <div>
             <h2>{{ t.reference }}</h2>
             <div class="tour-meta">
-              <span><tl-icon name="calendar" [size]="15" />{{ t.startsAt | date: 'EEEE d MMMM' : '' : 'fr' }}</span>
-              <span><tl-icon name="clock" [size]="15" />{{ t.startsAt | date: 'HH:mm' }}</span>
-              <span><tl-icon name="trees" [size]="15" />{{ orchards().length }} verger(s)</span>
+              <span><tl-icon name="calendar" [size]="15" />{{ t.startsAt | ldate: 'EEEE d MMMM' }}</span>
+              <span><tl-icon name="clock" [size]="15" />{{ t.startsAt | ldate: 'HH:mm' }}</span>
+              <span><tl-icon name="trees" [size]="15" />{{ 'tl.card.orchards' | t: { count: orchards().length } }}</span>
               @if (t.pressoirName) { <span><tl-icon name="truck" [size]="15" />{{ t.pressoirName }}</span> }
             </div>
           </div>
-          <button class="btn sm" type="button" (click)="store.tourDetailId.set(t.id)"><tl-icon name="eye" [size]="15" /> Détails</button>
+          <button class="btn sm" type="button" (click)="store.tourDetailId.set(t.id)"><tl-icon name="eye" [size]="15" /> {{ 'common.details' | t }}</button>
         </div>
 
         <tl-status-flow [current]="t.status" />
 
         <div>
           <div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px">
-            <span>Récolte</span>
-            <span>{{ harvested() | number: '1.0-0' : 'fr' }} / {{ estimated() | number: '1.0-0' : 'fr' }} kg</span>
+            <span>{{ 'tl.harvestBtn' | t }}</span>
+            <span>{{ harvested() | lnumber: '1.0-0' }} / {{ estimated() | lnumber: '1.0-0' }} kg</span>
           </div>
           <tl-progress [value]="totalProgress()" />
         </div>
@@ -52,16 +52,16 @@ import { TlIcon, TlProgress, TlStatus, TlStatusFlow } from './ui';
 
         <div class="btn-row">
           @if (can('start')) {
-            <button class="btn primary" type="button" [disabled]="store.busy()" (click)="run('start')"><tl-icon name="play" [size]="16" /> Démarrer la tournée</button>
+            <button class="btn primary" type="button" [disabled]="store.busy()" (click)="run('start')"><tl-icon name="play" [size]="16" /> {{ 'tl.card.start' | t }}</button>
           }
           @if (t.status === 'IN_PROGRESS' && showHarvest()) {
-            <button class="btn primary" type="button" (click)="store.harvestModal.set({})"><tl-icon name="scale" [size]="16" /> Enregistrer une récolte</button>
+            <button class="btn primary" type="button" (click)="store.harvestModal.set({})"><tl-icon name="scale" [size]="16" /> {{ 'tl.recordHarvest' | t }}</button>
           }
           @if (can('complete')) {
-            <button class="btn danger" type="button" [disabled]="store.busy()" (click)="run('complete')"><tl-icon name="circle-check" [size]="16" /> Terminer</button>
+            <button class="btn danger" type="button" [disabled]="store.busy()" (click)="run('complete')"><tl-icon name="circle-check" [size]="16" /> {{ 'tl.card.complete' | t }}</button>
           }
           @if (showHarvest() && t.status !== 'COMPLETED') {
-            <button class="btn" type="button" (click)="store.alertModal.set({ tourId: t.id })"><tl-icon name="alert" [size]="16" /> Signaler un incident</button>
+            <button class="btn" type="button" (click)="store.alertModal.set({ tourId: t.id })"><tl-icon name="alert" [size]="16" /> {{ 'tl.hv.report' | t }}</button>
           }
         </div>
       </article>

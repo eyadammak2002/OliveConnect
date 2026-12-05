@@ -1,0 +1,31 @@
+{
+  "toursPage": {
+    "confirmCancel": "Cancel this tour and put its requests back in the accepted queue?",
+    "cancelled": "The tour has been cancelled: resources and mill capacity released.",
+    "started": "The tour has started.",
+    "closed": "The tour has been closed.",
+    "error": "Unable to process this tour.",
+    "managerTitle": "Tour planning",
+    "calendarTitle": "Tour calendar",
+    "managerSub": "Choose a date, compose the tour and check capacities and weather before validating.",
+    "calendarSub": "Tracking of planned tours and the resources used.",
+    "leaderTitle": "My field tours",
+    "leaderKicker": "Field assignments",
+    "opsKicker": "Operational calendar",
+    "assigned": "Assigned tours",
+    "noQty": "Harvested quantity not recorded",
+    "kgHarvested": "{kg} kg harvested",
+    "leaderSub": "View your missions and track their progress.",
+    "kicker": "Harvest operations",
+    "loading": "Loading tours…",
+    "destination": "Destination:",
+    "cancelTour": "Cancel the tour",
+    "start": "Start the tour",
+    "qty": "Harvested quantity (kg)",
+    "sumNote": "Sum of your per-orchard entries: it is authoritative.",
+    "notes": "Field notes",
+    "closeTour": "Close the tour",
+    "finish": "Finish the tour",
+    "none": "No tour to display."
+  }
+}

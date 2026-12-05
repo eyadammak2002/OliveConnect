@@ -1,3 +1,4 @@
+.auth-lang { position: fixed; top: 16px; right: 20px; z-index: 50; }
 .auth-page { display: grid; min-height: 100vh; grid-template-columns: minmax(320px,.82fr) minmax(430px,1.18fr); background: linear-gradient(rgba(7,31,22,.86),rgba(7,31,22,.9)),url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1800&q=85') center/cover fixed; color: #f2f7ee; font-family: var(--font-body); }
 .auth-story { position: relative; display: flex; min-height: 100vh; flex-direction: column; overflow: hidden; padding: clamp(30px,5vw,64px); background: linear-gradient(155deg,rgba(7,31,22,.77),rgba(8,39,24,.91)),url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=85') center/cover; }
 .auth-story::before,.auth-story::after { position: absolute; z-index: 0; border: 1px solid rgba(226,236,218,.1); border-radius: 50%; content: ''; pointer-events: none; }

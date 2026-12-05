@@ -1,0 +1,22 @@
+{
+  "farmers": {
+    "saved": "The farm profile has been saved.",
+    "errLoad": "Unable to load the farm profile.",
+    "myFarm": "My farm",
+    "titleAdmin": "Farmer profiles",
+    "titleMine": "My farm profile",
+    "subAdmin": "View and update members’ farm information.",
+    "subMine": "Keep your contact details and farm information up to date.",
+    "memberSheet": "Member record",
+    "saveBtn": "Save profile",
+    "loading": "Loading profiles…",
+    "members": "Members",
+    "noMembers": "No member farmer is registered.",
+    "info": "Personal and farm information",
+    "owner": "Owner",
+    "operator": "Operator",
+    "area": "Total area (ha)",
+    "varieties": "Varieties grown",
+    "trees": "Number of olive trees"
+  }
+}

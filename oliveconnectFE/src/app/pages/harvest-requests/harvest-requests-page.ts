@@ -1,4 +1,6 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { TranslatePipe, LocaleNumberPipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
+import { enumLabel, locale, translate } from '../../i18n/i18n.service';
+import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,17 +12,19 @@ import { DayAvailability, DaySlot, HarvestRequest, HarvestRequestStatus, Harvest
 export interface PipelineStep { label: string; state: 'done' | 'active' | 'todo'; }
 interface CalendarCell { date: string; day: number; available: boolean; freeSlots: number; past: boolean; }
 
-registerLocaleData(localeFr, 'fr');
-
 const pad = (n: number): string => String(n).padStart(2, '0');
 const isoDay = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const PIPELINE_LABELS = ['Demande envoyée', 'Validée', 'Tournée planifiée', 'Récolte en cours', 'Livrée au pressoir'];
+const PIPELINE_LABELS = ['requests.step.s0', 'requests.step.s1', 'requests.step.s2', 'requests.step.s3', 'requests.step.s4'];
 import { Orchard } from '../../models/orchard.model';
 import { AuthService } from '../../services/auth.service';
+import { NotificationsService } from '../../services/notifications.service';
+
+/** Types de notification qui modifient l'état d'une demande ou de sa frise d'avancement. */
+const LIVE_TYPES = /^(HARVEST_REQUEST_|TOUR_|RECEIPT_|ORCHARD_HARVEST_|FIELD_INCIDENT_FARMER)/;
 
 @Component({
   selector: 'app-harvest-requests-page',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe],
+  imports: [TranslatePipe, LocaleNumberPipe, LocaleDatePipe, ReactiveFormsModule],
   templateUrl: './harvest-requests-page.html',
   styleUrl: './harvest-requests-page.css',
 })
@@ -29,6 +33,7 @@ export class HarvestRequestsPage implements OnInit {
   private readonly service = inject(HarvestRequestService);
   private readonly orchardService = inject(OrchardService);
   private readonly authService = inject(AuthService);
+  private readonly notifications = inject(NotificationsService);
 
   readonly requests = signal<HarvestRequest[]>([]);
   readonly orchards = signal<Orchard[]>([]);
@@ -59,7 +64,12 @@ export class HarvestRequestsPage implements OnInit {
   });
 
   /* ---------------------------------------------------------------- calendrier des créneaux */
-  readonly weekDays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  get weekDays(): string[] {
+    return Array.from({ length: 7 }, (_, i) => {
+      const label = new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(new Date(2024, 0, 1 + i)).replace('.', '');
+      return label.charAt(0).toUpperCase() + label.slice(1);
+    });
+  }
   readonly calendarMonth = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   readonly availability = signal<Map<string, DayAvailability>>(new Map());
   readonly calendarLoading = signal(false);
@@ -70,7 +80,7 @@ export class HarvestRequestsPage implements OnInit {
   readonly selectedHour = signal<number | null>(null);
 
   readonly monthLabel = computed(() =>
-    this.calendarMonth().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }));
+    this.calendarMonth().toLocaleDateString(locale(), { month: 'long', year: 'numeric' }));
   readonly canGoBack = computed(() => {
     const now = new Date();
     return this.calendarMonth() > new Date(now.getFullYear(), now.getMonth(), 1);
@@ -149,7 +159,7 @@ export class HarvestRequestsPage implements OnInit {
   /** Annulée / refusée : pas d'étapes, un simple état final. */
   closedLabel(request: HarvestRequest): string | null {
     if (request.status !== 'CANCELLED') return null;
-    return request.rejectionReason ? 'Demande refusée' : 'Demande annulée';
+    return request.rejectionReason ? translate('requests.closedRejected') : translate('requests.closedCancelled');
   }
 
   pipeline(request: HarvestRequest): PipelineStep[] {
@@ -158,8 +168,28 @@ export class HarvestRequestsPage implements OnInit {
     if (request.status === 'SCHEDULED') current = 2;
     if (request.tourStatus === 'IN_PROGRESS') current = 3;
     if (request.status === 'COMPLETED' || request.tourStatus === 'COMPLETED') current = 4;
-    // Étapes franchies en vert, étape courante lumineuse (y compris « Livrée » une fois la tournée terminée).
+    // Réception validée par le pressoir : « Livrée au pressoir » est franchie, toutes les étapes sont cochées.
+    if (current === 4 && request.receiptValidated) current = PIPELINE_LABELS.length;
+    // Étapes franchies en vert, étape courante lumineuse (« Livrée » reste en cours tant que le pressoir n'a pas validé).
     return PIPELINE_LABELS.map((label, i) => ({ label, state: i < current ? 'done' : i === current ? 'active' : 'todo' }));
+  }
+
+  /**
+   * Temps réel : une notification qui touche une demande (validation, planification, récolte, réception au
+   * pressoir…) recharge la liste sans F5, pour que la frise d'avancement suive l'état réel.
+   */
+  private readonly liveRefresh = effect(() => {
+    const notification = this.notifications.lastReceived();
+    if (!notification || !LIVE_TYPES.test(notification.type)) return;
+    untracked(() => this.reloadRequests());
+  });
+
+  /** Recharge les demandes sans indicateur de chargement (mise à jour silencieuse). */
+  private reloadRequests(): void {
+    const requests$ = this.isManager()
+      ? this.service.findQueue(this.statusFilter() || undefined, this.urgentOnly() ? 'URGENT' : undefined)
+      : this.service.findMine();
+    requests$.subscribe({ next: (requests) => this.requests.set(requests) });
   }
 
   load(): void {
@@ -189,7 +219,7 @@ export class HarvestRequestsPage implements OnInit {
     this.success.set(null);
     const raw = this.form.getRawValue();
     if (raw.requestType === 'PLANNED' && (!raw.preferredDate || raw.preferredHour === null)) {
-      this.error.set('Choisissez un jour vert dans le calendrier puis un créneau horaire.');
+      this.error.set('requests.errSlot');
       this.saving.set(false);
       return;
     }
@@ -207,8 +237,8 @@ export class HarvestRequestsPage implements OnInit {
     operation.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         this.success.set(id
-          ? 'La demande de récolte a été mise à jour.'
-          : 'Votre demande de récolte a été envoyée au responsable de collecte.');
+          ? 'requests.updated'
+          : 'requests.sent');
         this.cancelEdit();
         this.load();
         this.loadAvailability();
@@ -257,10 +287,10 @@ export class HarvestRequestsPage implements OnInit {
 
   cancelRequest(request: HarvestRequest): void {
     if (!this.canEdit(request)) return;
-    if (!confirm(`Annuler la demande de récolte pour « ${request.orchardName} » ?`)) return;
+    if (!confirm(translate('requests.confirmCancel', { name: request.orchardName }))) return;
     this.service.cancel(request.id).subscribe({
       next: () => {
-        this.success.set('La demande de récolte a été annulée.');
+        this.success.set('requests.cancelled');
         this.load();
         this.loadAvailability();
       },
@@ -269,17 +299,11 @@ export class HarvestRequestsPage implements OnInit {
   }
 
   typeLabel(type: HarvestRequestType): string {
-    return type === 'URGENT' ? 'Récolte urgente' : 'Récolte planifiée';
+    return enumLabel('requestTypeLong', type);
   }
 
   statusLabel(status: HarvestRequestStatus): string {
-    return {
-      PENDING: 'En attente',
-      APPROVED: 'Approuvée',
-      SCHEDULED: 'Planifiée',
-      CANCELLED: 'Annulée',
-      COMPLETED: 'Terminée',
-    }[status];
+    return enumLabel('requestStatus', status);
   }
 
   canEdit(request: HarvestRequest): boolean {
@@ -303,25 +327,25 @@ export class HarvestRequestsPage implements OnInit {
 
   approveRequest(request: HarvestRequest): void {
     this.service.approve(request.id).subscribe({
-      next: () => { this.success.set('La demande a été validée.'); this.load(); },
+      next: () => { this.success.set('requests.accepted'); this.load(); },
       error: (error) => this.showError(error),
     });
   }
 
   rejectRequest(request: HarvestRequest): void {
-    const reason = prompt(`Motif de refus pour « ${request.orchardName} » (facultatif) :`);
+    const reason = prompt(translate('requests.rejectPrompt', { name: request.orchardName }));
     if (reason === null) return;
     this.service.reject(request.id, reason.trim() || null).subscribe({
-      next: () => { this.success.set('La demande a été refusée.'); this.load(); },
+      next: () => { this.success.set('requests.rejected'); this.load(); },
       error: (error) => this.showError(error),
     });
   }
 
   private showError(error: { status?: number; error?: { error?: string } }): void {
     if (error.status === 0) {
-      this.error.set('Backend injoignable sur le port 8080.');
+      this.error.set('common.errors.unreachable');
     } else {
-      this.error.set(error.error?.error ?? 'Impossible de traiter la demande de récolte.');
+      this.error.set(error.error?.error ?? 'requests.errProcess');
     }
   }
 }

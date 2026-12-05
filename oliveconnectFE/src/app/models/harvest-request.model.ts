@@ -21,6 +21,8 @@ export interface HarvestRequest {
   farmerName: string;
   /** Heure de début du créneau d'1 h (8 à 16). */
   preferredHour: number | null;
+  /** Vrai quand le pressoir a validé la réception de la tournée qui a collecté la demande. */
+  receiptValidated?: boolean;
 }
 
 export interface HarvestRequestSubmission {

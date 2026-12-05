@@ -1,0 +1,83 @@
+@if (isEmpty()) {
+  <div class="chart-empty">
+    <strong>{{ 'charts.collectes.empty' | t }}</strong>
+    <span>{{ 'charts.collectes.emptyText' | t }}</span>
+  </div>
+} @else {
+  <div class="chart-toolbar">
+    <div class="legend-toggles" role="group" [attr.aria-label]="'charts.collectes.statuses' | t">
+      @for (s of statuses; track s.key) {
+        <button type="button" class="legend-toggle" [class.off]="hidden().has(s.key)" [attr.aria-pressed]="!hidden().has(s.key)" (click)="toggle(s.key)">
+          <i class="key-box" [style.background]="colors[s.key]"></i><span>{{ s.label }}</span>
+        </button>
+      }
+    </div>
+    <span class="hint">{{ 'charts.collectes.clickHint' | t }}</span>
+  </div>
+
+  <div class="xy-chart bars">
+    <div class="y-axis" aria-hidden="true">
+      @for (tick of chart().ticks; track $index) { <span [style.top.%]="tick.top">{{ tick.value }}</span> }
+    </div>
+    <div class="plot bar-plot">
+      @for (tick of chart().ticks; track $index) { <div class="grid-line" [style.top.%]="tick.top"></div> }
+      <div class="bar-row">
+        @for (bar of chart().bars; track bar.bucket.from) {
+          <button type="button" class="bar-col" [class.selected]="selected() === bar.index" [class.dim]="selected() !== null && selected() !== bar.index"
+                  [attr.aria-label]="label(bar.bucket, true) + ' : ' + ('charts.collectesCount' | t: { count: bar.total })" (click)="select(bar.index)">
+            @for (seg of bar.segments; track seg.key) {
+              <span class="seg" [style.bottom.%]="seg.bottom" [style.height.%]="seg.height" [style.background]="colors[seg.key]"
+                    (pointerenter)="hover.set({ index: bar.index, status: seg.key })" (pointerleave)="hover.set(null)"></span>
+            }
+            @if (hover()?.index === bar.index) {
+              <span class="tooltip bar-tip" role="status">
+                <span class="tt-title">{{ label(bar.bucket, true) }}</span>
+                @for (seg of bar.segments; track seg.key) {
+                  <span class="tt-row" [class.muted]="hover()?.status !== seg.key"><i [style.background]="colors[seg.key]"></i><strong>{{ seg.count }}</strong>{{ seg.label }}</span>
+                }
+                <span class="tt-sep">Total : {{ bar.total }}</span>
+              </span>
+            }
+          </button>
+        }
+      </div>
+      <div class="x-axis static" aria-hidden="true">
+        @for (bar of chart().bars; track bar.bucket.from) {
+          <span>{{ bar.index % chart().labelEvery === 0 ? label(bar.bucket) : '' }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (selectedBucket(); as bucket) {
+    <div class="drill">
+      <header>
+        <strong>Collectes · {{ label(bucket, true) }}</strong>
+        @if (link(); as route) { <a [routerLink]="route">{{ 'charts.collectes.link' | t }}</a> }
+        <button type="button" class="ghost-btn" (click)="selected.set(null)" [attr.aria-label]="'charts.collectes.closeList' | t">×</button>
+      </header>
+      @if (selectedItems().length) {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>{{ 'charts.collectes.reference' | t }}</th><th>{{ 'common.date' | t }}</th><th>{{ 'common.status' | t }}</th><th>{{ 'charts.collectes.orchards' | t }}</th>@if (showTeamLeader()) { <th>{{ 'charts.collectes.teamLeader' | t }}</th> }@if (showPressoir()) { <th>{{ 'charts.collectes.mill' | t }}</th> }@if (showQuantity()) { <th class="num">{{ 'charts.collectes.harvested' | t }}</th> }</tr></thead>
+            <tbody>
+              @for (item of selectedItems(); track item.tourId) {
+                <tr>
+                  <td class="mono">{{ reference(item.tourId) }}</td>
+                  <td>{{ day(item.day) }}</td>
+                  <td><span class="status-chip" [attr.data-status]="item.status">{{ statusLabel(item.status) }}</span>@if (item.overdue) { <span class="overdue-chip">{{ 'charts.collectes.overdue' | t }}</span> }</td>
+                  <td class="wrap">{{ item.orchardNames.join(', ') || '—' }}</td>
+                  @if (showTeamLeader()) { <td>{{ item.teamLeaderName ?? '—' }}</td> }
+                  @if (showPressoir()) { <td>{{ item.pressoirName ?? '—' }}</td> }
+                  @if (showQuantity()) { <td class="num">{{ tonnes(item.harvestedTonnes) }}</td> }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="drill-empty">{{ 'charts.collectes.noneForStatus' | t }}</p>
+      }
+    </div>
+  }
+}

@@ -4,6 +4,8 @@
  * - détails des vergers : GET /api/orchards/map ;
  * - incidents transmis : notifications de type FIELD_INCIDENT_SENT.
  */
+import { translate } from '../../i18n/i18n.service';
+
 export type FieldTourStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
 export type OrchardStatus = 'TO_HARVEST' | 'IN_PROGRESS' | 'PARTIAL' | 'HARVESTED';
 export type Maturity = 'Faible' | 'Optimale' | 'Avancée' | 'Non renseignée';
@@ -103,23 +105,32 @@ export interface AlertFormValue {
   priority: AlertPriority;
 }
 
+/** Libellés traduits (getters : suivent la langue active). */
 export const TOUR_STATUS_LABEL: Record<FieldTourStatus, string> = {
-  PENDING: 'Planifiée',
-  IN_PROGRESS: 'En cours',
-  COMPLETED: 'Terminée',
+  get PENDING() { return translate('tl.tourStatus.PENDING'); },
+  get IN_PROGRESS() { return translate('tl.tourStatus.IN_PROGRESS'); },
+  get COMPLETED() { return translate('tl.tourStatus.COMPLETED'); },
 };
 
 export const ORCHARD_STATUS_LABEL: Record<OrchardStatus, string> = {
-  TO_HARVEST: 'À récolter',
-  IN_PROGRESS: 'En cours de récolte',
-  PARTIAL: 'Récolté partiellement',
-  HARVESTED: 'Récolté',
+  get TO_HARVEST() { return translate('tl.orchardStatus.TO_HARVEST'); },
+  get IN_PROGRESS() { return translate('tl.orchardStatus.IN_PROGRESS'); },
+  get PARTIAL() { return translate('tl.orchardStatus.PARTIAL'); },
+  get HARVESTED() { return translate('tl.orchardStatus.HARVESTED'); },
 };
 
-export const PRIORITY_LABEL: Record<AlertPriority, string> = { LOW: 'Basse', MEDIUM: 'Moyenne', HIGH: 'Haute' };
+export const PRIORITY_LABEL: Record<AlertPriority, string> = {
+  get LOW() { return translate('tl.priority.LOW'); },
+  get MEDIUM() { return translate('tl.priority.MEDIUM'); },
+  get HIGH() { return translate('tl.priority.HIGH'); },
+};
 
 export const RESOURCE_LABEL: Record<ResourceKind, string> = {
-  WORKER: 'Ouvriers', TRACTOR: 'Tracteurs', BENNE: 'Bennes', EQUIPMENT: 'Matériel', PRESSOIR: 'Pressoir',
+  get WORKER() { return translate('tl.resource.WORKER'); },
+  get TRACTOR() { return translate('tl.resource.TRACTOR'); },
+  get BENNE() { return translate('tl.resource.BENNE'); },
+  get EQUIPMENT() { return translate('tl.resource.EQUIPMENT'); },
+  get PRESSOIR() { return translate('tl.resource.PRESSOIR'); },
 };
 
 /** Couleur sémantique partagée (pastilles, marqueurs). */

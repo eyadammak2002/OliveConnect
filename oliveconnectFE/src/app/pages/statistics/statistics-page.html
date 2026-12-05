@@ -1,0 +1,502 @@
+<main class="stats-page" [attr.aria-busy]="loading()">
+  <!-- ===== En-tête & filtres globaux ===== -->
+  <header class="stats-header">
+    <div class="stats-title">
+      <span class="title-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><path d="m4 8 6-4 6 6 5-4" class="accent"/></svg>
+      </span>
+      <div>
+        <h1>{{ 'stats.title' | t }}</h1>
+        <p>{{ scope()?.subtitle ?? (loading() ? ('stats.loadingScope' | t) : '') }}</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="action-btn" (click)="load()" [disabled]="loading()" [title]="'stats.reloadData' | t">
+          <svg viewBox="0 0 24 24" aria-hidden="true" [class.spin]="loading()"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+          {{ 'common.refresh' | t }}
+        </button>
+        <button type="button" class="action-btn primary" (click)="exportReport()" [disabled]="!data() || loading()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+          {{ 'stats.exportReport' | t }}
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="period-tabs" role="group" [attr.aria-label]="'stats.aria.period' | t">
+        @for (option of periodOptions; track option.value) {
+          <button type="button" [class.on]="period() === option.value" [attr.aria-pressed]="period() === option.value"
+                  (click)="setPeriod(option.value)">{{ option.label | t }}</button>
+        }
+      </div>
+      @if (period() === 'custom') {
+        <div class="date-range">
+          <label>{{ 'stats.from' | t }} <input type="date" [value]="customFrom()" [max]="customTo()" (change)="setCustom('from', $any($event.target).value)"></label>
+          <label>{{ 'stats.to' | t }} <input type="date" [value]="customTo()" [min]="customFrom()" (change)="setCustom('to', $any($event.target).value)"></label>
+        </div>
+      }
+      @if (data()?.filters?.mills?.length) {
+        <label class="mill-filter">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M4 21V10l5 3V10l5 3V5h3v16"/></svg>
+          <span class="sr-only">{{ 'stats.col.mill' | t }}</span>
+          <select [value]="millId() ?? ''" (change)="setMill($any($event.target).value)">
+            <option value="">{{ 'stats.allMills' | t }}</option>
+            @for (m of data()!.filters!.mills; track m.id) { <option [value]="m.id">{{ m.name }}{{ m.active ? '' : ' (inactif)' }}</option> }
+          </select>
+        </label>
+      }
+      @if (!isDefault()) {
+        <button type="button" class="link-btn" (click)="reset()">{{ 'stats.resetPeriod' | t }}</button>
+      }
+    </div>
+
+    @if (data(); as d) {
+      <p class="period-info">
+        <span><b>{{ 'stats.info.profile' | t }}</b> {{ d.scope.role | tenum: 'role' }}</span>
+        <span><b>{{ 'stats.info.scope' | t }}</b> {{ d.scope.perimeter }}</span>
+        <span><b>{{ 'stats.info.period' | t }}</b> {{ periodText() }}</span>
+        <span><b>{{ 'stats.info.comparedTo' | t }}</b> {{ comparisonText() }}</span>
+        @if (selectedMillName(); as mill) { <span><b>{{ 'stats.col.mill' | t }}</b> {{ mill }}</span> }
+        <span><b>{{ 'stats.info.updated' | t }}</b> {{ d.period.dataUpdatedAt ? dateTime(d.period.dataUpdatedAt) : ('stats.info.noData' | t) }}</span>
+      </p>
+    }
+  </header>
+
+  @if (error() && !data()) {
+    <section class="state-panel error" role="alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg>
+      <div>
+        <strong>{{ 'stats.errTitle' | t }}</strong>
+        <span>{{ error() | t }}</span>
+      </div>
+      @if (period() !== 'custom' || (customFrom() && customTo() && customTo() >= customFrom())) {
+        <button type="button" class="action-btn primary" (click)="load()">{{ 'common.retry' | t }}</button>
+      }
+    </section>
+  } @else if (!data()) {
+    <!-- ===== Squelettes de chargement ===== -->
+    <section class="kpi-row" aria-hidden="true">
+      @for (i of [1, 2, 3, 4, 5]; track i) { <div class="kpi skeleton"><span class="sk sk-line short"></span><span class="sk sk-line big"></span><span class="sk sk-line"></span></div> }
+    </section>
+    <div class="analytics-grid" aria-hidden="true">
+      <div class="panel span-8 skeleton-panel"><span class="sk sk-head"></span><span class="sk sk-chart"></span></div>
+      <div class="panel span-4 skeleton-panel"><span class="sk sk-head"></span><span class="sk sk-donut"></span></div>
+      <div class="panel span-6 skeleton-panel"><span class="sk sk-head"></span><span class="sk sk-chart short"></span></div>
+      <div class="panel span-6 skeleton-panel"><span class="sk sk-head"></span><span class="sk sk-chart short"></span></div>
+    </div>
+  } @else {
+    @let d = data()!;
+    <div class="content" [class.refreshing]="loading()">
+      @if (loading()) { <div class="refresh-chip" role="status"><span class="mini-spinner"></span>{{ 'stats.refreshing' | t }}</div> }
+      @if (noActivity() && !loading()) { <p class="empty-period" role="status">{{ 'stats.noActivity' | t }}</p> }
+
+      <!-- ===== KPI ===== -->
+      <section class="kpi-row" [attr.aria-label]="'stats.aria.kpis' | t" [style.--kpi-count]="kpis().length">
+        @for (k of kpis(); track k.key) {
+          <article class="kpi" [title]="k.hint">
+            <header>
+              <span class="kpi-ico" [attr.data-kpi]="k.key" aria-hidden="true">
+                @switch (k.key) {
+                  @case ('harvested') { <svg viewBox="0 0 24 24"><path d="M12 21V9"/><path d="M12 13c-3 0-5-2-5-5 3 0 5 2 5 5Zm0 0c3 0 5-2 5-5-3 0-5 2-5 5Z"/></svg> }
+                  @case ('collectes') { <svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg> }
+                  @case ('received') { <svg viewBox="0 0 24 24"><path d="M3 21h18M4 21V10l5 3V10l5 3V5h3v16"/></svg> }
+                  @case ('receipts') { <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6"/></svg> }
+                  @case ('load') { <svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></svg> }
+                  @case ('quality') { <svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.8Z"/></svg> }
+                  @case ('requests') { <svg viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12"/><path d="M8 20v-7h8v7M9 9h6"/></svg> }
+                  @case ('resources') { <svg viewBox="0 0 24 24"><path d="M3 16h13l3 3H5a2 2 0 0 1-2-2v-1Z"/><path d="M6 16V9h7l3 7"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></svg> }
+                  @case ('mobilised') { <svg viewBox="0 0 24 24"><path d="M4 6h16M6 4v4m12-4v4M5 10h14v10H5z"/><path d="m8 15 2 2 5-5"/></svg> }
+                  @case ('workers') { <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M18 20a6 6 0 0 0-3-5.2"/></svg> }
+                  @case ('maintenance') { <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z"/></svg> }
+                  @default { <svg viewBox="0 0 24 24"><path d="M12 21v-6"/><path d="M7 15a4 4 0 0 1-1-7.9A5 5 0 0 1 15.6 6 4 4 0 0 1 17 15Z"/></svg> }
+                }
+              </span>
+              <h2>{{ k.label }}</h2>
+              <span class="info" aria-hidden="true">i</span>
+            </header>
+            <div class="kpi-value" [class.unknown]="k.unknown"><strong>{{ k.value }}</strong>@if (k.unit) { <small>{{ k.unit }}</small> }</div>
+            <div class="kpi-foot">
+              <span class="trend" [attr.data-dir]="k.trend.direction" [attr.data-good]="k.trend.good" [title]="k.trend.title">
+                @if (k.trend.direction === 'up') { ↑ } @else if (k.trend.direction === 'down') { ↓ }
+                {{ k.trend.text }}
+              </span>
+              @if (k.trend.direction !== 'na') { <span class="vs">{{ 'common.vsPrevious' | t }}</span> }
+            </div>
+            @if (k.coverage) { <span class="kpi-coverage" [title]="k.coverage">⚠ {{ k.coverage }}</span> }
+            @else if (k.sub) { <span class="kpi-sub">{{ k.sub }}</span> }
+            @if (k.spark; as s) {
+              <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+                <path class="spark-area" [attr.d]="s.area"/><path class="spark-line" [attr.d]="s.line"/>
+              </svg>
+            }
+          </article>
+        }
+      </section>
+
+      <div class="analytics-grid">
+        <!-- ===== Évolution globale ===== -->
+        @if (has('activity') && d.activity) {
+        <article class="panel" [class.span-8]="has('orchards') || has('requests') || has('resources')" [class.span-12]="!has('orchards') && !has('requests') && !has('resources')">
+          <header class="panel-band">
+            <div>
+              <h2>{{ 'stats.activity.title' | t }}</h2>
+              <p>{{ activityText() }}</p>
+            </div>
+            <div class="band-chips" role="group" [attr.aria-label]="'stats.aria.granularity' | t">
+              @for (g of granularityOptions; track g.value) {
+                <button type="button" [class.on]="d.period.granularity === g.value" [attr.aria-pressed]="d.period.granularity === g.value"
+                        [disabled]="granularityDisabled(g.value) || loading()" (click)="setGranularity(g.value)"
+                        [title]="granularityDisabled(g.value) ? ('stats.granularity.disabled' | t) : ('stats.granularity.groupBy' | t: { unit: (g.label | t).toLowerCase() })">{{ g.label | t }}</button>
+              }
+            </div>
+          </header>
+          <div class="panel-body">
+            <app-stats-activity-chart [points]="d.activity" [granularity]="d.period.granularity" [seriesKeys]="d.activitySeries"/>
+          </div>
+        </article>
+        }
+
+        <!-- ===== Production par verger ===== -->
+        @if (has('orchards') && d.orchards) {
+        <article class="panel span-4">
+          <header class="panel-band">
+            <div>
+              <h2>{{ 'stats.orchards.title' | t }}</h2>
+              <p>{{ 'stats.orchards.withEntry' | t: { count: producingOrchards() } }}</p>
+            </div>
+          </header>
+          <div class="panel-body">
+            @if (orchardSlices().length) {
+              <app-stats-donut [slices]="orchardSlices()" [centerValue]="t(d.orchards.totalTonnes)" centerLabel="récoltées"
+                               [compact]="true" (sliceClick)="openOrchardSlice($event)"/>
+            } @else {
+              <div class="panel-empty"><strong>{{ 'stats.orchards.empty' | t }}</strong><span>{{ 'stats.orchards.emptyText' | t }}</span></div>
+            }
+          </div>
+        </article>
+        }
+
+        <!-- ===== Demandes de récolte (répartition) ===== -->
+        @if (has('requests') && d.requests; as r) {
+        <article class="panel" [class.span-4]="!has('orchards')" [class.span-5]="has('orchards')">
+          <header class="panel-band">
+            <div>
+              <h2>{{ 'nav.harvestRequests' | t }}</h2>
+              <p>{{ 'stats.requests.subtitle' | t: { count: r.total } }}</p>
+            </div>
+            @if (link('requests'); as route) { <a [routerLink]="route" class="band-link">{{ 'stats.requests.link' | t }}</a> }
+          </header>
+          <div class="panel-body">
+            @if (requestSlices().length) {
+              <app-stats-donut [slices]="requestSlices()" [centerValue]="'' + r.total" [centerLabel]="'stats.requests.center' | t" [unit]="'stats.requests.unit' | t" [compact]="true"/>
+              <ul class="analysis">
+                <li>
+                  <span class="a-label">{{ 'stats.requests.change' | t }}</span>
+                  <strong class="delta" [attr.data-dir]="direction(r.variationPercent)">{{ r.variationPercent === null ? ('common.notComparable' | t) : signed(r.variationPercent) }}</strong>
+                </li>
+                <li><span class="a-label">{{ 'stats.requests.pending' | t }}</span><strong>{{ r.pending }}</strong></li>
+                <li><span class="a-label">{{ 'stats.requests.urgent' | t }}</span><strong>{{ r.urgent }}</strong></li>
+                <li><span class="a-label">{{ 'stats.requests.scheduledRate' | t }}</span><strong>{{ pct(r.scheduledRatePercent) }}</strong></li>
+                <li><span class="a-label">{{ 'stats.col.estimated' | t }}</span><strong>{{ r.estimatedTonnes === null ? ('common.notProvided' | t) : t(r.estimatedTonnes) }}</strong></li>
+              </ul>
+            } @else {
+              <div class="panel-empty"><strong>{{ 'stats.requests.empty' | t }}</strong><span>{{ 'stats.requests.emptyText' | t }}</span></div>
+            }
+          </div>
+        </article>
+        }
+
+        <!-- ===== Ressources (répartition) ===== -->
+        @if (has('resources') && d.resources; as res) {
+        <article class="panel span-4">
+          <header class="panel-band">
+            <div>
+              <h2>{{ 'stats.resources.title' | t }}</h2>
+              <p>{{ 'stats.resources.subtitle' | t: { count: res.total } }}</p>
+            </div>
+            @if (link('resources'); as route) { <a [routerLink]="route" class="band-link">{{ 'stats.resources.link' | t }}</a> }
+          </header>
+          <div class="panel-body">
+            @if (resourceSlices().length) {
+              <app-stats-donut [slices]="resourceSlices()" [centerValue]="'' + res.total" [centerLabel]="'stats.resources.center' | t" unit="" [compact]="true"/>
+              <ul class="analysis">
+                <li><span class="a-label">{{ 'stats.resources.available' | t }}</span><strong>{{ res.available }}</strong></li>
+                <li><span class="a-label">{{ 'IN_TOUR' | tenum: 'resourceStatus' }}</span><strong>{{ res.inTour }}</strong></li>
+                <li [class.attention]="res.maintenance > 0"><span class="a-label">{{ 'MAINTENANCE' | tenum: 'resourceStatus' }}</span><strong>{{ res.maintenance }}</strong></li>
+                <li [class.attention]="res.lowStock > 0"><span class="a-label">{{ 'stats.resources.lowStock' | t }}</span><strong>{{ res.lowStock }}</strong></li>
+              </ul>
+            } @else {
+              <div class="panel-empty"><strong>{{ 'stats.resources.empty' | t }}</strong><span>{{ 'stats.resources.emptyText' | t }}</span></div>
+            }
+          </div>
+        </article>
+        }
+
+        <!-- ===== Collectes ===== -->
+        @if (has('collectes') && d.collectes) {
+        <article class="panel" [class.span-7]="has('quality') || has('requests')" [class.span-12]="!has('quality') && !has('requests')">
+          <header class="panel-band">
+            <div>
+              <h2>{{ 'stats.collectes.title' | t }}</h2>
+              <p>{{ 'stats.collectes.subtitle' | t: { unit: granularityLabel(d.period.granularity).toLowerCase() } }}</p>
+            </div>
+            @if (link('collectes'); as route) { <a [routerLink]="route" class="band-link">{{ 'stats.collectes.link' | t }}</a> }
+          </header>
+          <div class="panel-body">
+            <dl class="mini-stats">
+              <div><dt>{{ 'stats.csv.total' | t }}</dt><dd>{{ d.collectes.total }}</dd></div>
+              <div><dt>{{ 'stats.col.completed' | t }}</dt><dd>{{ d.collectes.completed }}</dd></div>
+              <div [class.warn]="d.collectes.overdue > 0" [title]="'stats.collectes.overdueHint' | t"><dt>{{ 'stats.collectes.watch' | t }}</dt><dd>{{ d.collectes.overdue }}</dd></div>
+              <div [title]="d.collectes.previousCompletionRatePercent !== null ? ('common.previousPeriod' | t: { value: pct(d.collectes.previousCompletionRatePercent) }) : ('stats.collectes.noPrevious' | t)">
+                <dt>{{ 'stats.collectes.rate' | t }}</dt>
+                <dd>{{ pct(d.collectes.completionRatePercent) }}
+                  @if (rateDelta() !== null) { <em class="delta" [attr.data-dir]="direction(rateDelta())">{{ signed(rateDelta(), ' pt') }}</em> }
+                </dd>
+              </div>
+              <div [title]="d.collectes.measuredDurations ? ('stats.collectes.measuredOn' | t: { count: d.collectes.measuredDurations }) : ('stats.collectes.noDuration' | t)">
+                <dt>{{ 'stats.collectes.duration' | t }}</dt><dd>{{ duration(d.collectes.averageDurationMinutes) }}</dd>
+              </div>
+              <div [class.warn]="d.collectes.completedWithoutQuantity > 0"
+                   [title]="d.collectes.completedWithoutQuantity ? ('stats.collectes.withoutQty' | t: { count: d.collectes.completedWithoutQuantity }) : ('stats.collectes.qtyHint' | t)">
+                <dt>{{ 'stats.collectes.harvested' | t }}</dt><dd>{{ d.collectes.harvestedTonnes === null ? ('common.notProvided' | t) : t(d.collectes.harvestedTonnes) }}</dd>
+              </div>
+            </dl>
+            @if (d.collectes.cancelled > 0) {
+              <p class="panel-note">{{ 'stats.collectes.cancelledNote' | t: { count: d.collectes.cancelled } }}</p>
+            }
+            <app-stats-collectes-chart [buckets]="d.collectes.buckets" [items]="d.collectes.items" [granularity]="d.period.granularity"
+                                       [link]="link('collectes')" [showTeamLeader]="d.scope.role !== 'FARMER'"
+                                       [showPressoir]="d.scope.role !== 'FARMER'"/>
+          </div>
+        </article>
+        }
+
+        <!-- ===== Qualité ===== -->
+        @if (has('quality') && d.quality) {
+        <article class="panel span-5">
+          <header class="panel-band">
+            <div>
+              <h2>{{ 'stats.quality.title' | t }}</h2>
+              <p>{{ 'stats.quality.subtitle' | t: { count: d.quality.totalLots } }}</p>
+            </div>
+            <div class="band-chips" role="group" [attr.aria-label]="'stats.aria.metric' | t">
+              <button type="button" [class.on]="qualityMetric() === 'weight'" [attr.aria-pressed]="qualityMetric() === 'weight'" (click)="qualityMetric.set('weight')">{{ 'stats.quality.weight' | t }}</button>
+              <button type="button" [class.on]="qualityMetric() === 'lots'" [attr.aria-pressed]="qualityMetric() === 'lots'" (click)="qualityMetric.set('lots')">{{ 'stats.csv.receipts' | t }}</button>
+            </div>
+          </header>
+          <div class="panel-body">
+            @if (qualitySlices().length) {
+              <app-stats-donut [slices]="qualitySlices()" [unit]="qualityMetric() === 'lots' ? ('stats.quality.unit' | t) : 't'"
+                               [centerValue]="qualityMetric() === 'lots' ? '' + d.quality.totalLots : pct(d.quality.goodSharePercent)"
+                               [centerLabel]="(qualityMetric() === 'lots' ? 'stats.quality.centerLots' : 'stats.quality.centerGood') | t" [compact]="true"/>
+              @if (qualityAnalysis(); as qa) {
+                <ul class="analysis">
+                  @if (qa.dominant) {
+                    <li><span class="a-label">{{ 'stats.quality.dominant' | t }}</span><strong>{{ qa.dominant.quality | tenum: 'receiptQuality' }} · {{ pct(qa.dominant.percent) }}</strong></li>
+                  }
+                  <li>
+                    <span class="a-label">{{ 'stats.quality.goodVsPrev' | t }}</span>
+                    <strong class="delta" [attr.data-dir]="direction(qa.goodDelta)">{{ qa.goodDelta === null ? ('common.notComparable' | t) : signed(qa.goodDelta, ' pt') }}</strong>
+                  </li>
+                  <li>
+                    <span class="a-label">{{ 'stats.quality.acidity' | t }}</span>
+                    <strong>{{ acid(d.quality.averageAcidity) }}
+                      @if (qa.acidityDelta !== null) { <em class="delta" [attr.data-dir]="direction(-qa.acidityDelta)">({{ signed(qa.acidityDelta, ' pt') }})</em> }
+                    </strong>
+                  </li>
+                  @if (qa.attention.length) {
+                    <li class="attention"><span class="a-label">{{ 'stats.collectes.watch' | t }}</span><strong>{{ attentionText(qa.attention) }}</strong></li>
+                  }
+                </ul>
+              }
+              <h3 class="sub-title">{{ 'stats.quality.compare' | t }}</h3>
+              @if (hasPreviousQuality()) {
+                <app-stats-quality-compare [items]="d.quality.items" [metric]="qualityMetric()"/>
+              } @else {
+                <p class="panel-note">{{ 'stats.quality.noPrevious' | t }}</p>
+              }
+            } @else {
+              <div class="panel-empty"><strong>{{ 'stats.quality.empty' | t }}</strong><span>{{ 'stats.quality.emptyText' | t }}</span></div>
+            }
+          </div>
+        </article>
+        }
+
+        <!-- ===== Pressoirs ===== -->
+        @if (has('pressoirs') && d.pressoirs) {
+        <article class="panel span-7">
+          <header class="panel-band">
+            <div>
+              <h2>{{ 'stats.mills.title' | t }}</h2>
+              <p>{{ 'stats.mills.subtitle' | t: { count: periodDays() } }}</p>
+            </div>
+            @if (link('pressoirs'); as route) { <a [routerLink]="route" class="band-link">{{ 'stats.mills.link' | t }}</a> }
+          </header>
+          <div class="panel-body">
+            <app-stats-pressoirs [data]="d.pressoirs"/>
+          </div>
+        </article>
+        }
+
+        <!-- ===== Qualité dans le temps ===== -->
+        @if (has('qualityTrend') && d.quality) {
+        <article class="panel span-5">
+          <header class="panel-band">
+            <div>
+              <h2>{{ 'stats.qualityTrend.title' | t }}</h2>
+              <p>{{ 'stats.qualityTrend.subtitle' | t: { unit: granularityLabel(d.period.granularity).toLowerCase() } }}</p>
+            </div>
+          </header>
+          <div class="panel-body">
+            <app-stats-quality-trend [points]="d.quality.trend" [granularity]="d.period.granularity"/>
+          </div>
+        </article>
+        }
+
+        <!-- ===== Ressources : mobilisation ===== -->
+        @if (has('resources') && d.resources; as res) {
+        <article class="panel span-12">
+          <header class="panel-band">
+            <div>
+              <h2>{{ 'stats.resources.useTitle' | t }}</h2>
+              <p>{{ 'stats.resources.useSubtitle' | t }}</p>
+            </div>
+            <div class="band-links">
+              @for (c of res.categories; track c.category) {
+                @if (resourceRoute(c.category); as route) { <a [routerLink]="route" class="band-link">{{ c.label }} →</a> }
+              }
+            </div>
+          </header>
+          <div class="panel-body">
+            <app-stats-table [columns]="categoryColumns()" [rows]="categoryRows()" emptyTitle="stats.empty.resource"/>
+            <h3 class="sub-title">{{ 'stats.resources.perResource' | t }}</h3>
+            <app-stats-table [columns]="usageColumns()" [rows]="usageRows()" emptyTitle="stats.resources.empty"
+                             emptyText="stats.empty.resourceText"/>
+          </div>
+        </article>
+        }
+
+        <!-- ===== Insights ===== -->
+        @if (has('insights')) {
+        <section class="panel span-12" aria-labelledby="insights-title">
+          <header class="panel-band">
+            <div>
+              <h2 id="insights-title">{{ 'stats.insights.title' | t }}</h2>
+              <p>{{ 'stats.insights.subtitle' | t }}</p>
+            </div>
+          </header>
+          <div class="panel-body">
+            @if (insights().length) {
+              <ul class="insights">
+                @for (insight of insights(); track insightTrack(insight)) {
+                  <li class="insight" [attr.data-severity]="insight.severity">
+                    <span class="insight-ico" aria-hidden="true">
+                      @switch (insight.severity) {
+                        @case ('SUCCESS') { <svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg> }
+                        @case ('WARNING') { <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4m0 3h.01"/></svg> }
+                        @case ('CRITICAL') { <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg> }
+                        @default { <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg> }
+                      }
+                    </span>
+                    <div class="insight-body">
+                      <span class="insight-type">{{ severityLabels[insight.severity] }}</span>
+                      <strong>{{ insight.title }}</strong>
+                      <p>{{ insight.message }}</p>
+                    </div>
+                    <div class="insight-side">
+                      @if (insight.value) { <span class="insight-value">{{ insight.value }}</span> }
+                      @if (insight.link) { <a [routerLink]="insight.link">{{ 'common.seeMore' | t }}</a> }
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div class="panel-empty"><strong>{{ 'stats.insights.empty' | t }}</strong><span>{{ 'stats.insights.emptyText' | t }}</span></div>
+            }
+          </div>
+        </section>
+        }
+
+        <!-- ===== Demandes : détail ===== -->
+        @if (has('requests') && d.requests) {
+        <article class="panel span-12">
+          <header class="panel-band">
+            <div>
+              <h2>{{ 'stats.requests.lastTitle' | t }}</h2>
+              <p>{{ 'stats.requests.lastSubtitle' | t }}</p>
+            </div>
+            @if (link('requests'); as route) { <a [routerLink]="route" class="band-link">{{ 'stats.requests.allLink' | t }}</a> }
+          </header>
+          <div class="panel-body">
+            <app-stats-table [columns]="requestColumns()" [rows]="requestRows()" emptyTitle="stats.requests.empty"
+                             emptyText="stats.requests.emptyText"/>
+          </div>
+        </article>
+        }
+
+        <!-- ===== Réceptions : détail ===== -->
+        @if (has('receipts') && d.receipts; as rc) {
+        <article class="panel span-12">
+          <header class="panel-band">
+            <div>
+              <h2>{{ 'stats.receipts.title' | t }}</h2>
+              <p>{{ 'stats.receipts.subtitle' | t: { count: rc.total } }}@if (rc.refused) { · {{ 'stats.receipts.refused' | t: { count: rc.refused, weight: t(rc.refusedTonnes) } }} }.</p>
+            </div>
+            @if (link('receipts'); as route) { <a [routerLink]="route" class="band-link">{{ 'stats.receipts.link' | t }}</a> }
+          </header>
+          <div class="panel-body">
+            <app-stats-table [columns]="receiptColumns()" [rows]="receiptRows()" emptyTitle="charts.mills.noReceipts"
+                             emptyText="stats.empty.receiptText"/>
+          </div>
+        </article>
+        }
+
+        <!-- ===== Classement des vergers ===== -->
+        @if (has('orchardRanking') && d.orchards) {
+        <article class="panel span-12">
+          <header class="panel-band">
+            <div>
+              <h2>{{ 'stats.ranking.title' | t }}</h2>
+              <p>{{ 'stats.ranking.subtitle' | t: { active: d.orchards.activeOrchards, count: d.orchards.totalOrchards } }}</p>
+            </div>
+          </header>
+          <div class="panel-body">
+            <app-stats-orchard-ranking [ranking]="d.orchards.ranking" [exportName]="exportName()" (orchardSelect)="openOrchard($event)"/>
+          </div>
+        </article>
+        }
+      </div>
+    </div>
+  }
+</main>
+
+<!-- ===== Détail d'un verger ===== -->
+@if (selectedOrchard(); as o) {
+  <div class="drawer-backdrop" (click)="closeOrchard()"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="orchard-drawer-title">
+    <header class="panel-band">
+      <div>
+        <h2 id="orchard-drawer-title">{{ o.name ?? ('stats.unnamedOrchard' | t) }}</h2>
+        <p>{{ o.farmerName ?? ('stats.drawer.noFarmer' | t) }}{{ o.region ? ' · ' + o.region : '' }}</p>
+      </div>
+      <button type="button" class="drawer-close" (click)="closeOrchard()" [attr.aria-label]="'common.close' | t">×</button>
+    </header>
+    <div class="drawer-body">
+      <span class="activity-pill" [attr.data-status]="o.status">{{ (o.status === 'ACTIVE' ? 'stats.drawer.active' : 'stats.drawer.inactive') | t }}</span>
+      <dl class="drawer-stats">
+        <div><dt>{{ 'stats.drawer.harvested' | t }}</dt><dd>{{ t(o.harvestedTonnes) }}</dd></div>
+        <div><dt>{{ 'stats.drawer.contribution' | t }}</dt><dd>{{ pct(o.contributionPercent) }}</dd></div>
+        <div><dt>{{ 'stats.col.estimated' | t }}</dt><dd>{{ t(o.estimatedTonnes) }}</dd></div>
+        <div><dt>{{ 'stats.drawer.collectes' | t }}</dt><dd>{{ 'stats.drawer.completedOf' | t: { done: o.completedCollectes, total: o.collectes } }}</dd></div>
+        <div><dt>{{ 'stats.drawer.lastCollecte' | t }}</dt><dd>{{ day(o.lastCollecteDay) }}</dd></div>
+        <div><dt>{{ 'stats.csv.previous' | t }}</dt><dd>{{ t(o.previousHarvestedTonnes) }}</dd></div>
+        <div><dt>{{ 'stats.drawer.change' | t }}</dt><dd class="delta" [attr.data-dir]="direction(o.variationPercent)">{{ o.variationPercent === null ? ('common.notComparable' | t) : signed(o.variationPercent) }}</dd></div>
+      </dl>
+      <p class="drawer-note">{{ 'stats.drawer.note' | t }}</p>
+      @if (drawerLinks().length) {
+        <div class="drawer-links">
+          @for (l of drawerLinks(); track l.route) { <a [routerLink]="l.route" class="action-btn">{{ l.label }}</a> }
+        </div>
+      }
+    </div>
+  </aside>
+}

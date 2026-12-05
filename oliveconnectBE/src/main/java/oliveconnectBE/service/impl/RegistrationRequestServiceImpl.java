@@ -14,6 +14,7 @@ import oliveconnectBE.entities.enums.RegistrationRequestStatus;
 import oliveconnectBE.exception.DuplicateRegistrationRequestException;
 import oliveconnectBE.exception.EmailAlreadyUsedException;
 import oliveconnectBE.exception.InvalidRegistrationRequestException;
+import oliveconnectBE.monitoring.OliveConnectBusinessMetrics;
 import oliveconnectBE.exception.ResourceNotFoundException;
 import oliveconnectBE.service.interfaces.RegistrationRequestService;
 import oliveconnectBE.service.interfaces.UserService;
@@ -32,15 +33,25 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
     private final UserByEmailRepository userByEmailRepository;
     private final UserService userService;
     private final RegistrationDocumentStorageService documentStorageService;
+    private final NotificationService notificationService;
+
+    private final oliveconnectBE.events.AccountEventTracker accountEvents;
+    private final OliveConnectBusinessMetrics businessMetrics;
 
     public RegistrationRequestServiceImpl(RegistrationRequestRepository registrationRequestRepository,
                                           UserByEmailRepository userByEmailRepository,
                                           UserService userService,
-                                          RegistrationDocumentStorageService documentStorageService) {
+                                          RegistrationDocumentStorageService documentStorageService,
+                                          NotificationService notificationService,
+                                          oliveconnectBE.events.AccountEventTracker accountEvents,
+                                          OliveConnectBusinessMetrics businessMetrics) {
+        this.accountEvents = accountEvents;
+        this.businessMetrics = businessMetrics;
         this.registrationRequestRepository = registrationRequestRepository;
         this.userByEmailRepository = userByEmailRepository;
         this.userService = userService;
         this.documentStorageService = documentStorageService;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -65,6 +76,13 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
         registrationRequest.setStatus(RegistrationRequestStatus.PENDING);
         applyDetails(registrationRequest, request, documentKey);
         registrationRequestRepository.save(registrationRequest);
+        businessMetrics.registrationSubmitted();
+        // La demande est identifiée par l'e-mail (clé primaire) : pas d'UUID à référencer.
+        notificationService.notifyRole(Role.ADMIN, "Nouvelle demande d'inscription",
+                "Nouvelle demande d'inscription reçue de " + registrationRequest.getFullName()
+                        + (registrationRequest.getFarmName() != null ? " (" + registrationRequest.getFarmName() + ")" : "")
+                        + ".",
+                "REGISTRATION_REQUEST", null);
 
         return new MessageResponse("Votre demande d'adhésion a été transmise à l'administrateur pour validation.");
     }
@@ -95,6 +113,7 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
 
         request.setStatus(RegistrationRequestStatus.APPROVED);
         registrationRequestRepository.save(request);
+        accountEvents.registrationDecided(request.getFullName(), true, invitedUser.id());
         return invitedUser;
     }
 
@@ -103,6 +122,7 @@ public class RegistrationRequestServiceImpl implements RegistrationRequestServic
         RegistrationRequest request = getPendingRequest(email);
         request.setStatus(RegistrationRequestStatus.REJECTED);
         registrationRequestRepository.save(request);
+        accountEvents.registrationDecided(request.getFullName(), false, null);
         return new MessageResponse("La demande d'inscription a été refusée.");
     }
 

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Mill, MillDaySummary, MillRequest, PressoirOverview, PressoirReceptionRequest } from '../models/mill.model';
+import { Mill, MillDaySummary, MillRequest, PressoirOverview, PressoirReceptionRequest, ReceiptUpdateRequest } from '../models/mill.model';
 import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -15,6 +15,11 @@ export class MillService {
   }
 
   /** Réception d'une tournée : pesée réelle, qualité et capacité restante. */
+  /** Correction, validation, refus ou clôture de la réception d'une tournée. */
+  updateReceipt(tourId: string, req: ReceiptUpdateRequest): Observable<unknown> {
+    return this.http.patch(`${environment.apiUrl}/api/receipts/by-tour/${tourId}`, req);
+  }
+
   receiveTour(tourId: string, req: PressoirReceptionRequest): Observable<unknown> {
     return this.http.patch(`${environment.apiUrl}/api/tours/${tourId}/pressoir-reception`, req);
   }

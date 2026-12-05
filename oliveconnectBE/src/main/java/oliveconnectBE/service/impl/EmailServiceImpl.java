@@ -20,7 +20,7 @@ public class EmailServiceImpl implements EmailService {
     private final String smtpPassword;
 
     public EmailServiceImpl(JavaMailSender mailSender,
-                            @Value("${spring.mail.username}") String senderAddress,
+                            @Value("${app.mail.from}") String senderAddress,
                             @Value("${spring.mail.password}") String smtpPassword) {
         this.mailSender = mailSender;
         this.senderAddress = senderAddress;

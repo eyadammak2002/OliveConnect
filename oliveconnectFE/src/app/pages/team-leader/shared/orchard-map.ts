@@ -1,24 +1,31 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, effect, input, viewChild } from '@angular/core';
 import * as L from 'leaflet';
+import { Check, CircleDashed, Clock, LucideIconData, MapPin, Ruler, Scale, Sprout, Truck, User } from 'lucide-angular';
+import { translate, enumLabel } from '../../../i18n/i18n.service';
+import { TranslatePipe } from '../../../i18n/i18n.pipes';
 import { CollectionPoint, FieldOrchard, ORCHARD_STATUS_LABEL, STATUS_TONE, progressOf } from '../team-leader.model';
+import { OC_MAP_COLORS, OC_POPUP_OPTIONS, createOliveMap, ocMarkerIcon, ocPopup } from '../../../components/olive-map/olive-map';
 
 const COLORS: Record<string, string> = { grey: '#9aa59c', blue: '#6e963f', orange: '#e9a23b', green: '#164d32' };
-const esc = (v: string | number): string =>
-  String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const ICONS: Record<string, LucideIconData> = { grey: Clock, blue: Truck, orange: CircleDashed, green: Check };
 
-/** Carte Leaflet / OpenStreetMap : vergers colorés selon l'avancement de la récolte. */
+/** Carte Leaflet au style OliveConnect commun : vergers colorés selon l'avancement de la récolte. */
 @Component({
   selector: 'tl-orchard-map',
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div #host class="tl-map" [class.tall]="tall()" role="application" aria-label="Carte des vergers"></div>
-    <div class="map-legend">
-      <span><i style="background:#9aa59c"></i>À récolter</span>
-      <span><i style="background:#6e963f"></i>En cours</span>
-      <span><i style="background:#e9a23b"></i>Partiel</span>
-      <span><i style="background:#164d32"></i>Récolté</span>
+    <div class="oc-map-frame">
+      <div #host class="tl-map" [class.tall]="tall()" role="application" [attr.aria-label]="'tl.map.aria' | t"></div>
+      <div class="oc-map-legend" [attr.aria-label]="'tl.map.legend' | t">
+        <span><i style="background:#9aa59c"></i>{{ 'tl.orchardStatus.TO_HARVEST' | t }}</span>
+        <span><i style="background:#6e963f"></i>{{ 'tl.tourStatus.IN_PROGRESS' | t }}</span>
+        <span><i style="background:#e9a23b"></i>{{ 'tl.map.partial' | t }}</span>
+        <span><i style="background:#164d32"></i>{{ 'tl.harvested' | t }}</span>
+        @if (points().length) { <span><i class="square" style="background:#7c3aed"></i>{{ 'tl.map.point' | t }}</span> }
+      </div>
     </div>
-    @if (missing() > 0) { <p style="font-size:12.5px;color:#5f6f62;margin-top:6px">{{ missing() }} verger(s) sans coordonnées GPS ne sont pas affichés.</p> }`,
+    @if (missing() > 0) { <p style="font-size:12.5px;color:#5f6f62;margin-top:6px">{{ 'tl.map.missing' | t: { count: missing() } }}</p> }`,
 })
 export class OrchardMap implements AfterViewInit, OnDestroy {
   readonly orchards = input.required<FieldOrchard[]>();
@@ -49,10 +56,11 @@ export class OrchardMap implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.map = L.map(this.host().nativeElement, { scrollWheelZoom: false }).setView([34.74, 10.76], 9);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(this.map);
+    this.map = createOliveMap(this.host().nativeElement, {
+      center: [34.74, 10.76],
+      zoom: 9,
+      recenter: { title: () => translate('tl.map.recenter'), onClick: () => this.fit() },
+    });
     this.layer.addTo(this.map);
     this.draw(this.orchards(), this.points());
     setTimeout(() => this.map?.invalidateSize(), 150);
@@ -66,34 +74,60 @@ export class OrchardMap implements AfterViewInit, OnDestroy {
     return Math.abs(o.lat) > 0.0001 && Math.abs(o.lng) > 0.0001;
   }
 
+  private bounds: L.LatLngTuple[] = [];
+
   private draw(orchards: FieldOrchard[], points: CollectionPoint[]): void {
     this.layer.clearLayers();
     this.markers.clear();
     const bounds: L.LatLngTuple[] = [];
     for (const o of orchards.filter((x) => this.hasCoords(x))) {
-      const color = COLORS[STATUS_TONE[o.status]];
-      const icon = L.divIcon({
-        className: '', iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -24],
-        html: `<div class="tl-pin" style="background:${color}"></div>`,
+      const tone = STATUS_TONE[o.status];
+      const color = COLORS[tone];
+      const rows = [
+        { icon: User, label: translate('tl.farmer'), value: o.farmer },
+        { icon: Sprout, label: translate('tl.variety'), value: o.variety },
+        { icon: Sprout, label: translate('tl.maturity'), value: enumLabel('tlMaturity', o.maturity) },
+      ];
+      if (o.areaHa !== null) rows.push({ icon: Ruler, label: translate('tl.area'), value: `${o.areaHa} ha` });
+      const marker = L.marker([o.lat, o.lng], {
+        icon: ocMarkerIcon({ color, icon: ICONS[tone], pulse: o.status === 'IN_PROGRESS' }),
+        title: o.name,
+        alt: o.name,
+        riseOnHover: true,
       });
-      const marker = L.marker([o.lat, o.lng], { icon, title: o.name });
       marker
-        .bindPopup(
-          `<b>${esc(o.name)}</b><br>${esc(o.farmer)}<br>` +
-          `${o.areaHa !== null ? esc(o.areaHa) + " ha · " : ""}${esc(o.variety)} · maturité ${esc(o.maturity)}<br>` +
-          `<b>${esc(progressOf(o))} %</b> — ${esc(o.harvestedKg)} / ${esc(o.estimatedKg)} kg<br>` +
-          `<span style="color:${color};font-weight:700">● ${esc(ORCHARD_STATUS_LABEL[o.status])}</span>`)
+        .bindPopup(() => ocPopup({
+          kicker: translate('map.orchard'),
+          title: o.name,
+          color,
+          icon: ICONS[tone],
+          badge: { label: ORCHARD_STATUS_LABEL[o.status], color },
+          highlight: {
+            icon: Scale,
+            value: `${progressOf(o)} %`,
+            label: translate('tl.map.harvestedLow'),
+            note: `${o.harvestedKg} / ${o.estimatedKg} kg`,
+          },
+          rows,
+        }), OC_POPUP_OPTIONS)
         .addTo(this.layer);
       this.markers.set(o.id, marker);
       bounds.push([o.lat, o.lng]);
     }
     for (const p of points) {
       L.marker([p.lat, p.lng], {
-        icon: L.divIcon({ className: '', iconSize: [20, 20], iconAnchor: [10, 10], html: '<div class="tl-pin cp"></div>' }),
+        icon: ocMarkerIcon({ color: OC_MAP_COLORS.violet, icon: MapPin, size: 30, shape: 'square' }),
         title: p.name,
-      }).bindPopup(`<b>${esc(p.name)}</b><br>Point de collecte`).addTo(this.layer);
+        alt: p.name,
+      }).bindPopup(() => ocPopup({ kicker: translate('tl.map.point'), title: p.name, color: OC_MAP_COLORS.violet, icon: MapPin }),
+        OC_POPUP_OPTIONS).addTo(this.layer);
       bounds.push([p.lat, p.lng]);
     }
-    if (bounds.length) this.map?.fitBounds(bounds, { padding: [30, 30], maxZoom: 11 });
+    this.bounds = bounds;
+    this.fit();
+  }
+
+  private fit(): void {
+    if (this.bounds.length) this.map?.fitBounds(this.bounds, { padding: [40, 40], maxZoom: 15 });
   }
 }

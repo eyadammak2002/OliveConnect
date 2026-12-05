@@ -9,11 +9,13 @@ import {
   MessageResponse,
   RegistrationRequestSubmission,
 } from '../models/auth.model';
+import { I18nService } from '../i18n/i18n.service';
 import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly i18n = inject(I18nService);
   private readonly apiUrl = environment.apiUrl + '/api/auth';
   private readonly userState = signal<AuthUser | null>(null);
 
@@ -28,6 +30,7 @@ export class AuthService {
       tap((response) => {
         sessionStorage.setItem('oliveconnect.accessToken', response.token);
         this.userState.set(response.user);
+        this.i18n.syncWithAccount(response.user.language);
       }),
     );
   }
@@ -66,7 +69,7 @@ export class AuthService {
       return of(this.currentUser());
     }
     return this.http.get<AuthUser>(`${this.apiUrl}/me`).pipe(
-      tap((user) => this.userState.set(user)),
+      tap((user) => { this.userState.set(user); this.i18n.syncWithAccount(user.language); }),
       catchError((error: unknown) => {
         this.clearSession();
         return throwError(() => error);

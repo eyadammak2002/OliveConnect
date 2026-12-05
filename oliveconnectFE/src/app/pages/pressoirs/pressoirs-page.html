@@ -1,61 +1,103 @@
 <section class="pr-page">
   <header class="oc-banner">
     <div class="oc-banner-copy">
-      <span class="oc-banner-pill"><span></span> Espace pressoir</span>
-      <h1>Liste des pressoirs</h1>
-      <p>Capacité de chaque pressoir et tournées qui lui sont affectées. Enregistrez la réception dès l’arrivée des bennes.</p>
+      <span class="oc-banner-pill"><span></span> {{ 'mill.kicker' | t }}</span>
+      <h1>{{ 'pressoirs.title' | t }}</h1>
+      <p>{{ 'pressoirs.subtitle' | t }}</p>
     </div>
   </header>
 
-  @if (error()) { <div class="pr-alert" role="alert">{{ error() }} <button type="button" (click)="load()">Réessayer</button></div> }
-  @if (success()) { <div class="pr-alert success" role="status">{{ success() }}</div> }
+  @if (error()) { <div class="pr-alert" role="alert">{{ error() | t }} <button type="button" (click)="load()">{{ 'common.retry' | t }}</button></div> }
+  @if (success()) { <div class="pr-alert success" role="status">{{ success() | t }} <button type="button" (click)="success.set(null)" [attr.aria-label]="'pressoirs.hide' | t">×</button></div> }
 
   @if (loading()) {
-    <p class="pr-empty">Chargement des pressoirs…</p>
+    <p class="pr-empty">{{ 'pressoirs.loading' | t }}</p>
   } @else {
     @for (p of pressoirs(); track p.id) {
-      <article class="pr-card">
+      <article class="pr-card" [id]="'pressoir-' + p.id" [class.focused]="isFocused('pressoir', p.id)">
         <header class="pr-card-head">
           <div>
             <h2>{{ p.name }}</h2>
-            <p>{{ p.location || 'Localisation non renseignée' }}@if (!p.active) { · <b>inactif</b> }</p>
+            <p>{{ p.location || ('pressoirs.noLocation' | t) }}@if (!p.active) { · <b>{{ 'pressoirs.inactive' | t }}</b> }</p>
           </div>
           <div class="pr-capacity">
-            <span>Capacité disponible</span>
-            <strong>{{ p.availableCapacityKg | number:'1.0-0' }} kg</strong>
-            <small>sur {{ p.dailyCapacityKg | number:'1.0-0' }} kg / jour</small>
-            <span class="pr-meter" role="img" [attr.aria-label]="capacityRate(p) + ' % de capacité disponible'"><i [style.width.%]="capacityRate(p)"></i></span>
+            <span>{{ 'mill.available' | t }}</span>
+            <strong>{{ p.availableCapacityKg | lnumber:'1.0-0' }} kg</strong>
+            <small>{{ 'mill.ofDaily' | t: { kg: (p.dailyCapacityKg | lnumber:'1.0-0') } }}</small>
+            <span class="pr-meter" role="img" [attr.aria-label]="'mill.rateAria' | t: { pct: capacityRate(p) }"><i [style.width.%]="capacityRate(p)"></i></span>
           </div>
         </header>
         <div class="pr-table-wrap">
           <table>
-            <thead><tr><th>Tournée</th><th>Date</th><th>Chef d’équipe</th><th class="num">Tonnage estimé</th><th class="num">Reçu</th><th class="num">Remplissage bennes</th><th>Statut</th><th></th></tr></thead>
+            <thead><tr><th>{{ 'pressoirs.delivery' | t }}</th><th>{{ 'common.date' | t }}</th><th>{{ 'charts.collectes.teamLeader' | t }}</th><th class="num">{{ 'pressoirs.estimatedT' | t }}</th><th class="num">{{ 'pressoirs.received' | t }}</th><th class="num">{{ 'pressoirs.fill' | t }}</th><th>{{ 'common.status' | t }}</th><th></th></tr></thead>
             <tbody>
               @for (t of p.tours; track t.tourId) {
-                <tr>
+                <tr [id]="'tour-' + t.tourId" [class.focused]="isFocused('tour', t.tourId)">
                   <td class="mono">TRN-{{ t.tourId.slice(0, 8).toUpperCase() }}</td>
-                  <td>{{ t.scheduledDate | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ t.scheduledDate | ldate:'dd/MM/yyyy HH:mm' }}</td>
                   <td>{{ t.teamLeaderName }}</td>
-                  <td class="num">{{ t.estimatedKg / 1000 | number:'1.1-2' }} t</td>
-                  <td class="num">{{ t.received ? (t.receivedKg | number:'1.0-0') + ' kg' : '—' }}</td>
-                  <td class="num">{{ t.benneFillRate !== null ? (t.benneFillRate | percent:'1.0-0') : '—' }}</td>
-                  <td><span class="pr-status" [attr.data-status]="t.received ? 'RECEIVED' : t.status">{{ statusLabel(t) }}</span></td>
+                  <td class="num">{{ t.estimatedKg / 1000 | lnumber:'1.1-2' }} t</td>
+                  <td class="num">{{ t.received ? (t.receivedKg | lnumber:'1.0-0') + ' kg' : '—' }}</td>
+                  <td class="num">{{ t.benneFillRate !== null ? (t.benneFillRate | lpercent:'1.0-0') : '—' }}</td>
+                  <td>
+                    <span class="pr-status" [attr.data-status]="t.received ? (t.receiptStatus ?? 'RECEIVED') : t.status">{{ statusLabel(t) }}</span>
+                    @if (t.receiptStatus === 'REFUSED' && t.receiptStatusReason) { <small class="pr-reason">Motif : {{ t.receiptStatusReason }}</small> }
+                  </td>
                   <td class="actions">
                     @if (canReceiveTour(t)) {
-                      <button type="button" class="pr-receive" (click)="openReception(p, t)">Réception effectuée avec succès</button>
+                      <button type="button" class="pr-receive" (click)="openReception(p, t)">{{ 'pressoirs.record' | t }}</button>
                     }
+                    @let a = receiptActions(t);
+                    @if (a.validate) { <button type="button" class="pr-mini ok" (click)="validateReceipt(t)" [disabled]="saving()">{{ 'pressoirs.validate' | t }}</button> }
+                    @if (a.edit) { <button type="button" class="pr-mini" (click)="openReceiptEdit(p, t, 'UPDATE')" [disabled]="saving()">{{ 'pressoirs.correct' | t }}</button> }
+                    @if (a.refuse) { <button type="button" class="pr-mini danger" (click)="openReceiptEdit(p, t, 'REFUSE')" [disabled]="saving()">{{ 'users.reject' | t }}</button> }
+                    @if (a.close) { <button type="button" class="pr-mini" (click)="closeReceipt(t)" [disabled]="saving()">{{ 'pressoirs.close' | t }}</button> }
+                    @if (canReportIncident(t)) { <button type="button" class="pr-mini ghost" (click)="openIncident(p, t)">{{ 'pressoirs.reportIncident' | t }}</button> }
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="8" class="pr-empty-cell">Aucune tournée n’est affectée à ce pressoir.</td></tr>
+                <tr><td colspan="8" class="pr-empty-cell">{{ 'pressoirs.noDelivery' | t }}</td></tr>
               }
             </tbody>
           </table>
         </div>
       </article>
     } @empty {
-      <p class="pr-empty">Aucun pressoir enregistré.</p>
+      <p class="pr-empty">{{ 'pressoirs.noMills' | t }}</p>
     }
+
+    <article class="pr-card" aria-labelledby="pr-incidents-title">
+      <header class="pr-card-head light">
+        <h2 id="pr-incidents-title">{{ 'pressoirs.incidents' | t }}</h2>
+        <small>{{ deliveryIncidents().length }} incident(s)</small>
+      </header>
+      <ul class="pr-incidents">
+        @for (i of deliveryIncidents(); track i.id) {
+          <li [id]="'incident-' + i.id" [class.focused]="isFocused('incident', i.id)" [attr.data-priority]="i.priority">
+            <div class="pr-incident-head">
+              <strong>{{ incidentTypeLabel(i.type) }}</strong>
+              <span class="pr-incident-status" [attr.data-status]="i.status">{{ incidentStatusLabel(i.status) }}</span>
+            </div>
+            <p>{{ i.description }}</p>
+            <small>TRN-{{ i.tourId.slice(0, 8).toUpperCase() }} · {{ 'pressoirs.incidentMeta' | t: { priority: priorityLabel(i.priority), by: i.reportedByName ?? '—', date: (i.createdAt | ldate:'short') } }}@if (i.assigneeName) { · {{ 'pressoirs.followedBy' | t: { name: i.assigneeName } }} }</small>
+            @if (i.resolutionNote) { <small>{{ 'pressoirs.note' | t: { text: i.resolutionNote } }}</small> }
+            @if (canReceive() && i.status !== 'CLOSED') {
+              <div class="pr-incident-actions">
+                @if (i.status === 'OPEN') { <button type="button" class="pr-mini" (click)="changeIncidentStatus(i, 'IN_PROGRESS')" [disabled]="saving()">{{ 'pressoirs.handle' | t }}</button> }
+                @if (i.status !== 'RESOLVED') {
+                  <input #note type="text" maxlength="1000" [placeholder]="'pressoirs.notePh' | t" [attr.aria-label]="'pressoirs.notePh' | t">
+                  <button type="button" class="pr-mini ok" (click)="changeIncidentStatus(i, 'RESOLVED', note.value)" [disabled]="saving()">{{ 'pressoirs.resolve' | t }}</button>
+                } @else {
+                  <button type="button" class="pr-mini" (click)="changeIncidentStatus(i, 'CLOSED')" [disabled]="saving()">{{ 'pressoirs.close' | t }}</button>
+                }
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="pr-empty">{{ 'pressoirs.noIncidents' | t }}</li>
+        }
+      </ul>
+    </article>
   }
 
   @if (draft(); as d) {
@@ -63,43 +105,129 @@
       <section class="pr-modal" role="dialog" aria-modal="true" aria-labelledby="pr-modal-title" (click)="$event.stopPropagation()" (keydown.escape)="closeReception()">
         <header>
           <div>
-            <span class="pr-kicker">Réception au pressoir</span>
+            <span class="pr-kicker">{{ 'mill.title' | t }}</span>
             <h2 id="pr-modal-title">TRN-{{ d.tour.tourId.slice(0, 8).toUpperCase() }} · {{ d.pressoir.name }}</h2>
-            <p>{{ d.tour.teamLeaderName }} · estimé {{ d.tour.estimatedKg | number:'1.0-0' }} kg@if (d.tour.harvestedKg !== null) { · déclaré {{ d.tour.harvestedKg | number:'1.0-0' }} kg }</p>
+            <p>{{ d.tour.teamLeaderName }} · {{ 'pressoirs.estimatedKg' | t: { kg: (d.tour.estimatedKg | lnumber:'1.0-0') } }}@if (d.tour.harvestedKg !== null) { · {{ 'pressoirs.declaredKg' | t: { kg: (d.tour.harvestedKg | lnumber:'1.0-0') } }} }</p>
           </div>
-          <button type="button" class="pr-close" (click)="closeReception()" aria-label="Fermer">×</button>
+          <button type="button" class="pr-close" (click)="closeReception()" [attr.aria-label]="'common.close' | t">×</button>
         </header>
         <form class="pr-form" (ngSubmit)="submitReception()" novalidate>
           <label class="pr-field">
-            <span>Poids réel pesé (kg) *</span>
+            <span>{{ 'pressoirs.weightReal' | t }}</span>
             <input type="number" name="weight" min="1" step="1" [ngModel]="d.weightKg" (ngModelChange)="onWeightChange($event)" />
             @if (d.weightKg && d.tour.estimatedKg) {
-              <small>Écart avec l’estimation : {{ (d.weightKg - d.tour.estimatedKg) | number:'1.0-0' }} kg</small>
+              <small>{{ 'pressoirs.gap' | t: { kg: ((d.weightKg - d.tour.estimatedKg) | lnumber:'1.0-0') } }}</small>
             }
           </label>
           <label class="pr-field">
-            <span>Qualité des olives *</span>
+            <span>{{ 'pressoirs.quality' | t }}</span>
             <select name="quality" [ngModel]="d.quality" (ngModelChange)="patch({ quality: $event })">
               @for (q of qualities; track q.value) { <option [value]="q.value">{{ q.label }}</option> }
             </select>
           </label>
           <label class="pr-field">
-            <span>Taux d’acidité (%)</span>
-            <input type="number" name="acidity" min="0" max="100" step="0.1" placeholder="ex. 0,6" [ngModel]="d.acidityPercent" (ngModelChange)="patch({ acidityPercent: $event })" />
+            <span>{{ 'pressoirs.acidity' | t }}</span>
+            <input type="number" name="acidity" min="0" max="100" step="0.1" [placeholder]="'pressoirs.acidityPh' | t" [ngModel]="d.acidityPercent" (ngModelChange)="patch({ acidityPercent: $event })" />
           </label>
           <label class="pr-field">
-            <span>Nouvelle capacité disponible (kg)</span>
+            <span>{{ 'pressoirs.newCapacity' | t }}</span>
             <input type="number" name="capacity" min="0" step="1" [ngModel]="d.availableCapacityKg" (ngModelChange)="patch({ availableCapacityKg: $event })" />
-            <small>Proposée : capacité actuelle ({{ d.pressoir.availableCapacityKg | number:'1.0-0' }} kg) moins le poids reçu.</small>
+            <small>{{ 'pressoirs.proposed' | t: { kg: (d.pressoir.availableCapacityKg | lnumber:'1.0-0') } }}</small>
           </label>
           <label class="pr-field full">
-            <span>Commentaire</span>
-            <textarea name="notes" rows="2" maxlength="500" [ngModel]="d.notes" (ngModelChange)="patch({ notes: $event })" placeholder="État des olives, observations…"></textarea>
+            <span>{{ 'pressoirs.comment' | t }}</span>
+            <textarea name="notes" rows="2" maxlength="500" [ngModel]="d.notes" (ngModelChange)="patch({ notes: $event })" [placeholder]="'pressoirs.commentPh' | t"></textarea>
           </label>
-          @if (modalError()) { <p class="pr-modal-error full" role="alert">{{ modalError() }}</p> }
+          @if (modalError()) { <p class="pr-modal-error full" role="alert">{{ modalError() | t }}</p> }
           <div class="pr-actions full">
-            <button type="button" class="pr-btn ghost" (click)="closeReception()" [disabled]="saving()">Annuler</button>
-            <button type="submit" class="pr-btn primary" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Valider la réception' }}</button>
+            <button type="button" class="pr-btn ghost" (click)="closeReception()" [disabled]="saving()">{{ 'common.cancel' | t }}</button>
+            <button type="submit" class="pr-btn primary" [disabled]="saving()">{{ (saving() ? 'users.saving' : 'pressoirs.record') | t }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (receiptDraft(); as r) {
+    <div class="pr-modal-layer" (click)="closeReceiptDraft()">
+      <section class="pr-modal" role="dialog" aria-modal="true" aria-labelledby="pr-receipt-title" (click)="$event.stopPropagation()" (keydown.escape)="closeReceiptDraft()">
+        <header>
+          <div>
+            <span class="pr-kicker">{{ (r.mode === 'REFUSE' ? 'pressoirs.refusal' : 'pressoirs.correction') | t }}</span>
+            <h2 id="pr-receipt-title">TRN-{{ r.tour.tourId.slice(0, 8).toUpperCase() }} · {{ r.pressoir.name }}</h2>
+            <p>{{ 'pressoirs.currentKg' | t: { kg: (r.tour.receivedKg | lnumber:'1.0-0') } }}</p>
+          </div>
+          <button type="button" class="pr-close" (click)="closeReceiptDraft()" [attr.aria-label]="'common.close' | t">×</button>
+        </header>
+        <form class="pr-form" (ngSubmit)="submitReceiptDraft()" novalidate>
+          @if (r.mode === 'REFUSE') {
+            <label class="pr-field full">
+              <span>{{ 'pressoirs.reason' | t }}</span>
+              <textarea name="reason" rows="3" maxlength="500" [ngModel]="r.reason" (ngModelChange)="patchReceipt({ reason: $event })" [placeholder]="'pressoirs.reasonPh' | t"></textarea>
+            </label>
+          } @else {
+            <label class="pr-field">
+              <span>{{ 'pressoirs.weightReceived' | t }}</span>
+              <input type="number" name="weight" min="1" step="1" [ngModel]="r.weightKg" (ngModelChange)="patchReceipt({ weightKg: $event })" />
+              <small>{{ 'pressoirs.diffNote' | t }}</small>
+            </label>
+            <label class="pr-field">
+              <span>{{ 'stats.col.quality' | t }}</span>
+              <select name="quality" [ngModel]="r.quality" (ngModelChange)="patchReceipt({ quality: $event })">
+                @for (q of qualities; track q.value) { <option [value]="q.value">{{ q.label }}</option> }
+              </select>
+            </label>
+            <label class="pr-field">
+              <span>{{ 'pressoirs.acidity' | t }}</span>
+              <input type="number" name="acidity" min="0" max="100" step="0.1" [ngModel]="r.acidityPercent" (ngModelChange)="patchReceipt({ acidityPercent: $event })" />
+            </label>
+            <label class="pr-field full">
+              <span>{{ 'pressoirs.comment' | t }}</span>
+              <textarea name="notes" rows="2" maxlength="500" [ngModel]="r.notes" (ngModelChange)="patchReceipt({ notes: $event })" [placeholder]="'pressoirs.correctionPh' | t"></textarea>
+            </label>
+          }
+          @if (modalError()) { <p class="pr-modal-error full" role="alert">{{ modalError() | t }}</p> }
+          <div class="pr-actions full">
+            <button type="button" class="pr-btn ghost" (click)="closeReceiptDraft()" [disabled]="saving()">{{ 'common.cancel' | t }}</button>
+            <button type="submit" class="pr-btn primary" [class.danger]="r.mode === 'REFUSE'" [disabled]="saving()">{{ (saving() ? 'users.saving' : (r.mode === 'REFUSE' ? 'pressoirs.refuseBtn' : 'pressoirs.saveCorrection')) | t }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (incidentDraft(); as d) {
+    <div class="pr-modal-layer" (click)="closeIncident()">
+      <section class="pr-modal" role="dialog" aria-modal="true" aria-labelledby="pr-incident-title" (click)="$event.stopPropagation()" (keydown.escape)="closeIncident()">
+        <header>
+          <div>
+            <span class="pr-kicker">{{ 'pressoirs.incident' | t }}</span>
+            <h2 id="pr-incident-title">TRN-{{ d.tour.tourId.slice(0, 8).toUpperCase() }} · {{ d.pressoir.name }}</h2>
+            <p>{{ 'pressoirs.notified' | t }}</p>
+          </div>
+          <button type="button" class="pr-close" (click)="closeIncident()" [attr.aria-label]="'common.close' | t">×</button>
+        </header>
+        <form class="pr-form" (ngSubmit)="submitIncident()" novalidate>
+          <label class="pr-field">
+            <span>{{ 'pressoirs.typeLabel' | t }}</span>
+            <select name="type" [ngModel]="d.type" (ngModelChange)="patchIncident({ type: $event })">
+              @for (t of incidentTypes; track t) { <option [value]="t">{{ incidentTypeLabel(t) }}</option> }
+            </select>
+          </label>
+          <label class="pr-field">
+            <span>{{ 'pressoirs.priority' | t }}</span>
+            <select name="priority" [ngModel]="d.priority" (ngModelChange)="patchIncident({ priority: $event })">
+              <option value="HIGH">{{ 'HIGH' | tenum: 'incidentPriority' }}</option><option value="MEDIUM">{{ 'MEDIUM' | tenum: 'incidentPriority' }}</option><option value="LOW">{{ 'LOW' | tenum: 'incidentPriority' }}</option>
+            </select>
+          </label>
+          <label class="pr-field full">
+            <span>{{ 'pressoirs.description' | t }}</span>
+            <textarea name="description" rows="3" maxlength="1000" [ngModel]="d.description" (ngModelChange)="patchIncident({ description: $event })" [placeholder]="'pressoirs.incidentPh' | t"></textarea>
+          </label>
+          @if (modalError()) { <p class="pr-modal-error full" role="alert">{{ modalError() | t }}</p> }
+          <div class="pr-actions full">
+            <button type="button" class="pr-btn ghost" (click)="closeIncident()" [disabled]="saving()">{{ 'common.cancel' | t }}</button>
+            <button type="submit" class="pr-btn primary" [disabled]="saving()">{{ (saving() ? 'users.sending' : 'pressoirs.report') | t }}</button>
           </div>
         </form>
       </section>

@@ -2,37 +2,37 @@
   @if (isManager()) {
     <header class="oc-banner">
       <div class="oc-banner-copy">
-        <h1>Demandes à traiter</h1>
-        <p>Examinez les demandes et préparez les prochaines tournées.</p>
+        <h1>{{ 'cmDash.toHandle' | t }}</h1>
+        <p>{{ 'requests.managerSub' | t }}</p>
       </div>
     </header>
   } @else {
     <header class="harvest-hero">
       <div>
-        <span class="eyebrow"><span class="eyebrow-dot"></span> Demandes de récolte</span>
-        <h1>{{ isManager() ? 'Demandes à traiter' : 'Planifier une récolte' }}</h1>
-        <p>{{ isManager() ? 'Examinez les demandes et préparez les prochaines tournées.' : 'Déclarez une récolte planifiée ou urgente pour l’un de vos vergers.' }}</p>
+        <span class="eyebrow"><span class="eyebrow-dot"></span> {{ 'requests.title' | t }}</span>
+        <h1>{{ (isManager() ? 'cmDash.toHandle' : 'requests.planTitle') | t }}</h1>
+        <p>{{ (isManager() ? 'requests.managerSub' : 'requests.farmerSub') | t }}</p>
       </div>
     </header>
   }
 
   @if (error()) {
-    <div class="notice error" role="alert">{{ error() }}</div>
+    <div class="notice error" role="alert">{{ error() | t }}</div>
   }
   @if (success()) {
-    <div class="notice success" role="status">{{ success() }}</div>
+    <div class="notice success" role="status">{{ success() | t }}</div>
   }
 
   <div class="harvest-layout" [class.manager-view]="isManager()">
     @if (!isManager()) {
     <form class="card harvest-form" [formGroup]="form" (ngSubmit)="submit()">
-      <span class="section-kicker">{{ editingId() ? 'Modifier la demande' : 'Nouvelle déclaration' }}</span>
-      <h2>{{ editingId() ? 'Modifier ma demande' : 'Déclarer une récolte' }}</h2>
+      <span class="section-kicker">{{ (editingId() ? 'requests.editKicker' : 'requests.newKicker') | t }}</span>
+      <h2>{{ (editingId() ? 'requests.editTitle' : 'requests.newTitle') | t }}</h2>
 
       <div class="field">
-        <label for="orchardId">Verger concerné</label>
+        <label for="orchardId">{{ 'requests.orchard' | t }}</label>
         <select id="orchardId" formControlName="orchardId">
-          <option value="">Sélectionnez un verger</option>
+          <option value="">{{ 'requests.selectOrchard' | t }}</option>
           @for (orchard of orchards(); track orchard.id) {
             <option [value]="orchard.id">{{ orchard.name }} — {{ orchard.governorate }}</option>
           }
@@ -40,25 +40,25 @@
       </div>
 
       <fieldset class="request-type">
-        <legend>Type de récolte</legend>
+        <legend>{{ 'requests.type' | t }}</legend>
         <label>
           <input type="radio" formControlName="requestType" value="PLANNED" />
-          <span><strong>Planifiée</strong><small>Récolte prévue à une date choisie.</small></span>
+          <span><strong>{{ 'requests.planned' | t }}</strong><small>{{ 'requests.plannedHint' | t }}</small></span>
         </label>
         <label>
           <input type="radio" formControlName="requestType" value="URGENT" />
-          <span><strong>Urgente</strong><small>Récolte à traiter en priorité.</small></span>
+          <span><strong>{{ 'requests.urgent' | t }}</strong><small>{{ 'requests.urgentHint' | t }}</small></span>
         </label>
       </fieldset>
 
       @if (form.controls.requestType.value === 'PLANNED') {
         <div class="field slot-field">
-          <span class="slot-title">Date et créneau souhaités <small>(journée de collecte 08:00 – 17:00)</small></span>
+          <span class="slot-title">{{ 'requests.dateSlot' | t }} <small>{{ 'requests.workday' | t }}</small></span>
           <div class="slot-calendar" [class.is-loading]="calendarLoading()">
             <div class="slot-calendar-head">
-              <button type="button" class="slot-nav" (click)="changeMonth(-1)" [disabled]="!canGoBack()" aria-label="Mois précédent">‹</button>
+              <button type="button" class="slot-nav" (click)="changeMonth(-1)" [disabled]="!canGoBack()" [attr.aria-label]="'requests.prevMonth' | t">‹</button>
               <strong>{{ monthLabel() }}</strong>
-              <button type="button" class="slot-nav" (click)="changeMonth(1)" aria-label="Mois suivant">›</button>
+              <button type="button" class="slot-nav" (click)="changeMonth(1)" [attr.aria-label]="'requests.nextMonth' | t">›</button>
             </div>
             <div class="slot-grid" role="grid">
               @for (d of weekDays; track d) { <span class="slot-weekday">{{ d }}</span> }
@@ -68,8 +68,8 @@
                           [class.free]="cell.available" [class.full]="!cell.available"
                           [class.selected]="cell.date === selectedDate()"
                           [disabled]="!cell.available && cell.date !== selectedDate()"
-                          [attr.aria-label]="cell.day + ' ' + monthLabel() + (cell.available ? ' : ' + cell.freeSlots + ' créneau(x) libre(s)' : ' : complet ou passé')"
-                          [title]="cell.available ? cell.freeSlots + ' créneau(x) libre(s)' : (cell.past ? 'Date passée' : 'Tous les créneaux sont réservés')"
+                          [attr.aria-label]="cell.day + ' ' + monthLabel() + ' : ' + (cell.available ? ('requests.freeSlots' | t: { count: cell.freeSlots }) : ('requests.fullOrPast' | t))"
+                          [title]="cell.available ? ('requests.freeSlots' | t: { count: cell.freeSlots }) : ((cell.past ? 'requests.pastDate' : 'requests.allBooked') | t)"
                           (click)="openDay(cell)">
                     <span>{{ cell.day }}</span>
                     @if (cell.available) { <small>{{ cell.freeSlots }} h</small> }
@@ -78,43 +78,43 @@
               }
             </div>
             <div class="slot-legend">
-              <span><i class="free"></i> Au moins 1 créneau libre</span>
-              <span><i class="full"></i> Complet ou passé</span>
+              <span><i class="free"></i> {{ 'requests.legendFree' | t }}</span>
+              <span><i class="full"></i> {{ 'requests.legendFull' | t }}</span>
             </div>
           </div>
           @if (selectedDate() && selectedHour() !== null) {
-            <p class="slot-choice">Créneau choisi : <strong>{{ selectedDate() | date:'EEEE d MMMM y' : '' : 'fr' }}, {{ slotLabel(selectedHour()) }}</strong></p>
+            <p class="slot-choice">{{ 'requests.chosen' | t }} <strong>{{ selectedDate() | ldate:'EEEE d MMMM y' }}, {{ slotLabel(selectedHour()) }}</strong></p>
           } @else {
-            <p class="slot-choice muted">Cliquez sur un jour vert pour choisir l’heure de passage.</p>
+            <p class="slot-choice muted">{{ 'requests.clickDay' | t }}</p>
           }
         </div>
       }
 
       @if (form.controls.requestType.value === 'URGENT') {
         <div class="field">
-          <label for="urgencyReason">Motif de l'urgence</label>
+          <label for="urgencyReason">{{ 'requests.urgencyLabel' | t }}</label>
           <textarea id="urgencyReason" rows="3" formControlName="urgencyReason" required
-                    placeholder="Expliquez pourquoi la récolte doit être traitée en urgence…"></textarea>
+                    [placeholder]="'requests.urgencyPh' | t"></textarea>
         </div>
       }
 
       <div class="field">
-        <label for="estimatedQuantityKg">Quantité estimée (kg)</label>
+        <label for="estimatedQuantityKg">{{ 'requests.qty' | t }}</label>
         <input id="estimatedQuantityKg" type="number" min="1" max="1000000" formControlName="estimatedQuantityKg" />
       </div>
 
       <div class="field">
-        <label for="notes">Informations complémentaires</label>
+        <label for="notes">{{ 'requests.info' | t }}</label>
         <textarea id="notes" rows="4" formControlName="notes"
-                  placeholder="Accès, maturité, contraintes ou informations utiles…"></textarea>
+                  [placeholder]="'requests.infoPh' | t"></textarea>
       </div>
 
       <div class="form-actions">
         <button type="submit" class="primary-button" [disabled]="form.invalid || saving() || (form.controls.requestType.value === 'URGENT' && !form.controls.urgencyReason.value.trim())">
-          {{ saving() ? 'Envoi…' : (editingId() ? 'Enregistrer les modifications' : 'Envoyer la demande') }}
+          {{ (saving() ? 'users.sending' : (editingId() ? 'requests.saveChanges' : 'requests.send')) | t }}
         </button>
         @if (editingId()) {
-          <button type="button" class="secondary-button" (click)="cancelEdit()">Annuler</button>
+          <button type="button" class="secondary-button" (click)="cancelEdit()">{{ 'common.cancel' | t }}</button>
         }
       </div>
     </form>
@@ -123,30 +123,30 @@
     <section class="card requests-list" aria-labelledby="requests-heading">
       <div class="list-heading">
         <div>
-          <span class="section-kicker">Suivi des demandes</span>
-          <h2 id="requests-heading">{{ isManager() ? 'File des demandes' : 'Suivi de mes récoltes' }}</h2>
+          <span class="section-kicker">{{ 'requests.tracking' | t }}</span>
+          <h2 id="requests-heading">{{ (isManager() ? 'requests.queue' : 'requests.mine') | t }}</h2>
         </div>
         <span class="count">{{ requests().length }}</span>
       </div>
 
       @if (isManager()) {
         <div class="queue-filters">
-          <select aria-label="Filtrer par statut" [value]="statusFilter()" (change)="setStatusFilter($any($event.target).value)">
-            <option value="">Tous les statuts</option>
-            <option value="PENDING">En attente</option>
-            <option value="APPROVED">Approuvées</option>
-            <option value="SCHEDULED">Planifiées</option>
-            <option value="CANCELLED">Annulées</option>
-            <option value="COMPLETED">Terminées</option>
+          <select [attr.aria-label]="'cmDash.filterStatus' | t" [value]="statusFilter()" (change)="setStatusFilter($any($event.target).value)">
+            <option value="">{{ 'adminDash.allStatuses' | t }}</option>
+            <option value="PENDING">{{ 'adminDash.pending' | t }}</option>
+            <option value="APPROVED">{{ 'requests.fApproved' | t }}</option>
+            <option value="SCHEDULED">{{ 'requests.fPlanned' | t }}</option>
+            <option value="CANCELLED">{{ 'requests.fCancelled' | t }}</option>
+            <option value="COMPLETED">{{ 'requests.fDone' | t }}</option>
           </select>
-          <label><input type="checkbox" [checked]="urgentOnly()" (change)="setUrgentOnly($any($event.target).checked)" /> Urgences uniquement</label>
-          <input type="search" placeholder="Agriculteur ou verger" aria-label="Rechercher agriculteur ou verger"
+          <label><input type="checkbox" [checked]="urgentOnly()" (change)="setUrgentOnly($any($event.target).checked)" /> {{ 'requests.urgentOnly' | t }}</label>
+          <input type="search" [placeholder]="'requests.searchPh' | t" [attr.aria-label]="'requests.searchAria' | t"
                  [value]="searchTerm()" (input)="setSearch($any($event.target).value)" />
         </div>
       }
 
       @if (loading()) {
-        <p class="list-message">Chargement des demandes…</p>
+        <p class="list-message">{{ 'users.loadingRequests' | t }}</p>
       } @else if (filteredRequests().length) {
         @for (request of filteredRequests(); track request.id) {
           <article class="request-row">
@@ -157,51 +157,51 @@
                 @if (isManager()) { <small>{{ request.farmerName }}</small> }
                 <small>{{ typeLabel(request.requestType) }}</small>
                 @if (request.requestType === 'URGENT' && request.urgencyReason) {
-                  <small class="urgency-reason">Motif de l'urgence : {{ request.urgencyReason }}</small>
+                  <small class="urgency-reason">{{ 'requests.urgencyReason' | t: { text: request.urgencyReason } }}</small>
                 }
                 @if (request.preferredDate) {
-                  <small>Souhaitée le {{ request.preferredDate | date:'dd/MM/yyyy' }}{{ request.preferredHour !== null ? ', ' + slotLabel(request.preferredHour) : '' }}</small>
+                  <small>{{ 'requests.preferredOn' | t: { date: (request.preferredDate | ldate:'shortDate') } }}{{ request.preferredHour !== null ? ', ' + slotLabel(request.preferredHour) : '' }}</small>
                 }
                 @if (!isManager()) {
                   @if (request.status === 'SCHEDULED' && request.scheduledDate) {
-                    <small>Passage prévu le {{ request.scheduledDate | date:'dd/MM/yyyy HH:mm' }}</small>
+                    <small>{{ 'requests.visitOn' | t: { date: (request.scheduledDate | ldate:'short') } }}</small>
                   } @else {
-                    <small>En attente de planification</small>
+                    <small>{{ 'requests.awaiting' | t }}</small>
                   }
                 }
-                @if (request.rejectionReason) { <small class="rejection-reason">Motif : {{ request.rejectionReason }}</small> }
+                @if (request.rejectionReason) { <small class="rejection-reason">{{ 'requests.reason' | t: { text: request.rejectionReason } }}</small> }
               </div>
             </div>
             <div class="request-quantity">
-              <strong>{{ request.estimatedQuantityKg | number }}</strong>
-              <small>kg estimés</small>
+              <strong>{{ request.estimatedQuantityKg | lnumber }}</strong>
+              <small>{{ 'requests.kgEstimated' | t }}</small>
             </div>
             <div class="status-group">
-              @if (request.requestType === 'URGENT') { <span class="urgent-badge">URGENT</span> }
+              @if (request.requestType === 'URGENT') { <span class="urgent-badge">{{ 'requests.urgentBadge' | t }}</span> }
               <span class="status" [attr.data-status]="request.status">{{ statusLabel(request.status) }}</span>
             </div>
             <div class="request-actions">
               @if (isManager() && request.status === 'PENDING') {
-                <button type="button" class="text-button" (click)="approveRequest(request)">Valider</button>
-                <button type="button" class="text-button danger" (click)="rejectRequest(request)">Refuser</button>
+                <button type="button" class="text-button" (click)="approveRequest(request)">{{ 'requests.accept' | t }}</button>
+                <button type="button" class="text-button danger" (click)="rejectRequest(request)">{{ 'users.reject' | t }}</button>
               } @else if (!isManager() && !['CANCELLED', 'COMPLETED'].includes(request.status)) {
                 <button type="button" class="text-button" [disabled]="!canEdit(request)"
-                        [title]="canEdit(request) ? 'Modifier la demande' : 'Modification impossible : la tournée a démarré ou est clôturée.'"
-                        (click)="edit(request)">Modifier</button>
+                        [title]="(canEdit(request) ? 'requests.editKicker' : 'requests.cannotEdit') | t"
+                        (click)="edit(request)">{{ 'common.edit' | t }}</button>
                 <button type="button" class="text-button danger" [disabled]="!canEdit(request)"
-                        [title]="canEdit(request) ? 'Annuler la demande' : 'Annulation impossible : la tournée a démarré ou est clôturée.'"
-                        (click)="cancelRequest(request)">Annuler</button>
+                        [title]="(canEdit(request) ? 'requests.cancelRequest' : 'requests.cannotCancel') | t"
+                        (click)="cancelRequest(request)">{{ 'common.cancel' | t }}</button>
               }
             </div>
             @if (!isManager()) {
               @if (closedLabel(request); as closed) {
                 <p class="pipeline-closed">{{ closed }}</p>
               } @else {
-                <ol class="pipeline" aria-label="Suivi de la demande">
+                <ol class="pipeline" [attr.aria-label]="'requests.trackingAria' | t">
                   @for (step of pipeline(request); track step.label; let i = $index) {
                     <li [attr.data-state]="step.state" [attr.aria-current]="step.state === 'active' ? 'step' : null">
                       <span class="pipe-node">{{ step.state === 'done' ? '✓' : i + 1 }}</span>
-                      <span class="pipe-label">{{ step.label }}</span>
+                      <span class="pipe-label">{{ step.label | t }}</span>
                     </li>
                   }
                 </ol>
@@ -210,7 +210,7 @@
           </article>
         }
       } @else {
-        <p class="list-message">{{ isManager() ? 'Aucune demande ne correspond aux filtres.' : 'Aucune demande de récolte enregistrée.' }}</p>
+        <p class="list-message">{{ (isManager() ? 'requests.noMatch' : 'requests.none') | t }}</p>
       }
     </section>
   </div>
@@ -220,13 +220,13 @@
       <section class="slot-modal" role="dialog" aria-modal="true" aria-labelledby="slot-modal-title" (click)="$event.stopPropagation()" (keydown.escape)="closeSlots()">
         <header>
           <div>
-            <span class="slot-modal-kicker">Emploi du temps</span>
-            <h2 id="slot-modal-title">{{ date | date:'EEEE d MMMM y' : '' : 'fr' }}</h2>
+            <span class="slot-modal-kicker">{{ 'requests.schedule' | t }}</span>
+            <h2 id="slot-modal-title">{{ date | ldate:'EEEE d MMMM y' }}</h2>
           </div>
-          <button type="button" class="slot-close" (click)="closeSlots()" aria-label="Fermer">×</button>
+          <button type="button" class="slot-close" (click)="closeSlots()" [attr.aria-label]="'common.close' | t">×</button>
         </header>
         @if (slotsLoading()) {
-          <p class="slot-loading">Chargement des créneaux…</p>
+          <p class="slot-loading">{{ 'requests.loadingSlots' | t }}</p>
         } @else {
           <ul class="slot-list">
             @for (slot of slots(); track slot.hour) {
@@ -237,10 +237,10 @@
                         (click)="pickSlot(slot)">
                   <span class="slot-time">{{ slot.label.replace('-', ' – ') }}</span>
                   <span class="slot-state">
-                    @if (slot.past) { Créneau passé }
-                    @else if (slot.free) { Libre — choisir ce créneau }
-                    @else if (slot.mine) { Votre demande{{ slot.orchardName ? ' · ' + slot.orchardName : '' }} }
-                    @else { Réservé{{ slot.orchardName ? ' · Récolte ' + slot.orchardName : '' }} }
+                    @if (slot.past) { {{ 'requests.slotPast' | t }} }
+                    @else if (slot.free) { {{ 'requests.slotFree' | t }} }
+                    @else if (slot.mine) { {{ 'requests.yourRequest' | t }}{{ slot.orchardName ? ' · ' + slot.orchardName : '' }} }
+                    @else { {{ 'requests.booked' | t }}{{ slot.orchardName ? ' · ' + ('requests.harvestOf' | t: { name: slot.orchardName }) : '' }} }
                   </span>
                 </button>
               </li>

@@ -1,5 +1,7 @@
 package oliveconnectBE.service.impl;
 
+import oliveconnectBE.events.BusinessEventTracker;
+
 import oliveconnectBE.dao.ResourceRepository;
 import oliveconnectBE.entities.Resource;
 import oliveconnectBE.entities.ResourceKey;
@@ -16,9 +18,11 @@ import java.util.UUID;
 public class ResourceStore {
 
     private final ResourceRepository repository;
+    private final BusinessEventTracker tracker;
 
-    public ResourceStore(ResourceRepository repository) {
+    public ResourceStore(ResourceRepository repository, BusinessEventTracker tracker) {
         this.repository = repository;
+        this.tracker = tracker;
     }
 
     public List<Resource> findAll(ResourceCategory category, Boolean available) {
@@ -40,15 +44,32 @@ public class ResourceStore {
 
     public Resource create(Resource resource) {
         resource.setCreatedAt(Instant.now());
-        return repository.save(resource);
+        Resource saved = repository.save(resource);
+        tracker.resourceSaved(null, saved);
+        return saved;
     }
 
+    /** Toute modification de ressource passe ici : l'état précédent est relu pour détecter les changements. */
     public Resource save(Resource resource) {
-        return repository.save(resource);
+        Resource before = tracker.isTracking() && resource.getKey() != null
+                ? repository.findById(resource.getKey()).map(ResourceStore::copy).orElse(null) : null;
+        Resource saved = repository.save(resource);
+        tracker.resourceSaved(before, saved);
+        return saved;
     }
 
     public void delete(Resource resource) {
         repository.delete(resource);
+        tracker.resourceSaved(resource, null);
+    }
+
+    private static Resource copy(Resource source) {
+        Resource copy = new Resource(source.category(), source.resourceId());
+        copy.setNameOrMatricule(source.getNameOrMatricule());
+        copy.setStatus(source.getStatus());
+        copy.setAttributes(source.getAttributes() == null ? new java.util.HashMap<>() : new java.util.HashMap<>(source.getAttributes()));
+        copy.setCreatedAt(source.getCreatedAt());
+        return copy;
     }
 
     public long countAvailable(ResourceCategory category) {

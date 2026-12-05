@@ -1,5 +1,6 @@
 package oliveconnectBE.service.impl;
 
+import oliveconnectBE.events.BusinessEventTracker;
 import oliveconnectBE.dao.OrchardRepository;
 import oliveconnectBE.dao.UserRepository;
 import oliveconnectBE.entities.User;
@@ -11,6 +12,9 @@ import oliveconnectBE.entities.OrchardKey;
 import oliveconnectBE.exception.ResourceNotFoundException;
 import oliveconnectBE.service.interfaces.OrchardService;
 import oliveconnectBE.service.interfaces.OliveVarietyService;
+import oliveconnectBE.config.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -26,12 +30,14 @@ public class OrchardServiceImpl implements OrchardService {
     private final OrchardRepository orchardRepository;
     private final OliveVarietyService oliveVarietyService;
     private final UserRepository userRepository;
+    private final BusinessEventTracker tracker;
 
     public OrchardServiceImpl(OrchardRepository orchardRepository, OliveVarietyService oliveVarietyService,
-                              UserRepository userRepository) {
+                              UserRepository userRepository, BusinessEventTracker tracker) {
         this.orchardRepository = orchardRepository;
         this.oliveVarietyService = oliveVarietyService;
         this.userRepository = userRepository;
+        this.tracker = tracker;
     }
 
     @Override
@@ -44,6 +50,7 @@ public class OrchardServiceImpl implements OrchardService {
     }
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.PUBLIC_ORCHARDS, key = "'all'")
     public List<PublicOrchardResponse> findPublic() {
         return orchardRepository.findAll().stream()
                 .filter(orchard -> orchard.getOrchardStatus() != oliveconnectBE.entities.enums.OrchardStatus.INACTIVE)
@@ -79,6 +86,7 @@ public class OrchardServiceImpl implements OrchardService {
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.PUBLIC_ORCHARDS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public OrchardResponse create(UUID farmerId, OrchardRequest request) {
         Instant now = Instant.now();
         Orchard orchard = new Orchard();
@@ -87,23 +95,32 @@ public class OrchardServiceImpl implements OrchardService {
         orchard.setFarmerName(userRepository.findById(farmerId).map(User::getFullName).orElse(null));
         orchard.setCreatedAt(now);
         orchard.setUpdatedAt(now);
-        return toResponse(orchardRepository.save(orchard));
+        Orchard saved = orchardRepository.save(orchard);
+        tracker.orchardSaved(null, saved);
+        return toResponse(saved);
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.PUBLIC_ORCHARDS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public OrchardResponse update(UUID farmerId, UUID orchardId, OrchardRequest request) {
         Orchard orchard = getOwned(farmerId, orchardId);
+        Orchard before = tracker.isTracking() ? orchardRepository.findById(orchard.getKey()).orElse(null) : null;
         apply(orchard, request, orchard.getOliveVarieties());
         if (orchard.getFarmerName() == null) {
             orchard.setFarmerName(userRepository.findById(farmerId).map(User::getFullName).orElse(null));
         }
         orchard.setUpdatedAt(Instant.now());
-        return toResponse(orchardRepository.save(orchard));
+        Orchard saved = orchardRepository.save(orchard);
+        tracker.orchardSaved(before, saved);
+        return toResponse(saved);
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.PUBLIC_ORCHARDS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public void delete(UUID farmerId, UUID orchardId) {
-        orchardRepository.delete(getOwned(farmerId, orchardId));
+        Orchard orchard = getOwned(farmerId, orchardId);
+        orchardRepository.delete(orchard);
+        tracker.orchardSaved(orchard, null);
     }
 
     private Orchard getOwned(UUID farmerId, UUID orchardId) {

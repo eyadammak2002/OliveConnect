@@ -1,3 +1,5 @@
+import { LanguageSwitcher } from './i18n/language-switcher';
+import { TranslatePipe, TranslateEnumPipe } from './i18n/i18n.pipes';
 import { Component, effect, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -7,10 +9,11 @@ import { AuthService } from './services/auth.service';
 import { NotificationsService } from './services/notifications.service';
 import { HeaderSearchService } from './services/header-search.service';
 import { roleHomeRoute } from './services/role-home-route';
+import { NotificationItem } from './models/notification.model';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [LanguageSwitcher, TranslatePipe, TranslateEnumPipe, RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
@@ -60,6 +63,18 @@ export class AppComponent {
     void this.router.navigateByUrl('/login');
   }
 
+  /** Page liée à une notification (fournie par le serveur, vérifiée pour le rôle connecté). */
+  notificationLink(item: NotificationItem): string | null {
+    return this.notifications.linkFor(item);
+  }
+
+  /** Clic : marque comme lue, actualise le compteur et ouvre la fiche exacte. */
+  openNotification(event: Event, item: NotificationItem): void {
+    event.preventDefault();
+    this.notificationsOpen.set(false);
+    this.notifications.open(item);
+  }
+
   toggleNotifications(): void {
     const opening = !this.notificationsOpen();
     this.notificationsOpen.set(opening);
@@ -99,7 +114,7 @@ export class AppComponent {
 
   private isProfileHeaderRoute(url: string): boolean {
     const path = url.split(/[?#]/, 1)[0];
-    if (['/dashboard/admin', '/users', '/orchard-map', '/mill', '/pressoirs', '/olive-varieties', '/notifications'].includes(path)) return true;
+    if (['/dashboard/admin', '/users', '/orchard-map', '/mill', '/pressoirs', '/olive-varieties', '/notifications', '/harvest-monitoring', '/collection-supervision', '/statistics', '/activity-log'].includes(path)) return true;
     // Ressources (admin et responsable logistique) et profils agriculteurs : même coque claire.
     if (path.startsWith('/resources') || path === '/farmers') return true;
     // Responsable de collecte et responsable logistique : même coque claire sur leurs pages de travail.

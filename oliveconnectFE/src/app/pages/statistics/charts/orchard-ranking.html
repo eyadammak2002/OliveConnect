@@ -1,0 +1,85 @@
+@if (!ranking().length) {
+  <div class="chart-empty">
+    <strong>{{ 'charts.ranking.empty' | t }}</strong>
+    <span>{{ 'charts.ranking.emptyText' | t }}</span>
+  </div>
+} @else {
+  <div class="table-tools">
+    <label class="search-field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span class="sr-only">{{ 'charts.ranking.search' | t }}</span>
+      <input type="search" [placeholder]="'charts.ranking.searchPh' | t" [value]="search()" (input)="search.set($any($event.target).value)">
+    </label>
+    <div class="seg-control" role="group" [attr.aria-label]="'charts.ranking.activity' | t">
+      <button type="button" [class.on]="status() === 'ALL'" [attr.aria-pressed]="status() === 'ALL'" (click)="status.set('ALL')">{{ 'common.all' | t }}</button>
+      <button type="button" [class.on]="status() === 'ACTIVE'" [attr.aria-pressed]="status() === 'ACTIVE'" (click)="status.set('ACTIVE')">{{ 'charts.ranking.actives' | t }}</button>
+      <button type="button" [class.on]="status() === 'INACTIVE'" [attr.aria-pressed]="status() === 'INACTIVE'" (click)="status.set('INACTIVE')">{{ 'charts.ranking.inactive' | t }}</button>
+    </div>
+    @if (regions().length) {
+      <label class="select-field">
+        <span class="sr-only">{{ 'charts.ranking.region' | t }}</span>
+        <select [value]="region()" (change)="region.set($any($event.target).value)">
+          <option value="">{{ 'charts.ranking.allRegions' | t }}</option>
+          @for (r of regions(); track r) { <option [value]="r">{{ r }}</option> }
+        </select>
+      </label>
+    }
+    <button type="button" class="ghost-btn export" (click)="exportCsv()" [disabled]="!filtered().length">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>{{ 'common.exportCsv' | t }}
+    </button>
+  </div>
+
+  <div class="table-scroll">
+    <table class="data-table ranking">
+      <thead>
+        <tr>
+          @for (c of columns; track c.key) {
+            <th [class.num]="c.num" [attr.aria-sort]="ariaSort(c.key)">
+              <button type="button" class="sort-btn" (click)="sortBy(c.key)">
+                {{ c.label }}<span class="sort-ind" aria-hidden="true">{{ sort().key === c.key ? (sort().dir === 1 ? '▲' : '▼') : '↕' }}</span>
+              </button>
+            </th>
+          }
+          <th>{{ 'common.status' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of rows(); track item.row.orchardId) {
+          <tr class="clickable" tabindex="0" (click)="orchardSelect.emit(item.row)" (keydown.enter)="orchardSelect.emit(item.row)"
+              [attr.aria-label]="'charts.ranking.detailsOf' | t: { name: item.row.name ?? ('charts.ranking.thisOrchard' | t) }">
+            <td class="num"><span class="rank" [class.top]="item.rank <= 3">{{ item.rank }}</span></td>
+            <td class="name-cell">
+              <strong>{{ item.row.name ?? ('stats.unnamedOrchard' | t) }}</strong>
+              <small>{{ place(item.row) }}</small>
+            </td>
+            <td class="num strong" [title]="item.row.harvestedTonnes === null ? ('charts.ranking.noEntry' | t) : ''">{{ t(item.row.harvestedTonnes) }}</td>
+            <td class="num muted-cell">{{ t(item.row.estimatedTonnes) }}</td>
+            <td class="num">{{ item.row.completedCollectes }} / {{ item.row.collectes }}</td>
+            <td class="contrib">
+              <span class="contrib-inner">
+                <span class="contrib-bar"><i [style.width.%]="((item.row.contributionPercent ?? 0) / maxContribution()) * 100"></i></span>
+                <span>{{ pct(item.row.contributionPercent) }}</span>
+              </span>
+            </td>
+            <td class="num"><span class="delta" [attr.data-dir]="direction(item.row.variationPercent)">{{ signed(item.row.variationPercent) }}</span></td>
+            <td>{{ day(item.row.lastCollecteDay) }}</td>
+            <td><span class="activity-status" [attr.data-status]="item.row.status">{{ (item.row.status === 'ACTIVE' ? 'charts.ranking.active' : 'charts.ranking.inactive') | t }}</span></td>
+          </tr>
+        } @empty {
+          <tr><td class="empty-row" colspan="9">{{ 'charts.ranking.noMatch' | t }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="table-foot">
+    <span>{{ 'charts.ranking.count' | t: { count: filtered().length } }}</span>
+    @if (pageCount() > 1) {
+      <div class="pager">
+        <button type="button" [disabled]="page() === 0" (click)="page.set(page() - 1)" [attr.aria-label]="'common.previousPage' | t">‹</button>
+        <span>{{ 'common.page' | t: { page: page() + 1, pages: pageCount() } }}</span>
+        <button type="button" [disabled]="page() >= pageCount() - 1" (click)="page.set(page() + 1)" [attr.aria-label]="'common.nextPage' | t">›</button>
+      </div>
+    }
+  </div>
+}

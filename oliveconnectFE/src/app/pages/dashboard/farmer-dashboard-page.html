@@ -2,61 +2,61 @@
   <div class="dashboard-content">
     <header class="dashboard-heading oc-banner">
       <div>
-        <span class="section-kicker">FARM OVERVIEW</span>
-        <h1>Welcome back, {{ farmerName()?.fullName ?? 'Arman' }} <span aria-hidden="true">👋</span></h1>
-        <p>Here’s what’s happening across your olive groves today.</p>
+        <span class="section-kicker">{{ 'farmDash.kicker' | t }}</span>
+        <h1>{{ 'farmDash.welcome' | t: { name: farmerName()?.fullName ?? '' } }} <span aria-hidden="true">👋</span></h1>
+        <p>{{ 'farmDash.subtitle' | t }}</p>
       </div>
-      <button class="date-range" type="button" aria-label="Selected date range">
+      <button class="date-range" type="button" [attr.aria-label]="'farmDash.rangeAria' | t">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 10h17"/></svg>
-        <span>Jun 20 – Jun 26, 2024</span>
+        <span>{{ 'farmDash.range' | t }}</span>
         <span class="chevron">⌄</span>
       </button>
     </header>
 
     @if (loading()) {
-      <div class="dashboard-loading" role="status"><span class="loading-dot"></span> Loading your farm data…</div>
+      <div class="dashboard-loading" role="status"><span class="loading-dot"></span> {{ 'farmDash.loading' | t }}</div>
     } @else if (error()) {
       <div class="alert" role="alert">
-        <span>{{ error() }}</span>
-        <button type="button" (click)="load()">Try again</button>
+        <span>{{ error() | t }}</span>
+        <button type="button" (click)="load()">{{ 'common.retry' | t }}</button>
       </div>
     }
 
     @if (dashboard(); as data) {
-      <section class="stats" aria-label="Farm statistics">
+      <section class="stats" [attr.aria-label]="'farmDash.statsAria' | t">
         <article class="stat">
           <span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M8 20v-6h8v6M3 20h18"/></svg></span>
-          <div><span class="stat-label">Total orchards</span><strong>{{ data.orchardCount }}</strong><small><b>{{ data.activeOrchardCount }}</b> Active · {{ data.orchardCount - data.activeOrchardCount }} Inactive</small></div>
+          <div><span class="stat-label">{{ 'farmDash.totalOrchards' | t }}</span><strong>{{ data.orchardCount }}</strong><small><b>{{ data.activeOrchardCount }}</b> {{ 'enums.orchardStatus.ACTIVE' | t }} · {{ data.orchardCount - data.activeOrchardCount }} {{ 'enums.orchardStatus.INACTIVE' | t }}</small></div>
         </article>
         <article class="stat">
           <span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></span>
-          <div><span class="stat-label">Total area</span><strong>{{ data.totalArea | number:'1.1-1' }} <small class="unit">ha</small></strong><small>Across all your groves</small></div>
+          <div><span class="stat-label">{{ 'farmDash.totalArea' | t }}</span><strong>{{ data.totalArea | lnumber:'1.1-1' }} <small class="unit">ha</small></strong><small>{{ 'farmDash.acrossGroves' | t }}</small></div>
         </article>
         <article class="stat">
           <span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V10"/><path d="M12 11C6 11 5 7 5 4c5 0 8 2 7 7Z"/><path d="M12 15c0-5 3-8 8-8 0 5-2 8-8 8Z"/></svg></span>
-          <div><span class="stat-label">Olive trees</span><strong>{{ data.oliveTreeCount | number }}</strong><small>{{ data.orchardCount }} registered orchards</small></div>
+          <div><span class="stat-label">{{ 'farmDash.trees' | t }}</span><strong>{{ data.oliveTreeCount | lnumber }}</strong><small>{{ 'farmDash.registered' | t: { count: data.orchardCount } }}</small></div>
         </article>
         <article class="stat">
           <span class="stat-icon health-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.2 5.3L20 10.5l-5.8 2.2L12 18l-2.2-5.3L4 10.5l5.8-2.2L12 3Z"/><path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z"/></svg></span>
-          <div><span class="stat-label">Harvest readiness</span><strong>{{ data.optimalOrchardCount }}/{{ data.orchardCount }}</strong><small>{{ data.urgentOrchardCount }} need attention</small></div>
+          <div><span class="stat-label">{{ 'farmDash.readiness' | t }}</span><strong>{{ data.optimalOrchardCount }}/{{ data.orchardCount }}</strong><small>{{ 'farmDash.attention' | t: { count: data.urgentOrchardCount } }}</small></div>
         </article>
       </section>
 
       <section class="main-grid">
         <article class="panel health-panel">
           <div class="panel-heading">
-            <div><h2>Orchard health</h2><p>Harvest readiness across your groves</p></div>
-            <button type="button" class="icon-button" aria-label="More health details">···</button>
+            <div><h2>{{ 'farmDash.health' | t }}</h2><p>{{ 'farmDash.readinessSub' | t }}</p></div>
+            <button type="button" class="icon-button" [attr.aria-label]="'farmDash.moreHealth' | t">···</button>
           </div>
           <div class="health-chart-wrap">
-            <div class="health-chart" [style.background]="healthGradient()" role="img" aria-label="Orchard health breakdown">
-              <div class="donut-center"><strong>{{ readinessScore() }}</strong><span>Overall</span></div>
+            <div class="health-chart" [style.background]="healthGradient()" role="img" [attr.aria-label]="'farmDash.healthAria' | t">
+              <div class="donut-center"><strong>{{ readinessScore() }}</strong><span>{{ 'farmDash.overall' | t }}</span></div>
             </div>
             <div class="health-legend">
-              <div><i class="legend-dot excellent"></i><span>Optimal</span><strong>{{ healthBreakdown().optimal }}</strong></div>
-              <div><i class="legend-dot good"></i><span>Not ready</span><strong>{{ healthBreakdown().good }}</strong></div>
-              <div><i class="legend-dot average"></i><span>Unknown</span><strong>{{ healthBreakdown().average }}</strong></div>
-              <div><i class="legend-dot poor"></i><span>Urgent</span><strong>{{ healthBreakdown().poor }}</strong></div>
+              <div><i class="legend-dot excellent"></i><span>{{ 'farmDash.optimal' | t }}</span><strong>{{ healthBreakdown().optimal }}</strong></div>
+              <div><i class="legend-dot good"></i><span>{{ 'farmDash.notReady' | t }}</span><strong>{{ healthBreakdown().good }}</strong></div>
+              <div><i class="legend-dot average"></i><span>{{ 'farmDash.unknown' | t }}</span><strong>{{ healthBreakdown().average }}</strong></div>
+              <div><i class="legend-dot poor"></i><span>{{ 'farmDash.urgent' | t }}</span><strong>{{ healthBreakdown().poor }}</strong></div>
             </div>
           </div>
           <div class="health-foot"><span class="trend-up">↗</span><span>{{ data.urgentOrchardCount ? data.urgentOrchardCount + (data.urgentOrchardCount === 1 ? ' orchard needs attention' : ' orchards need attention') : 'All groves are looking good' }}</span></div>
@@ -64,8 +64,8 @@
 
         <article class="panel map-panel">
           <div class="map-topline">
-            <div><h2>Orchard map</h2><p>Your groves at a glance</p></div>
-            <a routerLink="/orchard-map" class="map-link">Open map <span>↗</span></a>
+            <div><h2>{{ 'farmDash.map' | t }}</h2><p>{{ 'farmDash.glance' | t }}</p></div>
+            <a routerLink="/orchard-map" class="map-link">{{ 'farmDash.openMap' | t }} <span>↗</span></a>
           </div>
           <div class="farm-map">
             <div class="map-shade"></div>
@@ -73,82 +73,82 @@
               <button type="button" class="map-marker" [class.selected]="selectedOrchard()?.id === orchard.id"
                 [style.left.%]="markerPositions[i % markerPositions.length].x"
                 [style.top.%]="markerPositions[i % markerPositions.length].y"
-                (click)="selectOrchard(orchard)" [attr.aria-label]="'Show ' + orchard.name">
+                (click)="selectOrchard(orchard)" [attr.aria-label]="'farmDash.show' | t: { name: orchard.name }">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V10"/><path d="M12 11C7 11 6 7 6 4c4 0 7 2 6 7Z"/><path d="M12 15c0-5 3-8 7-8 0 5-2 8-7 8Z"/></svg>
               </button>
             }
             @if (selectedOrchard(); as orchard) {
               <div class="map-tooltip">
-                <button type="button" class="tooltip-close" aria-label="Close orchard details" (click)="selectOrchard(null)">×</button>
+                <button type="button" class="tooltip-close" [attr.aria-label]="'farmDash.closeAria' | t" (click)="selectOrchard(null)">×</button>
                 <strong>{{ orchard.name }}</strong><span>{{ orchard.governorate }}, {{ orchard.delegation }}</span>
-                <small>{{ orchard.area | number:'1.1-1' }} ha · {{ maturityLabel(orchard.maturityStatus) }}</small>
+                <small>{{ orchard.area | lnumber:'1.1-1' }} ha · {{ maturityLabel(orchard.maturityStatus) }}</small>
               </div>
             } @else if (!mapOrchards().length) {
-              <div class="map-empty">Your registered orchards will appear here.</div>
+              <div class="map-empty">{{ 'farmDash.mapEmpty' | t }}</div>
             }
-            <span class="map-caption"><i></i> {{ data.orchardCount }} groves mapped</span>
+            <span class="map-caption"><i></i> {{ 'farmDash.mapped' | t: { count: data.orchardCount } }}</span>
           </div>
         </article>
 
         <div class="side-stack">
           <article class="panel weather-panel">
             <div class="panel-heading">
-              <div><h2>Weather today</h2><p>{{ weatherSummary()?.orchardName ?? 'Conditions de vos vergers' }}</p></div>
-              <a routerLink="/weather" class="map-link">Détails ↗</a>
+              <div><h2>{{ 'farmDash.weather' | t }}</h2><p>{{ weatherSummary()?.orchardName ?? ('farmDash.conditions' | t) }}</p></div>
+              <a routerLink="/weather" class="map-link">{{ 'farmDash.details' | t }}</a>
             </div>
             @if (weatherSummary(); as weather) {
               <div class="weather-main">
-                <div><strong>{{ weather.current.temperature | number:'1.0-0' }}°</strong><span>{{ weather.current.condition }}</span></div>
+                <div><strong>{{ weather.current.temperature | lnumber:'1.0-0' }}°</strong><span>{{ weather.current.condition }}</span></div>
                 <span class="weather-art" aria-hidden="true">{{ weatherIcon(weather.current.weatherCode) }}</span>
               </div>
               <div class="weather-facts">
-                <div><span>Humidity</span><strong>{{ weather.current.humidity }}%</strong></div>
-                <div><span>Wind</span><strong>{{ weather.current.windSpeed | number:'1.0-0' }} km/h</strong></div>
-                <div><span>Rain chance</span><strong>{{ weather.current.precipitationProbability }}%</strong></div>
+                <div><span>{{ 'farmDash.humidity' | t }}</span><strong>{{ weather.current.humidity }}%</strong></div>
+                <div><span>{{ 'farmDash.wind' | t }}</span><strong>{{ weather.current.windSpeed | lnumber:'1.0-0' }} km/h</strong></div>
+                <div><span>{{ 'farmDash.rain' | t }}</span><strong>{{ weather.current.precipitationProbability }}%</strong></div>
               </div>
               <div class="forecast">
                 @for (day of weather.daily.slice(0, 5); track day.date) {
-                  <div><span>{{ day.date | date:'EEE' }}</span><i>{{ weatherIcon(day.weatherCode) }}</i><b>{{ day.maxTemperature | number:'1.0-0' }}°</b></div>
+                  <div><span>{{ day.date | ldate:'EEE' }}</span><i>{{ weatherIcon(day.weatherCode) }}</i><b>{{ day.maxTemperature | lnumber:'1.0-0' }}°</b></div>
                 }
               </div>
             } @else {
-              <div class="weather-unavailable">Ajoutez les coordonnées GPS d’un verger pour afficher les conditions locales.</div>
+              <div class="weather-unavailable">{{ 'farmDash.noGps' | t }}</div>
             }
           </article>
 
           <article class="panel soil-panel">
-            <div class="panel-heading"><div><h2>Soil health</h2><p>Average across your groves</p></div><span class="soil-leaf">✳</span></div>
+            <div class="panel-heading"><div><h2>{{ 'farmDash.soil' | t }}</h2><p>{{ 'farmDash.soilSub' | t }}</p></div><span class="soil-leaf">✳</span></div>
             <div class="nutrients">
-              <div><b>N</b><span>Nitrogen</span><strong>Medium</strong></div>
-              <div><b>P</b><span>Phosphorus</span><strong>High</strong></div>
-              <div><b>K</b><span>Potassium</span><strong>Medium</strong></div>
+              <div><b>N</b><span>{{ 'farmDash.nitrogen' | t }}</span><strong>{{ 'farmDash.medium' | t }}</strong></div>
+              <div><b>P</b><span>{{ 'farmDash.phosphorus' | t }}</span><strong>{{ 'farmDash.high' | t }}</strong></div>
+              <div><b>K</b><span>{{ 'farmDash.potassium' | t }}</span><strong>{{ 'farmDash.medium' | t }}</strong></div>
             </div>
-            <div class="organic-head"><span>Soil organic matter</span><strong>2.8%</strong></div>
+            <div class="organic-head"><span>{{ 'farmDash.organic' | t }}</span><strong>2.8%</strong></div>
             <div class="organic-bar"><span></span></div>
-            <small class="soil-status"><i></i> Good level</small>
+            <small class="soil-status"><i></i> {{ 'farmDash.goodLevel' | t }}</small>
           </article>
         </div>
       </section>
 
       <section class="bottom-grid">
         <article class="panel tasks-panel">
-          <div class="panel-heading"><div><h2>Harvest priorities</h2><p>Keep an eye on these groves</p></div><a routerLink="/orchards" class="text-link">View all <span>↗</span></a></div>
+          <div class="panel-heading"><div><h2>{{ 'farmDash.priorities' | t }}</h2><p>{{ 'farmDash.watch' | t }}</p></div><a routerLink="/orchards" class="text-link">{{ 'farmDash.viewAll' | t }} <span>↗</span></a></div>
           <div class="task-list">
             @for (orchard of priorityOrchards(); track orchard.id) {
               <a class="task-row" routerLink="/orchards">
                 <span class="task-symbol" [class.task-urgent]="orchard.maturityStatus === 'URGENT'">♧</span>
-                <span class="task-copy"><strong>{{ orchard.name }}</strong><small>{{ orchard.governorate }} · {{ orchard.area | number:'1.1-1' }} ha</small></span>
+                <span class="task-copy"><strong>{{ orchard.name }}</strong><small>{{ orchard.governorate }} · {{ orchard.area | lnumber:'1.1-1' }} ha</small></span>
                 <span class="task-badge" [class.attention]="orchard.maturityStatus === 'URGENT'">{{ maturityLabel(orchard.maturityStatus) }}</span>
               </a>
             } @empty {
-              <div class="task-empty"><span>✦</span><strong>No urgent harvest priorities</strong><small>Your grove status will appear here.</small></div>
+              <div class="task-empty"><span>✦</span><strong>{{ 'farmDash.noPriorities' | t }}</strong><small>{{ 'farmDash.statusHere' | t }}</small></div>
             }
           </div>
-          <a routerLink="/orchards" class="panel-action">View all orchards <span>→</span></a>
+          <a routerLink="/orchards" class="panel-action">{{ 'farmDash.viewOrchards' | t }} <span>→</span></a>
         </article>
 
         <article class="panel moisture-panel">
-          <div class="panel-heading"><div><h2>Orchard activity</h2><p>Harvest readiness · this week</p></div><span class="chart-period">7 DAYS⌄</span></div>
+          <div class="panel-heading"><div><h2>{{ 'farmDash.activity' | t }}</h2><p>{{ 'farmDash.weekReadiness' | t }}</p></div><span class="chart-period">{{ 'farmDash.sevenDays' | t }}⌄</span></div>
           <div class="line-chart">
             <div class="chart-y-labels"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
             <svg viewBox="0 0 420 150" preserveAspectRatio="none" role="img" aria-label="Weekly orchard activity trend">
@@ -158,24 +158,24 @@
               <path class="chart-forecast" d="M252 80C286 74 296 62 321 64s51 9 91-8"/>
               <circle cx="8" cy="49" r="3.5"/><circle cx="84" cy="73" r="3.5"/><circle cx="165" cy="67" r="3.5"/><circle cx="245" cy="80" r="3.5"/>
             </svg>
-            <div class="chart-x-labels"><span>Jun 20</span><span>Jun 21</span><span>Jun 22</span><span>Jun 23</span><span>Jun 24</span><span>Jun 26</span></div>
+            <div class="chart-x-labels"><span>{{ 'farmDash.d20' | t }}</span><span>{{ 'farmDash.d21' | t }}</span><span>{{ 'farmDash.d22' | t }}</span><span>{{ 'farmDash.d23' | t }}</span><span>{{ 'farmDash.d24' | t }}</span><span>{{ 'farmDash.d26' | t }}</span></div>
           </div>
-          <div class="chart-legend"><span><i></i> Orchard activity</span><span><i></i> Forecast</span></div>
+          <div class="chart-legend"><span><i></i> {{ 'farmDash.activity' | t }}</span><span><i></i> {{ 'farmDash.forecast' | t }}</span></div>
         </article>
 
         <article class="panel distribution-panel">
-          <div class="panel-heading"><div><h2>Olive varieties</h2><p>Registered across your groves</p></div><a routerLink="/olive-varieties" class="text-link">Details <span>↗</span></a></div>
+          <div class="panel-heading"><div><h2>{{ 'farmDash.varieties' | t }}</h2><p>{{ 'farmDash.varietiesSub' | t }}</p></div><a routerLink="/olive-varieties" class="text-link">{{ 'common.details' | t }} <span>↗</span></a></div>
           <div class="distribution-content">
-            <div class="crop-chart" role="img" aria-label="Olive variety distribution"><div><strong>{{ data.totalArea | number:'1.1-1' }}</strong><span>ha total</span></div></div>
+            <div class="crop-chart" role="img" [attr.aria-label]="'farmDash.varietyAria' | t"><div><strong>{{ data.totalArea | lnumber:'1.1-1' }}</strong><span>{{ 'farmDash.haTotal' | t }}</span></div></div>
             <div class="crop-legend">
-              <div><i></i><span>Chemlali</span><strong>{{ data.totalArea * .36 | number:'1.1-1' }} ha · 36%</strong></div>
-              <div><i></i><span>Chetoui</span><strong>{{ data.totalArea * .26 | number:'1.1-1' }} ha · 26%</strong></div>
-              <div><i></i><span>Arbequina</span><strong>{{ data.totalArea * .20 | number:'1.1-1' }} ha · 20%</strong></div>
-              <div><i></i><span>Barnea</span><strong>{{ data.totalArea * .10 | number:'1.1-1' }} ha · 10%</strong></div>
-              <div><i></i><span>Other</span><strong>{{ data.totalArea * .08 | number:'1.1-1' }} ha · 8%</strong></div>
+              <div><i></i><span>Chemlali</span><strong>{{ data.totalArea * .36 | lnumber:'1.1-1' }} ha · 36%</strong></div>
+              <div><i></i><span>Chetoui</span><strong>{{ data.totalArea * .26 | lnumber:'1.1-1' }} ha · 26%</strong></div>
+              <div><i></i><span>Arbequina</span><strong>{{ data.totalArea * .20 | lnumber:'1.1-1' }} ha · 20%</strong></div>
+              <div><i></i><span>Barnea</span><strong>{{ data.totalArea * .10 | lnumber:'1.1-1' }} ha · 10%</strong></div>
+              <div><i></i><span>{{ 'farmDash.other' | t }}</span><strong>{{ data.totalArea * .08 | lnumber:'1.1-1' }} ha · 8%</strong></div>
             </div>
           </div>
-          <a routerLink="/olive-varieties" class="panel-action">Explore varieties <span>→</span></a>
+          <a routerLink="/olive-varieties" class="panel-action">{{ 'farmDash.explore' | t }} <span>→</span></a>
         </article>
       </section>
     }

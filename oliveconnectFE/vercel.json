@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/meteo/v1/forecast", "destination": "/api/meteo" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "notif": {
+    "errLoad": "Unable to load notifications.",
+    "errRead": "Unable to mark notifications as read.",
+    "counts": "{total} notification(s) · {unread} unread",
+    "markAll": "Mark all as read",
+    "openLinked": "open the linked page",
+    "kicker": "Tracking centre",
+    "title": "Notifications",
+    "subtitle": "Stay informed of the latest alerts and important events.",
+    "loading": "Loading notifications…",
+    "empty": "No notifications yet.",
+    "emptyText": "New alerts and important activities will appear here.",
+    "history": "History",
+    "unread": "Unread",
+    "refreshAria": "Refresh notifications",
+    "generic": "Notification"
+  }
+}

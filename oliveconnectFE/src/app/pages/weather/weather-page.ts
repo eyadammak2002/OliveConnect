@@ -1,31 +1,47 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
-import localeFr from '@angular/common/locales/fr';
+import { TranslatePipe, LocaleNumberPipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
+import { hasKey, lang, locale, translate } from '../../i18n/i18n.service';
 import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
+import { CloudRain, CloudSun, Droplets, Thermometer, TriangleAlert, Wind } from 'lucide-angular';
+import { OC_MAP_COLORS, OC_POPUP_OPTIONS, createOliveMap, ocMarkerIcon, ocPopup } from '../../components/olive-map/olive-map';
 import { Orchard } from '../../models/orchard.model';
 import { OrchardWeather, WeatherBundle } from '../../models/weather.model';
 import { AuthService } from '../../services/auth.service';
 import { OrchardService } from '../../services/orchard.service';
 import { WeatherService } from '../../services/weather.service';
 
-registerLocaleData(localeFr, 'fr-TN');
-
 @Component({
   selector: 'app-weather-page',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [TranslatePipe, LocaleNumberPipe, LocaleDatePipe, RouterLink],
   templateUrl: './weather-page.html',
   styleUrl: './weather-page.css',
 })
-export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild('mapElement', { static: true }) private mapElement!: ElementRef<HTMLDivElement>;
+export class WeatherPage implements OnInit, OnDestroy {
+  /**
+   * La carte est dans le bloc @if (weather()) : elle n'existe pas tant que la météo n'est pas chargée
+   * (ou si le service météo répond une erreur). On crée donc la carte Leaflet quand l'élément
+   * apparaît, et on la détruit quand il disparaît, au lieu de supposer qu'il existe dès le départ.
+   */
+  @ViewChild('mapElement')
+  private set mapElement(ref: ElementRef<HTMLDivElement> | undefined) {
+    if (ref && !this.map) {
+      this.initMap(ref.nativeElement);
+    } else if (!ref && this.map) {
+      this.map.remove();
+      this.map = undefined;
+      this.markers = undefined;
+      this.markerById.clear();
+    }
+  }
 
   private readonly orchardService = inject(OrchardService);
   private readonly weatherService = inject(WeatherService);
   private readonly authService = inject(AuthService);
   private map?: L.Map;
   private markers?: L.LayerGroup;
-  private readonly markerById = new Map<string, L.CircleMarker>();
+  private readonly markerById = new Map<string, L.Marker>();
+  readonly mapColors = { normal: OC_MAP_COLORS.green, alert: OC_MAP_COLORS.orange };
 
   readonly orchards = signal<Orchard[]>([]);
   readonly locatedOrchards = computed(() => this.orchards().filter((orchard) =>
@@ -54,6 +70,17 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
     }));
   });
 
+
+  constructor() {
+    // Textes météo (conditions, alertes, conseils) produits par le serveur dans la langue demandée :
+    // rechargés sans indicateur de chargement quand la langue change.
+    let current = lang();
+    effect(() => {
+      const next = lang();
+      if (next !== current) { current = next; untracked(() => this.reloadForLanguage()); }
+    });
+  }
+
   ngOnInit(): void {
     this.orchardService.findMine().subscribe({
       next: (orchards) => {
@@ -72,24 +99,23 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
               this.mapOrchards.set(items);
               this.renderMarkers();
             },
-            error: () => this.mapError.set('La carte météo est momentanément indisponible.'),
+            error: () => this.mapError.set('weather.mapErr'),
           });
         }
       },
       error: () => {
-        this.error.set('Impossible de charger vos vergers. Veuillez réessayer.');
+        this.error.set('weather.orchardsErr');
         this.loading.set(false);
       },
     });
   }
 
-  ngAfterViewInit(): void {
-    this.map = L.map(this.mapElement.nativeElement, { scrollWheelZoom: false })
-      .setView([34.7406, 10.7603], 8);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(this.map);
+  private initMap(element: HTMLDivElement): void {
+    this.map = createOliveMap(element, {
+      center: [34.7406, 10.7603],
+      zoom: 8,
+      recenter: { title: () => translate('weather.recenter'), onClick: () => this.fitToMarkers() },
+    });
     this.markers = L.layerGroup().addTo(this.map);
     this.renderMarkers();
   }
@@ -121,7 +147,7 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
         this.refreshing.set(false);
       },
       error: () => {
-        this.error.set('Actualisation impossible. Les dernières données enregistrées restent visibles.');
+        this.error.set('weather.refreshErr');
         this.refreshing.set(false);
       },
     });
@@ -137,33 +163,38 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   alertLabel(type: string): string {
-    return ({
-      PLUIE_IMPORTANTE: 'Pluie importante',
-      VENT_FORT: 'Vent fort',
-      CHALEUR: 'Forte chaleur',
-      GEL: 'Risque de gel',
-      HUMIDITE_ELEVEE: 'Humidité élevée',
-      VIGILANCE_SECHERESSE: 'Vigilance hydrique',
-    } as Record<string, string>)[type] ?? type;
+    return hasKey('weather.alert.' + type) ? translate('weather.alert.' + type) : type;
   }
 
   priorityLabel(priority: string): string {
-    return ({
-      low: 'Faible',
-      medium: 'Modérée',
-      high: 'Élevée',
-      critical: 'Critique',
-    } as Record<string, string>)[priority] ?? priority;
+    return hasKey('weather.priority.' + priority) ? translate('weather.priority.' + priority) : priority;
   }
 
   dateLabel(value: string): string {
-    return new Intl.DateTimeFormat('fr-TN', { weekday: 'short', day: 'numeric', month: 'short' })
+    return new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' })
       .format(new Date(`${value}T12:00:00`));
   }
 
   hourLabel(value: string): string {
-    return new Intl.DateTimeFormat('fr-TN', { hour: '2-digit', minute: '2-digit' })
+    return new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' })
       .format(new Date(value));
+  }
+
+  private reloadForLanguage(): void {
+    const orchardId = this.selectedOrchardId();
+    if (orchardId && this.weather()) {
+      this.weatherService.current(orchardId).subscribe({ next: (weather) => this.weather.set(weather), error: () => undefined });
+    }
+    const farmerId = this.authService.currentUser()?.id;
+    if (farmerId && this.mapOrchards().length) {
+      this.weatherService.map(farmerId).subscribe({
+        next: (items) => {
+          this.mapOrchards.set(items);
+          this.renderMarkers();
+        },
+        error: () => undefined,
+      });
+    }
   }
 
   loadWeather(orchardId: string): void {
@@ -181,10 +212,10 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
       },
       error: (response: { status?: number }) => {
         this.error.set(response.status === 422
-          ? 'Ajoutez les coordonnées GPS à ce verger pour consulter ses prévisions.'
+          ? 'weather.noGps'
           : response.status === 0
-            ? 'Backend injoignable sur le port 8080.'
-            : 'Données météo indisponibles pour le moment.');
+            ? 'common.errors.unreachable'
+            : 'weather.unavailable');
         this.loading.set(false);
       },
     });
@@ -207,31 +238,44 @@ export class WeatherPage implements OnInit, AfterViewInit, OnDestroy {
     if (!this.map || !this.markers) return;
     this.markers.clearLayers();
     this.markerById.clear();
-    const located = this.mapOrchards();
-    for (const orchard of located) {
-      const color = orchard.alerts.some((alert) => alert.severity === 'high' || alert.severity === 'critical')
-        ? '#d97745' : '#658c4f';
-      const marker = L.circleMarker([orchard.latitude, orchard.longitude], {
-        radius: 10,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: color,
-        fillOpacity: 0.95,
+    for (const orchard of this.mapOrchards()) {
+      const highAlerts = orchard.alerts.filter((alert) => alert.severity === 'high' || alert.severity === 'critical');
+      const color = highAlerts.length ? this.mapColors.alert : this.mapColors.normal;
+      const icon = highAlerts.length ? TriangleAlert : CloudSun;
+      const marker = L.marker([orchard.latitude, orchard.longitude], {
+        icon: ocMarkerIcon({ color, icon, size: 32 }),
+        title: orchard.orchardName,
+        alt: orchard.orchardName,
+        riseOnHover: true,
       });
-      const popup = document.createElement('div');
-      const title = document.createElement('strong');
-      title.textContent = orchard.orchardName;
-      const weather = document.createElement('div');
-      weather.textContent = `${Math.round(orchard.current.temperature)}° · ${orchard.current.condition}`;
-      popup.append(title, weather);
-      marker.bindPopup(popup).addTo(this.markers);
+      const current = orchard.current;
+      marker.bindPopup(() => ocPopup({
+        kicker: translate('map.orchard'),
+        title: orchard.orchardName,
+        subtitle: orchard.location || undefined,
+        color,
+        icon,
+        highlight: { icon: Thermometer, value: `${Math.round(current.temperature)}°`, label: current.condition },
+        rows: [
+          { icon: Droplets, label: translate('weather.humidity'), value: `${Math.round(current.humidity)} %` },
+          { icon: Wind, label: translate('weather.wind'), value: `${Math.round(current.windSpeed)} km/h` },
+          { icon: CloudRain, label: translate('weather.rainRisk'), value: `${Math.round(current.precipitationProbability)} %` },
+        ],
+        footer: highAlerts.length ? highAlerts.map((alert) => this.alertLabel(alert.type)).join(' · ') : undefined,
+      }), OC_POPUP_OPTIONS).addTo(this.markers);
       this.markerById.set(orchard.orchardId, marker);
     }
+    this.fitToMarkers();
+  }
+
+  private fitToMarkers(): void {
+    if (!this.map) return;
+    const located = this.mapOrchards();
     if (located.length === 1) {
-      this.map.setView([located[0].latitude, located[0].longitude], 13);
+      this.map.setView([located[0].latitude, located[0].longitude], 14);
     } else if (located.length > 1) {
       this.map.fitBounds(L.latLngBounds(located.map((orchard) =>
-        [orchard.latitude, orchard.longitude] as L.LatLngTuple)), { padding: [28, 28], maxZoom: 13 });
+        [orchard.latitude, orchard.longitude] as L.LatLngTuple)), { padding: [36, 36], maxZoom: 14 });
     }
   }
 }

@@ -1,6 +1,7 @@
 <main class="auth-page">
-  <section class="auth-story" aria-label="À propos d’OliveConnect">
-    <a class="auth-brand" routerLink="/login" aria-label="OliveConnect, accueil">
+  <app-language-switcher class="auth-lang" />
+  <section class="auth-story" [attr.aria-label]="'auth.about' | t">
+    <a class="auth-brand" routerLink="/login" [attr.aria-label]="'auth.home' | t">
       <svg class="auth-brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
         <circle cx="24" cy="24" r="23" stroke="currentColor" stroke-width="1.2"/>
         <path d="M14 33c8-1 15-8 20-19" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
@@ -10,58 +11,58 @@
       </svg>
       <span class="auth-brand-copy">
         <span class="auth-brand-name">OliveConnect</span>
-        <span class="auth-brand-tag">Récolte &amp; pressoirs</span>
+        <span class="auth-brand-tag">{{ 'nav.brandOps' | t }}</span>
       </span>
     </a>
     <div class="story-content">
-      <span class="story-kicker">Votre équipe vous attend</span>
-      <h2>Un dernier pas<br><em>avant la récolte.</em></h2>
-      <p>Créez un mot de passe personnel pour sécuriser votre accès à l’espace OliveConnect.</p>
+      <span class="story-kicker">{{ 'auth.invite.kicker' | t }}</span>
+      <h2>{{ 'auth.invite.line1' | t }}<br><em>{{ 'auth.invite.line2' | t }}</em></h2>
+      <p>{{ 'auth.invite.story' | t }}</p>
     </div>
-    <div class="story-footer"><span class="story-dot"></span>Votre invitation est personnelle et à usage unique.</div>
+    <div class="story-footer"><span class="story-dot"></span>{{ 'auth.invite.single' | t }}</div>
   </section>
 
   <section class="auth-main">
     <section class="auth-card" aria-labelledby="invite-title">
-      <p class="eyebrow">Invitation personnelle · Activation</p>
-      <h1 id="invite-title">Activez votre compte</h1>
-      <p class="intro">Choisissez un mot de passe de 8 caractères minimum pour finaliser votre accès.</p>
+      <p class="eyebrow">{{ 'auth.invite.eyebrow' | t }}</p>
+      <h1 id="invite-title">{{ 'auth.invite.title' | t }}</h1>
+      <p class="intro">{{ 'auth.invite.intro' | t }}</p>
 
       @if (error()) {
-        <div class="alert" role="alert">{{ error() }}</div>
+        <div class="alert" role="alert">{{ error() | t }}</div>
       }
       @if (success()) {
         <div class="success" role="status">
-          {{ success() }} Vous pouvez maintenant <a routerLink="/login">vous connecter</a>.
+          {{ success() | t }} {{ 'auth.invite.canLogin' | t }} <a routerLink="/login">{{ 'auth.invite.loginLink' | t }}</a>.
         </div>
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <div class="field">
-            <label for="password">Nouveau mot de passe</label>
+            <label for="password">{{ 'auth.invite.newPassword' | t }}</label>
             <input id="password" type="password" formControlName="password"
                    autocomplete="new-password" />
             @if (form.controls.password.touched && form.controls.password.hasError('required')) {
-              <small class="error">Le mot de passe est obligatoire.</small>
+              <small class="error">{{ 'auth.passwordRequired' | t }}</small>
             } @else if (form.controls.password.touched && form.controls.password.hasError('minlength')) {
-              <small class="error">8 caractères minimum.</small>
+              <small class="error">{{ 'auth.invite.minLength' | t }}</small>
             }
           </div>
 
           <div class="field">
-            <label for="confirmPassword">Confirmer le mot de passe</label>
+            <label for="confirmPassword">{{ 'auth.invite.confirm' | t }}</label>
             <input id="confirmPassword" type="password" formControlName="confirmPassword"
                    autocomplete="new-password" />
             @if (form.controls.confirmPassword.touched && form.controls.confirmPassword.invalid) {
-              <small class="error">Veuillez confirmer votre mot de passe.</small>
+              <small class="error">{{ 'auth.invite.confirmRequired' | t }}</small>
             }
           </div>
 
           <button class="submit-button" type="submit" [disabled]="loading() || !token()">
-            {{ loading() ? 'Activation en cours…' : 'Activer mon compte' }}
+            {{ (loading() ? 'auth.invite.activating' : 'auth.invite.activate') | t }}
           </button>
         </form>
       }
     </section>
-    <p class="auth-footer">Un problème avec votre invitation ? Contactez votre administrateur.</p>
+    <p class="auth-footer">{{ 'auth.invite.footer' | t }}</p>
   </section>
 </main>

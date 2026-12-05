@@ -2,20 +2,20 @@
 <main class="admin-dashboard">
   <header class="oc-banner">
     <div class="oc-banner-copy">
-      <h1>Tableau de bord</h1>
-      <p>Voici un aperçu global de votre coopérative.</p>
+      <h1>{{ 'nav.dashboard' | t }}</h1>
+      <p>{{ 'adminDash.subtitle' | t }}</p>
     </div>
   </header>
 
   @if (error()) {
     <p class="dashboard-alert" role="status">
-      {{ error() }}
-      <button type="button" (click)="refresh()">Réessayer</button>
+      {{ error() | t }}
+      <button type="button" (click)="refresh()">{{ 'common.retry' | t }}</button>
     </p>
   }
 
   <section class="kpi-background"
-           aria-label="Indicateurs de la coopérative">
+           [attr.aria-label]="'adminDash.kpisAria' | t">
 
     <!-- Les 4 cartes KPI -->
     <div class="kpis">
@@ -33,7 +33,7 @@
 
         <div class="kpi-copy">
           <strong>{{ usersLoading() ? '…' : farmers().length }}</strong>
-          <span>Agriculteurs</span>
+          <span>{{ 'adminDash.farmers' | t }}</span>
         </div>
 
         @if (farmerTrend() !== null) {
@@ -57,7 +57,7 @@
 
         <div class="kpi-copy">
           <strong>{{ mapLoading() && orchardsLoading() ? '…' : orchardCount() }}</strong>
-          <span>Vergers enregistrés</span>
+          <span>{{ 'adminDash.orchards' | t }}</span>
         </div>
 
         <svg class="kpi-spark" viewBox="0 0 120 48"
@@ -69,7 +69,7 @@
 
       <!-- Carte 3 : Collectes -->
       <article class="kpi amber"
-               title="Tournées de collecte planifiées ou en cours">
+               [title]="'adminDash.toursHint' | t">
         <span class="kpi-icon">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 5h6l1.5 5H19a2 2 0 0 1 2 2v3h-1.2a3.5 3.5 0 0 0-6.6 0H10a4.5 4.5 0 0 0-7-2.8V7a2 2 0 0 1 2-2Zm1.5 2v3h4.4L10 7Z"/>
@@ -80,7 +80,7 @@
 
         <div class="kpi-copy">
           <strong>{{ toursLoading() ? '…' : (toursAvailable() ? activeTours().length : '—') }}</strong>
-          <span>Collectes en cours</span>
+          <span>{{ 'adminDash.activeTours' | t }}</span>
         </div>
 
         @if (tourTrend() !== null) {
@@ -105,7 +105,7 @@
 
         <div class="kpi-copy">
           <strong>{{ millsLoading() ? '…' : activeMills() }}</strong>
-          <span>Pressoirs actifs</span>
+          <span>{{ 'adminDash.activeMills' | t }}</span>
         </div>
 
         <svg class="kpi-spark" viewBox="0 0 120 48"
@@ -123,21 +123,21 @@
       <header class="panel-heading">
         <div class="panel-title">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18v-2H3Zm1-4h3v-6H4Zm5 0h3V5H9Zm5 0h3V9h-3Z"/></svg>
-          <h2>Évolution des récoltes</h2>
+          <h2>{{ 'adminDash.harvestTrend' | t }}</h2>
         </div>
-        <div class="period-chips" role="group" aria-label="Période">
+        <div class="period-chips" role="group" [attr.aria-label]="'adminDash.periodAria' | t">
           @for (option of periodOptions; track option.value) {
             <button type="button" [class.on]="period() === option.value" [attr.aria-pressed]="period() === option.value"
-                    (click)="setPeriod(option.value)">{{ option.label }}</button>
+                    (click)="setPeriod(option.value)">{{ option.label | t }}</button>
           }
         </div>
       </header>
       <div class="chart-legend">
-        <span><i class="bar-dot"></i>Quantité récoltée (T)</span>
-        <span><i class="line-dot"></i>Rendement moyen (kg/arbre)</span>
+        <span><i class="bar-dot"></i>{{ 'adminDash.harvested' | t }}</span>
+        <span><i class="line-dot"></i>{{ 'adminDash.yield' | t }}</span>
       </div>
       @if (toursLoading()) {
-        <p class="panel-empty">Chargement des données…</p>
+        <p class="panel-empty">{{ 'adminDash.loadingData' | t }}</p>
       } @else {
         <div class="chart">
           <div class="axis left" aria-hidden="true">
@@ -177,18 +177,18 @@
       <header class="panel-heading">
         <div class="panel-title">
           <svg class="outline" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3 3v4.5h4.5"/><path d="M12 7.5V12l3 2"/></svg>
-          <h2>Activités récentes</h2>
+          <h2>{{ 'adminDash.recent' | t }}</h2>
         </div>
-        <a class="see-all" routerLink="/notifications">Voir tout <span aria-hidden="true">→</span></a>
+        <a class="see-all" routerLink="/notifications">{{ 'common.seeAll' | t }} <span aria-hidden="true">→</span></a>
       </header>
       @if (usersLoading() || harvestsLoading() || toursLoading()) {
-        <p class="panel-empty">Chargement des activités…</p>
+        <p class="panel-empty">{{ 'adminDash.loadingActivities' | t }}</p>
       } @else if (activities().length) {
         <ol class="timeline">
           @for (activity of activities(); track activity.id) {
             <li [attr.data-kind]="activity.kind">
               <i class="node" aria-hidden="true"></i>
-              <time [attr.datetime]="activity.date" [title]="activity.date | date:'dd/MM/yyyy HH:mm'">{{ relativeTime(activity.date) }}</time>
+              <time [attr.datetime]="activity.date" [title]="activity.date | ldate:'dd/MM/yyyy HH:mm'">{{ relativeTime(activity.date) }}</time>
               <span class="event-icon" [attr.data-kind]="activity.kind" aria-hidden="true">
                 @switch (activity.kind) {
                   @case ('harvest') {
@@ -210,7 +210,7 @@
           }
         </ol>
       } @else {
-        <p class="panel-empty">Aucune activité récente n’est disponible.</p>
+        <p class="panel-empty">{{ 'adminDash.noActivity' | t }}</p>
       }
     </article>
   </section>
@@ -220,27 +220,27 @@
       <header class="panel-heading">
         <div class="panel-title">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="7.5" r="3.5"/><circle cx="16.5" cy="8.5" r="2.8"/><path d="M1.5 20c0-4 3.1-7 7-7s7 3 7 7Z"/><path d="M15 13.3c.5-.2 1-.3 1.5-.3 3.3 0 6 2.6 6 6.3h-5.6"/></svg>
-          <h2>Gestion des utilisateurs</h2>
+          <h2>{{ 'adminDash.users' | t }}</h2>
         </div>
         <div class="table-tools">
           <label class="search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
-            <input type="search" placeholder="Rechercher..." aria-label="Rechercher un utilisateur"
+            <input type="search" [placeholder]="'adminDash.searchPh' | t" [attr.aria-label]="'adminDash.searchUser' | t"
                    [value]="searchQuery()" (input)="setSearch($any($event.target).value)">
           </label>
           <label class="select">
-            <span class="sr-only">Filtrer par rôle</span>
+            <span class="sr-only">{{ 'adminDash.filterRole' | t }}</span>
             <select [value]="roleFilter()" (change)="setRoleFilter($any($event.target).value)">
-              <option value="ALL">Tous les rôles</option>
+              <option value="ALL">{{ 'adminDash.allRoles' | t }}</option>
               @for (role of roles; track role) { <option [value]="role">{{ roleLabel(role) }}</option> }
             </select>
           </label>
           <label class="select">
-            <span class="sr-only">Filtrer par statut</span>
+            <span class="sr-only">{{ 'adminDash.filterStatus' | t }}</span>
             <select [value]="statusFilter()" (change)="setStatusFilter($any($event.target).value)" [disabled]="!statusKnown()">
-              <option value="ALL">Tous les statuts</option>
-              <option value="ACTIVE">Actifs</option>
-              <option value="PENDING">En attente</option>
+              <option value="ALL">{{ 'adminDash.allStatuses' | t }}</option>
+              <option value="ACTIVE">{{ 'adminDash.actives' | t }}</option>
+              <option value="PENDING">{{ 'adminDash.pending' | t }}</option>
             </select>
           </label>
         </div>
@@ -248,7 +248,7 @@
       <div class="table-scroll">
         <table>
           <thead>
-            <tr><th>Nom complet</th><th>E-mail</th><th>Rôle</th><th>Statut</th><th>Date d'inscription</th><th>Actions</th></tr>
+            <tr><th>{{ 'adminDash.fullName' | t }}</th><th>{{ 'adminDash.email' | t }}</th><th>{{ 'adminDash.role' | t }}</th><th>{{ 'common.status' | t }}</th><th>{{ 'adminDash.signupDate' | t }}</th><th>{{ 'common.actions' | t }}</th></tr>
           </thead>
           <tbody>
             @for (user of pageUsers(); track user.id) {
@@ -257,42 +257,42 @@
                 <td>{{ user.email }}</td>
                 <td><span class="role-badge" [attr.data-role]="user.role">{{ roleLabel(user.role) }}</span></td>
                 <td>
-                  @if (user.enabled === true) { <span class="status active">Actif</span> }
-                  @else if (user.enabled === false) { <span class="status pending">En attente</span> }
+                  @if (user.enabled === true) { <span class="status active">{{ 'adminDash.active' | t }}</span> }
+                  @else if (user.enabled === false) { <span class="status pending">{{ 'adminDash.pending' | t }}</span> }
                   @else { <span class="status unknown">—</span> }
                 </td>
-                <td>{{ user.createdAt | date:'dd/MM/yyyy' }}</td>
+                <td>{{ user.createdAt | ldate:'dd/MM/yyyy' }}</td>
                 <td>
                   <div class="row-actions">
-                    <a routerLink="/users" [attr.aria-label]="'Consulter ' + user.fullName" title="Consulter">
+                    <a routerLink="/users" [attr.aria-label]="'adminDash.viewUser' | t: { name: user.fullName }" [title]="'adminDash.view' | t">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6 5 2.3 10.2 1.5 12 2.3 13.8 6 19 12 19s9.7-5.2 10.5-7C21.7 10.2 18 5 12 5Z"/><circle class="hole" cx="12" cy="12" r="3.6"/><circle cx="12" cy="12" r="2"/></svg>
                     </a>
-                    <a routerLink="/users" [attr.aria-label]="'Modifier ' + user.fullName" title="Modifier dans la gestion des comptes">
+                    <a routerLink="/users" [attr.aria-label]="'adminDash.editUser' | t: { name: user.fullName }" [title]="'adminDash.editInAccounts' | t">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5 10.6-10.6 3.5 3.5L7.5 20H4ZM16 4.5l1.6-1.6a1.5 1.5 0 0 1 2.1 0l1.4 1.4a1.5 1.5 0 0 1 0 2.1L19.5 8Z"/></svg>
                     </a>
-                    <a class="danger" routerLink="/users" [attr.aria-label]="'Supprimer ' + user.fullName" title="Supprimer dans la gestion des comptes">
+                    <a class="danger" routerLink="/users" [attr.aria-label]="'adminDash.deleteUser' | t: { name: user.fullName }" [title]="'adminDash.deleteInAccounts' | t">
                       <svg class="outline" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5m4-5v5"/></svg>
                     </a>
                   </div>
                 </td>
               </tr>
             } @empty {
-              <tr><td class="empty-cell" colspan="6">{{ usersLoading() ? 'Chargement des utilisateurs…' : 'Aucun utilisateur pour ces critères.' }}</td></tr>
+              <tr><td class="empty-cell" colspan="6">{{ (usersLoading() ? 'adminDash.loadingUsers' : 'adminDash.noUsers') | t }}</td></tr>
             }
           </tbody>
         </table>
       </div>
       <footer class="table-footer">
-        <span>Affichage de {{ rangeStart() }} à {{ rangeEnd() }} sur {{ filteredUsers().length }} utilisateurs</span>
-        <nav class="pagination" aria-label="Pagination">
-          <button type="button" (click)="goToPage(1)" [disabled]="currentPage() === 1" aria-label="Première page">«</button>
+        <span>{{ 'adminDash.showing' | t: { from: rangeStart(), to: rangeEnd(), total: filteredUsers().length } }}</span>
+        <nav class="pagination" [attr.aria-label]="'adminDash.pagination' | t">
+          <button type="button" (click)="goToPage(1)" [disabled]="currentPage() === 1" [attr.aria-label]="'adminDash.firstPage' | t">«</button>
           @for (page of pages(); track $index) {
             @if (page === null) { <span class="ellipsis">…</span> }
             @else {
               <button type="button" [class.current]="page === currentPage()" [attr.aria-current]="page === currentPage() ? 'page' : null" (click)="goToPage(page)">{{ page }}</button>
             }
           }
-          <button type="button" (click)="goToPage(totalPages())" [disabled]="currentPage() === totalPages()" aria-label="Dernière page">»</button>
+          <button type="button" (click)="goToPage(totalPages())" [disabled]="currentPage() === totalPages()" [attr.aria-label]="'adminDash.lastPage' | t">»</button>
         </nav>
       </footer>
     </article>
@@ -301,17 +301,17 @@
       <header class="panel-heading">
         <div class="panel-title">
           <svg class="outline" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13A8.5 8.5 0 1 1 11 3.5"/><path d="M14 2.6A8.5 8.5 0 0 1 21.4 10H14Z" class="filled"/></svg>
-          <h2>Répartition des acteurs</h2>
+          <h2>{{ 'adminDash.roleBreakdown' | t }}</h2>
         </div>
       </header>
       <div class="donut-layout">
         <div class="donut" [style.background]="roleDistribution().background" role="img"
-             [attr.aria-label]="'Répartition des rôles parmi ' + roleDistribution().total + ' comptes'">
-          <div><strong>{{ roleDistribution().total }}</strong><span>Total</span></div>
+             [attr.aria-label]="'adminDash.rolesAria' | t: { count: roleDistribution().total }">
+          <div><strong>{{ roleDistribution().total }}</strong><span>{{ 'stats.csv.total' | t }}</span></div>
         </div>
         <ul class="legend">
           @for (segment of roleDistribution().segments; track segment.label) {
-            <li><i [style.background]="segment.color"></i><span>{{ segment.label }}</span><strong>{{ segment.percent }}%</strong></li>
+            <li><i [style.background]="segment.color"></i><span>{{ segment.label }}</span><strong>{{ segment.percent | lnumber }}%</strong></li>
           }
         </ul>
       </div>

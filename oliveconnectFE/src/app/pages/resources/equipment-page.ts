@@ -1,5 +1,6 @@
+import { TranslatePipe, LocaleNumberPipe, LocaleDatePipe } from '../../i18n/i18n.pipes';
+import { enumLabel, translate } from '../../i18n/i18n.service';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -12,7 +13,7 @@ type TypeFilter = 'all' | EquipmentType;
 
 @Component({
   selector: 'app-equipment-page',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [TranslatePipe, LocaleNumberPipe, LocaleDatePipe, ReactiveFormsModule],
   templateUrl: './equipment-page.html',
   styleUrls: ['./resources-shared.css', './equipment-page.css'],
 })
@@ -23,8 +24,8 @@ export class EquipmentPage implements OnInit {
   private router = inject(Router);
 
   readonly types: { value: EquipmentType; label: string }[] = [
-    { value: 'NET', label: 'Filet' },
-    { value: 'SHAKER', label: 'Vibrateur' },
+    { value: 'NET', get label() { return enumLabel('equipmentType', 'NET'); } },
+    { value: 'SHAKER', get label() { return enumLabel('equipmentType', 'SHAKER'); } },
   ];
 
   readonly items = signal<Equipment[]>([]);
@@ -144,7 +145,7 @@ export class EquipmentPage implements OnInit {
   }
 
   remove(item: Equipment): void {
-    if (!confirm(`Supprimer « ${item.reference} » ?`)) return;
+    if (!confirm(translate('res.equipment.confirmDelete', { ref: item.reference }))) return;
     this.error.set(null);
     this.equipmentService.delete(item.id).subscribe({
       next: () => {
@@ -178,19 +179,19 @@ export class EquipmentPage implements OnInit {
       return;
     }
     if (err.status === 403) {
-      this.error.set('Accès refusé : cette page est réservée au responsable logistique et à l’administrateur.');
+      this.error.set('res.denied');
       return;
     }
     if (err.status === 0) {
-      this.error.set('Serveur injoignable. Vérifiez que le backend est démarré.');
+      this.error.set('res.unreachable');
       return;
     }
     const body = err.error;
     if (body && typeof body === 'object') {
       const message = typeof body.error === 'string' ? body.error : (Object.values(body) as string[]).join(' · ');
-      this.error.set(message || 'Une erreur est survenue.');
+      this.error.set(message || 'res.genericErr');
       return;
     }
-    this.error.set('Une erreur est survenue.');
+    this.error.set('res.genericErr');
   }
 }

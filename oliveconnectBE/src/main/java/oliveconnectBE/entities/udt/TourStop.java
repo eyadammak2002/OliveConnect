@@ -10,11 +10,7 @@ import org.springframework.data.cassandra.core.mapping.UserDefinedType;
 
 import java.util.UUID;
 
-/**
- * Étape d'une tournée, imbriquée dans les tables de tournées (remplace la table de jointure
- * harvest_request_tour_links). Contient une copie des attributs stables de la demande pour
- * afficher l'itinéraire sans jointure applicative.
- */
+
 @UserDefinedType("tour_stop")
 @Data
 @NoArgsConstructor

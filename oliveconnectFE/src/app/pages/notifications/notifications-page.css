@@ -117,6 +117,14 @@
 .type-badge { display: inline-flex; min-height: 24px; align-items: center; padding: 0 10px; border-radius: 999px; background: #f0f2ee; color: #4f5d51; font-size: 12px; font-weight: 700; }
 .type-badge[data-category='harvest'] { background: #e6f1dc; color: #2c6a35; }
 .type-badge[data-category='cancelled'] { background: #fde8e5; color: #a6332a; }
+.type-badge { gap: 6px; }
+.type-badge svg { width: 13px; height: 13px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.type-badge[data-category='tour'] { background: #e4eef8; color: #285a87; }
+.type-badge[data-category='alert'] { background: #fdf0d9; color: #8a5a12; }
+.type-badge[data-category='pressoir'] { background: #efe8f6; color: #5d3f86; }
+.type-badge[data-category='registration'] { background: #e2f3f1; color: #22675f; }
+a.notification-row { color: inherit; text-decoration: none; cursor: pointer; }
+a.notification-row:focus-visible { outline: 2px solid var(--olive); outline-offset: -2px; }
 .notification-content h3 { margin: 6px 0 3px; color: #142219; font-family: var(--font-body); font-size: 15px; font-weight: 700; }
 .notification-row:not(.unread) .notification-content h3 { font-weight: 600; }
 .notification-content p { margin: 0; color: #3f4f43; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }

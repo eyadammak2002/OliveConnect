@@ -8,9 +8,7 @@
   margin-bottom: 18px;
   padding: 30px 34px;
   border-radius: 20px;
-  background:
-    radial-gradient(ellipse at 86% 16%, rgba(161, 187, 131, .2), transparent 28%),
-    linear-gradient(118deg, #274735, #315c3f);
+  background: var(--olive-section-gradient);
   color: #fff;
 }
 

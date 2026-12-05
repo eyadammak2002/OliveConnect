@@ -1,4 +1,5 @@
 @import 'leaflet/dist/leaflet.css';
+@import './styles/olive-map.css';
 
 :root {
   /* Palette */
@@ -17,6 +18,9 @@
   --danger: #A4443A;
   --danger-soft: #F6E3E0;
   --white: #f2f7ee;
+
+  /* Bandes vertes (en-têtes de cartes, tableaux, sections et modales) : dégradé horizontal commun. */
+  --olive-section-gradient: linear-gradient(to right, #10452D 0%, #174D32 55%, #3D8041 100%);
 
   /* Typographie */
   --font-display: 'Playfair Display', Georgia, serif;

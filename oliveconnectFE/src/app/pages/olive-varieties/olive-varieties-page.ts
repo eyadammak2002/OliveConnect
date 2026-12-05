@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../i18n/i18n.pipes';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -6,7 +7,7 @@ import { OliveVarietyService } from '../../services/olive-variety.service';
 
 @Component({
   selector: 'app-olive-varieties-page',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule],
   templateUrl: './olive-varieties-page.html',
   styleUrl: './olive-varieties-page.css',
 })
@@ -67,7 +68,7 @@ export class OliveVarietiesPage implements OnInit {
 
     operation.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
-        this.success.set(id ? 'La variété a été mise à jour.' : 'La variété a été ajoutée.');
+        this.success.set(id ? 'varieties.updated' : 'varieties.added');
         this.cancelEdit();
         this.load();
       },
@@ -84,8 +85,8 @@ export class OliveVarietiesPage implements OnInit {
     }).subscribe({
       next: () => {
         this.success.set(variety.active
-          ? 'La variété a été désactivée. Elle reste conservée dans les vergers existants.'
-          : 'La variété est de nouveau disponible.');
+          ? 'varieties.disabled'
+          : 'varieties.enabled');
         this.load();
       },
       error: (error) => this.showError(error),
@@ -94,9 +95,9 @@ export class OliveVarietiesPage implements OnInit {
 
   private showError(error: { status?: number; error?: { error?: string } }): void {
     if (error.status === 0) {
-      this.error.set('Backend injoignable sur le port 8080.');
+      this.error.set('common.errors.unreachable');
     } else {
-      this.error.set(error.error?.error ?? 'Impossible de traiter le catalogue des variétés.');
+      this.error.set(error.error?.error ?? 'varieties.error');
     }
   }
 }

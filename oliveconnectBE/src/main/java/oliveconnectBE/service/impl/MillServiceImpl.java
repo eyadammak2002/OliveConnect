@@ -1,5 +1,6 @@
 package oliveconnectBE.service.impl;
 
+import oliveconnectBE.events.BusinessEventTracker;
 import oliveconnectBE.dao.MillRepository;
 import oliveconnectBE.dao.ReceiptByMillDayRepository;
 import oliveconnectBE.dto.MillCapacityRequest;
@@ -12,6 +13,8 @@ import oliveconnectBE.entities.enums.ReceiptQuality;
 import oliveconnectBE.exception.ResourceNotFoundException;
 import oliveconnectBE.mapper.MillMapper;
 import oliveconnectBE.service.interfaces.MillService;
+import oliveconnectBE.config.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -30,17 +33,20 @@ public class MillServiceImpl implements MillService {
     private final ReceiptByMillDayRepository receiptRepository;
     private final MillMapper mapper;
     private final PressoirLinkService pressoirLinks;
+    private final BusinessEventTracker tracker;
 
     public MillServiceImpl(MillRepository millRepository, ReceiptByMillDayRepository receiptRepository,
                            MillMapper mapper,
-                           PressoirLinkService pressoirLinks) {
+                           PressoirLinkService pressoirLinks, BusinessEventTracker tracker) {
         this.pressoirLinks = pressoirLinks;
+        this.tracker = tracker;
         this.millRepository = millRepository;
         this.receiptRepository = receiptRepository;
         this.mapper = mapper;
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public MillResponse create(MillRequest request) {
         Mill mill = mapper.toEntity(request);
         Instant now = Instant.now();
@@ -54,6 +60,17 @@ public class MillServiceImpl implements MillService {
         Mill saved = millRepository.save(mill);
         pressoirLinks.upsertResourceFor(saved);
         return mapper.toResponse(saved);
+    }
+
+    private static Mill snapshot(Mill mill) {
+        Mill copy = new Mill();
+        copy.setId(mill.getId());
+        copy.setName(mill.getName());
+        copy.setLocation(mill.getLocation());
+        copy.setDailyCapacityKg(mill.getDailyCapacityKg());
+        copy.setAvailableCapacityKg(mill.getAvailableCapacityKg());
+        copy.setActive(mill.isActive());
+        return copy;
     }
 
     @Override
@@ -70,8 +87,10 @@ public class MillServiceImpl implements MillService {
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public MillResponse update(UUID id, MillRequest request) {
         Mill mill = getOrThrow(id);
+        Mill before = snapshot(mill);
         mapper.apply(request, mill);
         // La capacité disponible ne peut pas dépasser la nouvelle capacité nominale.
         if (mill.getAvailableCapacityKg() > mill.getDailyCapacityKg()) {
@@ -80,24 +99,30 @@ public class MillServiceImpl implements MillService {
         }
         Mill saved = millRepository.save(mill);
         pressoirLinks.upsertResourceFor(saved);
+        tracker.millSaved(before, saved);
         return mapper.toResponse(saved);
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public void delete(UUID id) {
         millRepository.delete(getOrThrow(id));
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.ADMIN_STATS}, allEntries = true)
     public MillResponse updateCapacity(UUID id, MillCapacityRequest request) {
         Mill mill = getOrThrow(id);
         if (request.availableCapacityKg() > mill.getDailyCapacityKg()) {
             throw new IllegalArgumentException("La capacité disponible ne peut pas dépasser la capacité journalière ("
                     + mill.getDailyCapacityKg() + " kg).");
         }
+        Mill before = snapshot(mill);
         mill.setAvailableCapacityKg(request.availableCapacityKg());
         mill.setCapacityUpdatedAt(Instant.now());
-        return mapper.toResponse(millRepository.save(mill));
+        Mill saved = millRepository.save(mill);
+        tracker.millSaved(before, saved);
+        return mapper.toResponse(saved);
     }
 
     @Override

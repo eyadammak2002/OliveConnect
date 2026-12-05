@@ -1,8 +1,15 @@
 package oliveconnectBE.security;
 
+import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -21,6 +28,10 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
+    /** Origines autorisées (motifs séparés par des virgules), ex. http://localhost:4200,https://*.vercel.app */
+    @Value("${app.cors.allowed-origins}")
+    private List<String> allowedOrigins;
+
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
@@ -34,6 +45,9 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                    // Renvoi interne vers /error après une exception : la requête d'origine a déjà été autorisée.
+                    // Sans cette règle, toute erreur 500 était réécrite en 403 (le jeton n'est pas relu sur ce renvoi).
+                    .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     .requestMatchers("/ws", "/ws/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/accept-invitation",
@@ -42,6 +56,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/weather/**").hasRole("FARMER")
                     .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                    .requestMatchers(HttpMethod.PUT, "/api/auth/me/language").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/farmers/me").hasRole("FARMER")
                     .requestMatchers(HttpMethod.PUT, "/api/farmers/me").hasRole("FARMER")
                     .requestMatchers("/api/farmers", "/api/farmers/**").hasRole("ADMIN")
@@ -78,10 +93,29 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/tours/*/incidents").hasRole("TEAM_LEADER")
                         .requestMatchers(HttpMethod.PATCH, "/api/tours/*/pressoir-reception").hasRole("MILL_MANAGER")
                         .requestMatchers("/api/tours/**").denyAll()
+                        .requestMatchers(HttpMethod.GET, "/api/harvest-monitoring").hasRole("ADMIN")
+                        .requestMatchers("/api/harvest-monitoring/**").denyAll()
+                        .requestMatchers(HttpMethod.GET, "/api/collection-supervision").hasRole("ADMIN")
+                        .requestMatchers("/api/collection-supervision/**").denyAll()
+                        .requestMatchers(HttpMethod.GET, "/api/admin/sharding").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/admin/stats").hasRole("ADMIN")
+                        // Journal d'activité : lecture seule, administrateur uniquement (toute autre méthode refusée).
+                        .requestMatchers(HttpMethod.GET, "/api/admin/activity-log").hasRole("ADMIN")
+.requestMatchers("/api/admin/**").denyAll()
+                        // Le contrôleur utilise le rôle actuel du profil pour calculer le périmètre.
+                        .requestMatchers(HttpMethod.GET, "/api/stats/me").authenticated()
+                        .requestMatchers("/api/stats/**").denyAll()
                     .requestMatchers(HttpMethod.GET, "/api/olive-varieties/active").hasRole("FARMER")
                     .requestMatchers("/api/olive-varieties/**").hasRole("ADMIN")
                     .requestMatchers("/api/users/invitations", "/api/users/**").hasRole("ADMIN")
                     .anyRequest().authenticated())
+            // /api/admin/** : 401 sans authentification (403 reste la réponse par défaut des autres routes).
+            .exceptionHandling(exceptions -> exceptions
+                    .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                            PathPatternRequestMatcher.withDefaults().matcher("/api/admin/**"))
+                    .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                            PathPatternRequestMatcher.withDefaults().matcher("/api/stats/**"))
+                    .defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(), AnyRequestMatcher.INSTANCE))
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
@@ -89,13 +123,13 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration websocketConfig = new CorsConfiguration();
-        websocketConfig.setAllowedOrigins(List.of("http://localhost:4200"));
+        websocketConfig.setAllowedOriginPatterns(allowedOrigins);
         websocketConfig.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
         websocketConfig.setAllowedHeaders(List.of("*"));
         websocketConfig.setAllowCredentials(true);
 
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:4200"));
+        config.setAllowedOriginPatterns(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setExposedHeaders(List.of("Content-Disposition"));

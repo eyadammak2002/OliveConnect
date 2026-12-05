@@ -11,6 +11,7 @@ import oliveconnectBE.dao.HarvestRequestRepository;
 import oliveconnectBE.dao.HarvestRequestLookupRepository;
 import oliveconnectBE.dao.HarvestRequestQueueRepository;
 import oliveconnectBE.dao.OrchardRepository;
+import oliveconnectBE.dao.ReceiptByTourRepository;
 import oliveconnectBE.dao.TourRepository;
 import oliveconnectBE.dao.UserRepository;
 import oliveconnectBE.dto.HarvestRequestResponse;
@@ -22,11 +23,13 @@ import oliveconnectBE.entities.HarvestRequestQueue;
 import oliveconnectBE.entities.HarvestRequestQueueKey;
 import oliveconnectBE.entities.Orchard;
 import oliveconnectBE.entities.OrchardKey;
+import oliveconnectBE.entities.ReceiptByTour;
 import oliveconnectBE.entities.Tour;
+import oliveconnectBE.events.BusinessEventTracker;
+import oliveconnectBE.events.NotificationDetails;
 import oliveconnectBE.entities.User;
 import oliveconnectBE.entities.enums.HarvestRequestStatus;
 import oliveconnectBE.entities.enums.HarvestRequestType;
-import oliveconnectBE.entities.enums.Role;
 import oliveconnectBE.entities.enums.TourStatus;
 import oliveconnectBE.entities.udt.TourStop;
 import oliveconnectBE.exception.HarvestRequestNotEditableException;
@@ -56,6 +59,8 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
     private final TourRepository tourRepository;
     private final TourProjectionWriter tourProjectionWriter;
     private final NotificationService notificationService;
+    private final BusinessEventTracker tracker;
+    private final ReceiptByTourRepository receiptByTourRepository;
 
     public HarvestRequestServiceImpl(HarvestRequestRepository harvestRequestRepository,
                                      HarvestRequestLookupRepository lookupRepository,
@@ -64,7 +69,9 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
                                      UserRepository userRepository,
                                      TourRepository tourRepository,
                                      TourProjectionWriter tourProjectionWriter,
-                                     NotificationService notificationService) {
+                                     NotificationService notificationService,
+                                     BusinessEventTracker tracker,
+                                     ReceiptByTourRepository receiptByTourRepository) {
         this.harvestRequestRepository = harvestRequestRepository;
         this.lookupRepository = lookupRepository;
         this.queueRepository = queueRepository;
@@ -73,6 +80,8 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         this.tourRepository = tourRepository;
         this.tourProjectionWriter = tourProjectionWriter;
         this.notificationService = notificationService;
+        this.tracker = tracker;
+        this.receiptByTourRepository = receiptByTourRepository;
     }
 
     @Override
@@ -111,6 +120,10 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         entity.setRejectionReason(null);
         entity.setUpdatedAt(Instant.now());
         entity = saveAndIndex(entity);
+        notificationService.notifyUser(entity.getKey().getFarmerId(), "Demande de récolte validée",
+                "Votre demande de récolte pour le verger « " + orchardName(entity) + " » a été validée par la coopérative.",
+                "HARVEST_REQUEST_APPROVED", entity.getKey().getId(),
+                NotificationDetails.transition(HarvestRequestStatus.PENDING, HarvestRequestStatus.APPROVED));
         return response(entity);
     }
 
@@ -124,6 +137,12 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         entity.setRejectionReason(reason == null || reason.isBlank() ? null : reason.trim());
         entity.setUpdatedAt(Instant.now());
         entity = saveAndIndex(entity);
+        notificationService.notifyUser(entity.getKey().getFarmerId(), "Demande de récolte refusée",
+                "Votre demande de récolte pour le verger « " + orchardName(entity) + " » a été refusée."
+                        + (entity.getRejectionReason() != null ? " Motif : " + entity.getRejectionReason() + "." : ""),
+                "HARVEST_REQUEST_REJECTED", entity.getKey().getId(),
+                NotificationDetails.transition(HarvestRequestStatus.PENDING, HarvestRequestStatus.CANCELLED)
+                        .withReason(entity.getRejectionReason()));
         return response(entity);
     }
 
@@ -143,16 +162,7 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         entity.setUpdatedAt(now);
         entity = saveAndIndex(entity);
         lookupRepository.save(new HarvestRequestLookup(entity.getKey().getId(), farmerId));
-        String name = entity.getOrchardName();
-        String farmerName = entity.getFarmerName() != null ? entity.getFarmerName() : "Un agriculteur";
-        boolean urgent = entity.getRequestType() == HarvestRequestType.URGENT;
-        String title = urgent ? "Demande de récolte URGENTE" : "Nouvelle demande de récolte";
-        String message = urgent
-                ? farmerName + " demande une récolte urgente pour le verger « " + name + " ». Motif : "
-                    + entity.getUrgencyReason()
-                : "Une demande de récolte a été créée pour « " + name + " » par " + farmerName + ".";
-        notificationService.notifyRole(Role.COLLECTION_MANAGER, title, message,
-            "HARVEST_REQUEST_CREATED", entity.getKey().getId());
+        // Le responsable de collecte est notifié par le suivi des changements (BusinessEventTracker).
         return toResponse(entity);
     }
 
@@ -168,9 +178,11 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         applyExtendedReference(entity, orchard, farmerName(farmerId, DEFAULT_FARMER_NAME));
         entity.setUpdatedAt(Instant.now());
         entity = saveAndIndex(entity);
-        notificationService.notifyRole(Role.COLLECTION_MANAGER, "Demande de récolte modifiée",
-            "Une demande de récolte a été modifiée pour « " + entity.getOrchardName() + " ».",
-            "HARVEST_REQUEST_UPDATED", entity.getKey().getId());
+        notifyTeamLeader(entity.getTourId(), "Demande modifiée dans votre tournée",
+            farmerLabel(entity) + " a modifié sa demande pour le verger « " + orchardName(entity) + " » (tournée du {date}"
+                + (entity.getEstimatedQuantityKg() != null ? ", " + entity.getEstimatedQuantityKg() + " kg estimés" : "")
+                + ").",
+            "HARVEST_REQUEST_UPDATED");
         return toResponse(entity);
     }
 
@@ -178,6 +190,7 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
     public HarvestRequestResponse cancel(UUID farmerId, UUID requestId) {
         HarvestRequest entity = getOwned(farmerId, requestId);
         ensureEditable(entity);
+        UUID previousTourId = entity.getTourId();
         detachFromTour(entity);
         entity.setTourId(null);
         entity.setScheduledDate(null);
@@ -185,9 +198,10 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         entity.setStatus(HarvestRequestStatus.CANCELLED);
         entity.setUpdatedAt(Instant.now());
         entity = saveAndIndex(entity);
-        notificationService.notifyRole(Role.COLLECTION_MANAGER, "Demande de récolte annulée",
-            "Une demande de récolte a été annulée pour « " + orchardName(entity) + " ».",
-            "HARVEST_REQUEST_CANCELLED", entity.getKey().getId());
+        notifyTeamLeader(previousTourId, "Verger retiré de votre tournée",
+            farmerLabel(entity) + " a annulé sa demande : le verger « " + orchardName(entity)
+                + " » est retiré de votre tournée du {date}.",
+            "HARVEST_REQUEST_CANCELLED");
         return toResponse(entity);
     }
 
@@ -339,9 +353,13 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
         return getOwned(farmerId, requestId);
     }
 
+    /** Toute écriture de demande passe ici : table principale, file du responsable et détection des transitions. */
     public HarvestRequest saveAndIndex(HarvestRequest entity) {
+        HarvestRequest before = tracker.isTracking() && entity.getKey() != null
+                ? harvestRequestRepository.findById(entity.getKey()).orElse(null) : null;
         HarvestRequest saved = harvestRequestRepository.save(entity);
         queueRepository.save(queueEntity(saved));
+        tracker.requestSaved(before, saved);
         return saved;
     }
 
@@ -414,10 +432,47 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
                 row.getRequestType(), row.getStatus(), row.getPreferredDate(), row.getEstimatedQuantityKg(),
                 row.getNotes(), row.getUrgencyReason(), row.getKey().getCreatedAt(), row.getUpdatedAt(), row.getTourId(),
                 row.getScheduledDate(), row.getTourStatus(), row.getRejectionReason(), row.getFarmerId(), farmer,
-                row.getPreferredHour());
+                row.getPreferredHour(), receiptValidated(row.getTourId(), row.getStatus(), row.getTourStatus()));
+    }
+
+    /**
+     * Le pressoir a-t-il validé la réception de la tournée ? La réception n'existe qu'après la livraison :
+     * on ne la lit donc que pour une collecte terminée.
+     */
+    private boolean receiptValidated(UUID tourId, HarvestRequestStatus status, TourStatus tourStatus) {
+        if (tourId == null || (status != HarvestRequestStatus.COMPLETED && tourStatus != TourStatus.COMPLETED)) {
+            return false;
+        }
+        try {
+            return receiptByTourRepository.findByTour(tourId).stream().anyMatch(ReceiptByTour::deliveryValidated);
+        } catch (RuntimeException ex) {
+            return false;
+        }
     }
 
     /** Lignes antérieures à la dénormalisation : repli sur une lecture du verger. */
+    /**
+     * Prévient le chef d'équipe d'une tournée encore planifiée qu'une de ses demandes a changé.
+     * {@code messageFormat} reçoit la date de la tournée à la place de {@code {date}}.
+     */
+    private void notifyTeamLeader(UUID tourId, String title, String messageFormat, String type) {
+        if (tourId == null) return;
+        Tour tour;
+        try {
+            tour = tourRepository.findById(tourId).orElse(null);
+        } catch (RuntimeException ex) {
+            return;
+        }
+        if (tour == null || tour.getTeamLeaderId() == null || tour.getStatus() != TourStatus.PLANNED) return;
+        String day = tour.getScheduledDate() == null ? "" : java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                .format(tour.getScheduledDate().atZone(oliveconnectBE.config.ResourceTime.ZONE));
+        notificationService.notifyUser(tour.getTeamLeaderId(), title, messageFormat.replace("{date}", day), type, tourId);
+    }
+
+    private static String farmerLabel(HarvestRequest entity) {
+        return entity.getFarmerName() != null ? entity.getFarmerName() : "L'agriculteur";
+    }
+
     private String orchardName(HarvestRequest entity) {
         return entity.getOrchardName() != null ? entity.getOrchardName()
                 : orchardName(entity.getKey().getFarmerId(), entity.getOrchardId());
@@ -454,6 +509,7 @@ public class HarvestRequestServiceImpl implements HarvestRequestService {
                 entity.getRejectionReason(),
                 entity.getKey().getFarmerId(),
                 farmer,
-                entity.getPreferredHour());
+                entity.getPreferredHour(),
+                receiptValidated(entity.getTourId(), entity.getStatus(), entity.getTourStatus()));
     }
 }

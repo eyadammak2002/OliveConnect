@@ -1,3 +1,4 @@
+import { TranslatePipe, TranslateEnumPipe } from '../../i18n/i18n.pipes';
 import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
@@ -5,12 +6,25 @@ import { HarvestRequestStatus } from '../../models/harvest-request.model';
 import { MaturityStatus } from '../../models/orchard.model';
 import { OrchardMapItem, OrchardMapSearchFilters, OrchardMapStatistics } from '../../models/orchard-map.model';
 import { AuthService } from '../../services/auth.service';
+import { enumLabel, translate } from '../../i18n/i18n.service';
 import { OrchardMapService } from '../../services/orchard-map.service';
 import * as L from 'leaflet';
+import { CalendarClock, Check, Clock, LucideIconData, Ruler, Sprout, TriangleAlert, User } from 'lucide-angular';
+import { OC_MAP_COLORS, OC_POPUP_OPTIONS, createOliveMap, ocMarkerIcon, ocPopup } from '../../components/olive-map/olive-map';
+
+/** Catégorie d'affichage d'un verger (même priorité que la légende). */
+type MarkerKind = 'URGENT' | 'COMPLETED' | 'OPTIMAL' | 'PLANNED' | 'PENDING';
+const MARKER_STYLE: Record<MarkerKind, { color: string; icon: LucideIconData }> = {
+  URGENT: { color: OC_MAP_COLORS.red, icon: TriangleAlert },
+  COMPLETED: { color: OC_MAP_COLORS.green, icon: Check },
+  OPTIMAL: { color: OC_MAP_COLORS.orange, icon: Sprout },
+  PLANNED: { color: OC_MAP_COLORS.blue, icon: CalendarClock },
+  PENDING: { color: OC_MAP_COLORS.grey, icon: Clock },
+};
 
 @Component({
   selector: 'app-orchard-map-page',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe, TranslateEnumPipe, ReactiveFormsModule],
   templateUrl: './orchard-map-page.html',
   styleUrl: './orchard-map-page.css',
 })
@@ -22,7 +36,9 @@ export class OrchardMapPage implements OnInit, AfterViewInit, OnDestroy {
   private readonly mapService = inject(OrchardMapService);
   private map?: L.Map;
   private markers?: L.LayerGroup;
-  private readonly markerById = new Map<string, L.CircleMarker>();
+  private readonly markerById = new Map<string, L.Marker>();
+  readonly markerColors = Object.fromEntries(
+    Object.entries(MARKER_STYLE).map(([kind, style]) => [kind, style.color])) as Record<MarkerKind, string>;
 
   readonly allOrchards = signal<OrchardMapItem[]>([]);
   readonly orchards = signal<OrchardMapItem[]>([]);
@@ -62,12 +78,11 @@ export class OrchardMapPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.map = L.map(this.mapElement.nativeElement, { scrollWheelZoom: false })
-      .setView([34.7406, 10.7603], 9);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(this.map);
+    this.map = createOliveMap(this.mapElement.nativeElement, {
+      center: [34.7406, 10.7603],
+      zoom: 9,
+      recenter: { title: () => translate('map.recenter'), onClick: () => this.fitToMarkers() },
+    });
     this.markers = L.layerGroup().addTo(this.map);
     this.renderMarkers();
   }
@@ -139,27 +154,16 @@ export class OrchardMapPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   maturityLabel(status: MaturityStatus): string {
-    return {
-      UNKNOWN: 'Non renseignée',
-      NOT_READY: 'Pas encore mûre',
-      OPTIMAL: 'Maturité optimale',
-      URGENT: 'Urgente',
-    }[status];
+    return enumLabel('maturityStatus', status);
   }
 
   harvestLabel(status: HarvestRequestStatus | null): string {
-    if (status === null) return 'Aucune demande';
-    return {
-      PENDING: 'En attente',
-      APPROVED: 'Approuvée',
-      SCHEDULED: 'Planifiée',
-      CANCELLED: 'Annulée',
-      COMPLETED: 'Terminée',
-    }[status];
+    if (status === null) return translate('map.noRequest');
+    return enumLabel('requestStatus', status);
   }
 
   coordinateLabel(value: number | null): string {
-    return value === null ? 'Non renseignée' : value.toFixed(6);
+    return value === null ? translate('common.notProvided') : value.toFixed(6);
   }
 
   googleMapsDirectionsUrl(orchard: OrchardMapItem): string | null {
@@ -180,44 +184,61 @@ export class OrchardMapPage implements OnInit, AfterViewInit, OnDestroy {
     this.markerById.clear();
     const located = this.locatedOrchards();
     for (const orchard of located) {
-      const color = this.markerColor(orchard);
-      const marker = L.circleMarker([orchard.latitude!, orchard.longitude!], {
-        radius: 11,
-        color,
-        weight: 3,
-        fillColor: color,
-        fillOpacity: 1,
+      const style = MARKER_STYLE[this.markerKind(orchard)];
+      const marker = L.marker([orchard.latitude!, orchard.longitude!], {
+        icon: ocMarkerIcon({ color: style.color, icon: style.icon }),
+        title: orchard.orchardName,
+        alt: orchard.orchardName,
+        riseOnHover: true,
       });
-      const popup = document.createElement('div');
-      const title = document.createElement('strong');
-      title.textContent = orchard.orchardName;
-      const location = document.createElement('div');
-      location.textContent = `${orchard.farmerName} · ${this.harvestLabel(orchard.harvestStatus)}`;
-      popup.append(title, location);
-      marker.bindPopup(popup);
+      marker.bindPopup(() => this.popup(orchard, style.color, style.icon), OC_POPUP_OPTIONS);
       marker.on('click', () => this.selectOrchard(orchard));
       marker.addTo(this.markers);
       this.markerById.set(orchard.id, marker);
     }
+    this.fitToMarkers();
+  }
+
+  private fitToMarkers(): void {
+    if (!this.map) return;
+    const located = this.locatedOrchards();
     if (located.length === 1) {
-      this.map.setView([located[0].latitude!, located[0].longitude!], 13);
+      this.map.setView([located[0].latitude!, located[0].longitude!], 15);
     } else if (located.length > 1) {
       this.map.fitBounds(L.latLngBounds(located.map((orchard) =>
-        [orchard.latitude!, orchard.longitude!] as L.LatLngTuple)), { padding: [28, 28], maxZoom: 13 });
+        [orchard.latitude!, orchard.longitude!] as L.LatLngTuple)), { padding: [48, 48], maxZoom: 15 });
     }
   }
 
-  private markerColor(orchard: OrchardMapItem): string {
-    if (orchard.urgentAlert) return '#c0392b';
-    if (orchard.harvestStatus === 'COMPLETED') return '#2e7d32';
-    if (orchard.maturityStatus === 'OPTIMAL') return '#e28b22';
-    if (orchard.harvestStatus === 'APPROVED' || orchard.harvestStatus === 'SCHEDULED') return '#2474b5';
-    return '#7b8288';
+  private popup(orchard: OrchardMapItem, color: string, icon: LucideIconData): HTMLElement {
+    const rows = [
+      { icon: User, label: translate('map.farmer'), value: orchard.farmerName },
+      { icon: Sprout, label: translate('map.maturity'), value: this.maturityLabel(orchard.maturityStatus) },
+    ];
+    if (orchard.oliveVarieties) rows.push({ icon: Sprout, label: translate('map.varieties'), value: orchard.oliveVarieties });
+    if (Number.isFinite(orchard.area)) rows.push({ icon: Ruler, label: translate('map.surface'), value: `${orchard.area} ha` });
+    return ocPopup({
+      kicker: translate('map.orchard'),
+      title: orchard.orchardName,
+      color,
+      icon,
+      badge: { label: this.harvestLabel(orchard.harvestStatus), color },
+      rows,
+      footer: orchard.urgentAlert ? (orchard.alerts.length ? orchard.alerts.join(' · ') : translate('map.urgentAlert')) : undefined,
+    });
+  }
+
+  private markerKind(orchard: OrchardMapItem): MarkerKind {
+    if (orchard.urgentAlert) return 'URGENT';
+    if (orchard.harvestStatus === 'COMPLETED') return 'COMPLETED';
+    if (orchard.maturityStatus === 'OPTIMAL') return 'OPTIMAL';
+    if (orchard.harvestStatus === 'APPROVED' || orchard.harvestStatus === 'SCHEDULED') return 'PLANNED';
+    return 'PENDING';
   }
 
   private showError(error: { status?: number }): void {
     this.error.set(error.status === 0
-      ? 'Backend injoignable sur le port 8080.'
-      : 'Impossible de charger les données de la carte.');
+      ? 'common.errors.unreachable'
+      : 'map.errLoad');
   }
 }
