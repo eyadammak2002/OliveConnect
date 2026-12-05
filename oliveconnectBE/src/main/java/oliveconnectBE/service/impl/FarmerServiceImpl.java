@@ -14,6 +14,8 @@ import oliveconnectBE.entities.User;
 import oliveconnectBE.entities.enums.Role;
 import oliveconnectBE.exception.ResourceNotFoundException;
 import oliveconnectBE.service.interfaces.FarmerService;
+import oliveconnectBE.config.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -48,6 +50,7 @@ public class FarmerServiceImpl implements FarmerService {
     }
 
     @Override
+    @CacheEvict(cacheNames = CacheConfig.ADMIN_STATS, allEntries = true)
     public FarmerProfileResponse updateMine(UUID userId, FarmerProfileRequest request) {
         return update(userId, request);
     }
@@ -68,6 +71,7 @@ public class FarmerServiceImpl implements FarmerService {
     }
 
     @Override
+    @CacheEvict(cacheNames = CacheConfig.ADMIN_STATS, allEntries = true)
     public FarmerProfileResponse update(UUID farmerId, FarmerProfileRequest request) {
         User user = getFarmer(farmerId);
         Farmer farmer = farmerRepository.findById(farmerId)

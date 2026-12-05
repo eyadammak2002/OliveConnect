@@ -39,6 +39,8 @@ import oliveconnectBE.entities.udt.TourStop;
 import oliveconnectBE.exception.InvalidStatsQueryException;
 import oliveconnectBE.service.interfaces.AdminStatsService;
 import org.springframework.beans.factory.annotation.Value;
+import oliveconnectBE.config.CacheConfig;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.time.DayOfWeek;
@@ -135,12 +137,22 @@ public class AdminStatsServiceImpl implements AdminStatsService {
         this.loadThreshold = loadThreshold;
     }
 
+    /**
+     * Mis en cache ({@value CacheConfig#ADMIN_STATS}) : la clé contient le jour courant et la langue, partagée avec
+     * {@link #stats(String, String, String, String, UUID, LocalDate)} (appel interne, non intercepté).
+     */
     @Override
+    @Cacheable(cacheNames = CacheConfig.ADMIN_STATS,
+            key = "T(oliveconnectBE.service.impl.AdminStatsServiceImpl).cacheKey(#period, #from, #to, #granularity, #millId, "
+                    + "T(java.time.LocalDate).now(T(oliveconnectBE.config.ResourceTime).ZONE))")
     public AdminStatsResponse stats(String period, String from, String to, String granularity, UUID millId) {
         return stats(period, from, to, granularity, millId, LocalDate.now(ResourceTime.ZONE));
     }
 
-    AdminStatsResponse stats(String period, String from, String to, String granularity, UUID millId, LocalDate today) {
+    /** Statistiques de la coopérative au jour {@code today} (utilisé aussi par les statistiques par rôle). */
+    @Cacheable(cacheNames = CacheConfig.ADMIN_STATS,
+            key = "T(oliveconnectBE.service.impl.AdminStatsServiceImpl).cacheKey(#period, #from, #to, #granularity, #millId, #today)")
+    public AdminStatsResponse stats(String period, String from, String to, String granularity, UUID millId, LocalDate today) {
         StatsPeriodDTO range = resolvePeriod(period, from, to, granularity, today);
 
         List<Mill> allMills = new ArrayList<>();
@@ -181,6 +193,19 @@ public class AdminStatsServiceImpl implements AdminStatsService {
                 activity(tours, previousTours, receipts, previousReceipts, buckets, previousBuckets),
                 orchardStats, pressoirs, quality, collectes,
                 insights(kpis, orchardStats, pressoirs, quality, collectes, receipts));
+    }
+
+    /**
+     * Clé du cache des statistiques : paramètres normalisés, jour courant (les périodes relatives en dépendent) et
+     * langue (libellés des insights calculés par le serveur). Ex. {@code season|-|-|-|-|2026-12-04|fr}.
+     */
+    public static String cacheKey(String period, String from, String to, String granularity, UUID millId, LocalDate today) {
+        return String.join("|", norm(period), norm(from), norm(to), norm(granularity),
+                millId == null ? "-" : millId.toString(), String.valueOf(today), oliveconnectBE.config.Lang.en() ? "en" : "fr");
+    }
+
+    private static String norm(String value) {
+        return value == null || value.isBlank() ? "-" : value.trim().toLowerCase(Locale.ROOT);
     }
 
     /* ---------- Période ---------- */

@@ -12,6 +12,9 @@ import oliveconnectBE.entities.OrchardKey;
 import oliveconnectBE.exception.ResourceNotFoundException;
 import oliveconnectBE.service.interfaces.OrchardService;
 import oliveconnectBE.service.interfaces.OliveVarietyService;
+import oliveconnectBE.config.CacheConfig;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -47,6 +50,7 @@ public class OrchardServiceImpl implements OrchardService {
     }
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.PUBLIC_ORCHARDS, key = "'all'")
     public List<PublicOrchardResponse> findPublic() {
         return orchardRepository.findAll().stream()
                 .filter(orchard -> orchard.getOrchardStatus() != oliveconnectBE.entities.enums.OrchardStatus.INACTIVE)
@@ -82,6 +86,7 @@ public class OrchardServiceImpl implements OrchardService {
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.PUBLIC_ORCHARDS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public OrchardResponse create(UUID farmerId, OrchardRequest request) {
         Instant now = Instant.now();
         Orchard orchard = new Orchard();
@@ -96,6 +101,7 @@ public class OrchardServiceImpl implements OrchardService {
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.PUBLIC_ORCHARDS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public OrchardResponse update(UUID farmerId, UUID orchardId, OrchardRequest request) {
         Orchard orchard = getOwned(farmerId, orchardId);
         Orchard before = tracker.isTracking() ? orchardRepository.findById(orchard.getKey()).orElse(null) : null;
@@ -110,6 +116,7 @@ public class OrchardServiceImpl implements OrchardService {
     }
 
     @Override
+    @CacheEvict(cacheNames = {CacheConfig.PUBLIC_STATS, CacheConfig.PUBLIC_ORCHARDS, CacheConfig.ADMIN_STATS}, allEntries = true)
     public void delete(UUID farmerId, UUID orchardId) {
         Orchard orchard = getOwned(farmerId, orchardId);
         orchardRepository.delete(orchard);
