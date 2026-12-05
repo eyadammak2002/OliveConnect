@@ -1,4 +1,3 @@
-import { API_BASE_URL } from '../api.config';
 import { Injectable, inject, signal } from '@angular/core';
 import { Route, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -8,13 +7,14 @@ import { Observable, tap } from 'rxjs';
 import { NotificationItem } from '../models/notification.model';
 import { AuthService } from './auth.service';
 import { notificationRoute } from '../models/notification-display';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly apiUrl = `${API_BASE_URL}/api/notifications/me`;
+  private readonly apiUrl = environment.apiUrl + '/api/notifications/me';
   private client: Client | null = null;
 
   readonly items = signal<NotificationItem[]>([]);
@@ -29,7 +29,7 @@ export class NotificationsService {
 
     this.loadUnreadCount().subscribe();
     const client = new Client({
-      webSocketFactory: () => new SockJS(`${API_BASE_URL}/ws`) as unknown as WebSocket,
+      webSocketFactory: () => new SockJS(environment.apiUrl + '/ws') as unknown as WebSocket,
       connectHeaders: { Authorization: `Bearer ${token}` },
       reconnectDelay: 5000,
       onConnect: () => {

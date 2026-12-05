@@ -1,13 +1,13 @@
-import { API_BASE_URL } from '../api.config';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { HarvestRequest, HarvestRequestSubmission, DayAvailability, DaySlot } from '../models/harvest-request.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class HarvestRequestService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = `${API_BASE_URL}/api/harvest-requests`;
+  private readonly apiUrl = environment.apiUrl + '/api/harvest-requests';
 
   findMine(): Observable<HarvestRequest[]> {
     return this.http.get<HarvestRequest[]>(`${this.apiUrl}/my`);

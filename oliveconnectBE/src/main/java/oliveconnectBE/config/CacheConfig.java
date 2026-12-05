@@ -18,6 +18,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.data.redis.cache.CacheKeyPrefix;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.data.redis.cache.RedisCacheWriter;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.serializer.JacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext.SerializationPair;
@@ -102,7 +103,41 @@ public class CacheConfig implements CachingConfigurer {
                         .computePrefixWith(CacheKeyPrefix.prefixed(KEY_PREFIX)))
                 .disableCreateOnMissingCache();
         types.forEach((name, type) -> builder.withCacheConfiguration(name, configuration(TTLS.get(name), mapper, type)));
-        return builder.build();
+        RedisCacheManager built = builder.build();
+        return new RedisCacheManager(RedisCacheWriter.nonLockingRedisCacheWriter(connectionFactory),
+                built.getDefaultCacheConfiguration(), types.keySet().stream().collect(java.util.stream.Collectors.toMap(
+                        n -> n, n -> configuration(TTLS.get(n), mapper, types.get(n)))), false) {
+            @Override
+            protected Cache decorateCache(Cache cache) {
+                return new HitMissLoggingCache(cache);
+            }
+        };
+    }
+
+    /** Journalise HIT/MISS de chaque lecture (niveau INFO) pour vérifier que Redis sert bien le cache. */
+    static final class HitMissLoggingCache implements Cache {
+        private final Cache delegate;
+
+        HitMissLoggingCache(Cache delegate) { this.delegate = delegate; }
+
+        @Override public String getName() { return delegate.getName(); }
+        @Override public Object getNativeCache() { return delegate.getNativeCache(); }
+
+        @Override
+        public ValueWrapper get(Object key) {
+            ValueWrapper value = delegate.get(key);
+            log.info("[Cache] {} {} ({})", value == null ? "MISS" : "HIT", delegate.getName(), key);
+            return value;
+        }
+
+        @Override public <T> T get(Object key, Class<T> type) { return delegate.get(key, type); }
+        @Override public <T> T get(Object key, java.util.concurrent.Callable<T> loader) { return delegate.get(key, loader); }
+        @Override public void put(Object key, Object value) { delegate.put(key, value); }
+        @Override public ValueWrapper putIfAbsent(Object key, Object value) { return delegate.putIfAbsent(key, value); }
+        @Override public void evict(Object key) { delegate.evict(key); }
+        @Override public boolean evictIfPresent(Object key) { return delegate.evictIfPresent(key); }
+        @Override public void clear() { delegate.clear(); }
+        @Override public boolean invalidate() { return delegate.invalidate(); }
     }
 
     /**

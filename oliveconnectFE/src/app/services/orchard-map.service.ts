@@ -1,4 +1,3 @@
-import { API_BASE_URL } from '../api.config';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -7,11 +6,12 @@ import {
   OrchardMapSearchFilters,
   OrchardMapStatistics,
 } from '../models/orchard-map.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class OrchardMapService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = `${API_BASE_URL}/api/orchards/map`;
+  private readonly apiUrl = environment.apiUrl + '/api/orchards/map';
 
   findAll(): Observable<OrchardMapItem[]> {
     return this.http.get<OrchardMapItem[]>(this.apiUrl);

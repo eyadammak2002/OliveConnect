@@ -1,15 +1,15 @@
-import { API_BASE_URL } from '../api.config';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { RegistrationRequest, Role, User, UserCreateRequest, UserUpdateRequest } from '../models/user.model';
 import { UserInvitationRequest } from '../models/user.model';
 import { MessageResponse } from '../models/auth.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
   private http = inject(HttpClient);
-  private apiUrl = `${API_BASE_URL}/api/users`;
+  private apiUrl = environment.apiUrl + '/api/users';
 
   findAll(): Observable<User[]> {
     return this.http.get<User[]>(this.apiUrl);

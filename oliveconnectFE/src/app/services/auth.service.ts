@@ -1,4 +1,3 @@
-import { API_BASE_URL } from '../api.config';
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, of, tap, throwError } from 'rxjs';
@@ -11,12 +10,13 @@ import {
   RegistrationRequestSubmission,
 } from '../models/auth.model';
 import { I18nService } from '../i18n/i18n.service';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly i18n = inject(I18nService);
-  private readonly apiUrl = `${API_BASE_URL}/api/auth`;
+  private readonly apiUrl = environment.apiUrl + '/api/auth';
   private readonly userState = signal<AuthUser | null>(null);
 
   readonly currentUser = this.userState.asReadonly();

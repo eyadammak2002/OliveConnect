@@ -1,13 +1,13 @@
-import { API_BASE_URL } from '../api.config';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { OliveVariety, OliveVarietyRequest } from '../models/olive-variety.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class OliveVarietyService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = `${API_BASE_URL}/api/olive-varieties`;
+  private readonly apiUrl = environment.apiUrl + '/api/olive-varieties';
 
   findAll(): Observable<OliveVariety[]> {
     return this.http.get<OliveVariety[]>(this.apiUrl);
