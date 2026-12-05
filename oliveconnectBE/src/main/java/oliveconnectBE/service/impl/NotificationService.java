@@ -66,7 +66,6 @@ public class NotificationService {
         this.businessMetrics = businessMetrics;
     }
 
-    // =====================================================================================  consultation
 
     public List<NotificationResponse> findForUser(UUID userId) {
         return mine(userId).stream().map(this::toResponse).toList();
