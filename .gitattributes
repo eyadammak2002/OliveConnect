@@ -7,3 +7,5 @@ Dockerfile*          text eol=lf
 *.py                 text eol=lf
 nginx.conf           text eol=lf
 .trivyignore         text eol=lf
+
+# Test du déploiement automatique Render (After CI Checks Pass) : commentaire sans effet.
