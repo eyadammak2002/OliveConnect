@@ -138,7 +138,8 @@ pipeline {
               oliveconnectBE/src oliveconnectFE/src oliveconnect-ai/app.py oliveconnect-ai/download_model.py
             # SonarQube ignore les suppressions « nosemgrep » du SARIF : on retire ces résultats (déjà relus et justifiés dans
             # le code) avant l'import ; la liste reste dans reports/semgrep/semgrep.suppressed.json (audit).
-            python -I security/semgrep/filter_sarif.py reports/semgrep/semgrep.sarif
+            docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src python:3.11-slim \
+              python -I security/semgrep/filter_sarif.py reports/semgrep/semgrep.sarif
           '''
         }
       }
