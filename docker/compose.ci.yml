@@ -1,0 +1,69 @@
+# Pile CI ÉPHÉMÈRE pour GitHub Actions : Jenkins + SonarQube Community Build + PostgreSQL.
+# Rien n'est exposé hors de la machine (ports liés à 127.0.0.1). Tout est détruit à la fin du job.
+# Variables attendues : DOCKER_GID, JENKINS_ADMIN_PASSWORD, SONAR_DB_PASSWORD, SONAR_TOKEN (après amorçage), REPO_SRC
+name: oliveconnect-ci
+
+services:
+  sonarqube-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:?manquant}
+      POSTGRES_DB: sonar
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonar -d sonar"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [cicd]
+    mem_limit: 384m
+
+  sonarqube:
+    image: sonarqube:community
+    depends_on:
+      sonarqube-db:
+        condition: service_healthy
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonarqube-db:5432/sonar
+      SONAR_JDBC_USERNAME: sonar
+      # Le webhook vers Jenkins vise un hôte interne du réseau Docker : la validation anti-SSRF le refuserait.
+      SONAR_VALIDATE_WEBHOOKS: "false"
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:?manquant}
+      SONAR_WEB_JAVAOPTS: "-Xmx512m -Xms128m"
+      SONAR_CE_JAVAOPTS: "-Xmx768m -Xms128m"
+      SONAR_SEARCH_JAVAOPTS: "-Xmx512m -Xms512m"
+    ports: ["127.0.0.1:9000:9000"]
+    networks: [cicd]
+    mem_limit: 2800m
+
+  jenkins:
+    build:
+      context: ./jenkins
+    image: oliveconnect/jenkins:lts
+    group_add: ["${DOCKER_GID:?manquant}"]
+    environment:
+      JENKINS_HOME: /opt/jenkins/home
+      CASC_JENKINS_CONFIG: /casc/ci.yaml
+      JENKINS_URL: http://127.0.0.1:8080/
+      JENKINS_ADMIN_ID: admin
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?manquant}
+      SONAR_TOKEN: ${SONAR_TOKEN:-not-set-yet}
+      CI_EPHEMERAL: "true"
+      # Le code à construire est monté depuis le runner (file:///repo-src) : autoriser ce checkout local, CI éphémère uniquement.
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Xmx1g -Xms256m -Dhudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true"
+      SONAR_ANALYZE_ALL: "true"
+    volumes:
+      - /opt/jenkins/home:/opt/jenkins/home
+      - /opt/jenkins/cache:/opt/jenkins/cache
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./jenkins/casc:/casc:ro
+      # Dépôt monté en lecture seule appartenant à un autre UID : autoriser git (CI éphémère uniquement).
+      - ./jenkins/casc/gitconfig-ci:/etc/gitconfig:ro
+      - ${REPO_SRC:?manquant}:/repo-src:ro
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [cicd]
+    mem_limit: 2g
+
+networks:
+  cicd:
+    name: cicd-net

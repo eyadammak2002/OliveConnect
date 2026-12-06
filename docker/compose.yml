@@ -1,0 +1,115 @@
+# Pile CI/CD OliveConnect : Jenkins + SonarQube Community Build + PostgreSQL + Caddy (HTTPS auto).
+# Cible : VM Oracle Cloud Always Free (Ubuntu 24.04, ARM64). Aucune dépendance payante.
+# Usage (sur la VM) :  cd docker && cp .env.example .env && nano .env && docker compose up -d --build
+#
+# Seul Caddy publie des ports (80/443). Jenkins, SonarQube et PostgreSQL restent sur le réseau interne.
+
+name: oliveconnect-cicd
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      JENKINS_DOMAIN: ${JENKINS_DOMAIN:?JENKINS_DOMAIN manquant}
+      SONAR_DOMAIN: ${SONAR_DOMAIN:?SONAR_DOMAIN manquant}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL manquant}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - jenkins
+      - sonarqube
+    networks: [cicd]
+    mem_limit: 128m
+    security_opt: ["no-new-privileges:true"]
+
+  jenkins:
+    build:
+      context: ./jenkins
+    image: oliveconnect/jenkins:lts
+    restart: unless-stopped
+    # Le socket Docker permet de lancer les étapes du pipeline dans des conteneurs (maven, node, trivy, semgrep, zap).
+    # ATTENTION : l'accès au socket équivaut à root sur la VM -> voir docs/devsecops/JENKINS.md (section Risques).
+    group_add:
+      - "${DOCKER_GID:?DOCKER_GID manquant (stat -c %g /var/run/docker.sock)}"
+    environment:
+      # Chemin IDENTIQUE dans le conteneur et sur l'hôte : indispensable pour que « agent { docker } »
+      # monte correctement le workspace dans les conteneurs d'étape.
+      JENKINS_HOME: /opt/jenkins/home
+      JENKINS_URL: https://${JENKINS_DOMAIN}/
+      JENKINS_ADMIN_ID: ${JENKINS_ADMIN_ID:-admin}
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?JENKINS_ADMIN_PASSWORD manquant}
+      GITHUB_OWNER: ${GITHUB_OWNER:?GITHUB_OWNER manquant}
+      GITHUB_REPO: ${GITHUB_REPO:?GITHUB_REPO manquant}
+      GITHUB_USER: ${GITHUB_USER:?GITHUB_USER manquant}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:?GITHUB_TOKEN manquant}
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+      SONAR_HOST_URL_PUBLIC: https://${SONAR_DOMAIN}
+    volumes:
+      - /opt/jenkins/home:/opt/jenkins/home
+      - /opt/jenkins/cache:/opt/jenkins/cache
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./jenkins/casc:/casc:ro
+    networks: [cicd]
+    mem_limit: 3g
+    security_opt: ["no-new-privileges:true"]
+
+  sonarqube:
+    image: sonarqube:community
+    restart: unless-stopped
+    depends_on:
+      sonarqube-db:
+        condition: service_healthy
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonarqube-db:5432/sonar
+      SONAR_JDBC_USERNAME: sonar
+      # Le webhook vers Jenkins vise un hôte interne du réseau Docker : la validation anti-SSRF le refuserait.
+      SONAR_VALIDATE_WEBHOOKS: "false"
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:?SONAR_DB_PASSWORD manquant}
+      # Mémoire réduite pour tenir dans 12 Go avec Jenkins et les builds.
+      SONAR_WEB_JAVAOPTS: "-Xmx768m -Xms256m"
+      SONAR_CE_JAVAOPTS: "-Xmx768m -Xms256m"
+      SONAR_SEARCH_JAVAOPTS: "-Xmx768m -Xms768m"
+      SONAR_WEB_CONTEXT: /
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    networks: [cicd]
+    mem_limit: 3500m
+    security_opt: ["no-new-privileges:true"]
+
+  sonarqube-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:?SONAR_DB_PASSWORD manquant}
+      POSTGRES_DB: sonar
+    volumes:
+      - sonarqube_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonar -d sonar"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [cicd]
+    mem_limit: 512m
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  cicd:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+  sonarqube_db:
