@@ -27,8 +27,8 @@ GATE=OliveConnect
 curl -fsS -u "$AUTH" -X POST "$SONAR/api/qualitygates/create" -d name=$GATE >/dev/null
 cond() { curl -fsS -u "$AUTH" -X POST "$SONAR/api/qualitygates/create_condition" -d gateName=$GATE -d metric="$1" -d op="$2" -d error="$3" >/dev/null; }
 # Notes : 1=A 2=B 3=C 4=D 5=E ; « GT 2 » = échec si la note est pire que B.
-cond reliability_rating GT 3
-cond security_rating GT 3
+cond reliability_rating GT 2
+cond security_rating GT 2
 cond duplicated_lines_density GT 20
 curl -fsS -u "$AUTH" -X POST "$SONAR/api/qualitygates/set_as_default" -d name=$GATE >/dev/null
 

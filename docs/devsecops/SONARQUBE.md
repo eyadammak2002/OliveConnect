@@ -12,19 +12,19 @@
 
 Semgrep s'exécute **avant** SonarQube : son SARIF est importé comme « issues externes » (`sonar.sarifReportPaths`).
 
-## 2. Quality Gate « OliveConnect » (phase 1 : seuil C)
+## 2. Quality Gate « OliveConnect » (seuil B depuis la correction des 4 bugs)
 
-Défini dans `start-sonarqube.sh`. Notes SonarQube : 1 = A, 2 = B, 3 = C, 4 = D, 5 = E. « GT 3 » = échec si la note est **pire que C**.
+Défini dans `start-sonarqube.sh`. Notes SonarQube : 1 = A, 2 = B, 3 = C, 4 = D, 5 = E. « GT 2 » = échec si la note est **pire que B**.
 
 | Condition | Seuil d'échec |
 |---|---|
-| Note de fiabilité (bugs) | pire que C |
-| **Note de sécurité (vulnérabilités)** | pire que C |
+| Note de fiabilité (bugs) | pire que B |
+| **Note de sécurité (vulnérabilités)** | pire que B |
 | Densité de lignes dupliquées | > 20 % |
 
 **Décision (2026-12-06)** : seuil C en phase 1 pour ne pas bloquer systématiquement les builds sur la dette existante, **sans cesser de corriger les vulnérabilités**. Le gate de **sécurité** (Trivy + Semgrep, voir `SECURITY.md`) reste, lui, strict : toute vulnérabilité HIGH/CRITICAL corrigeable bloque.
 
-**Plan de resserrement** : passer à B (« GT 2 ») quand les 4 bugs ouverts sont corrigés ; ajouter ensuite une condition de couverture sur le code nouveau (la couverture globale est de 43 %).
+**Resserrement fait** : seuil C en phase 1, passé à B (« GT 2 ») après correction des 4 bugs (PR #55 : fiabilité A, sécurité A, 0 bug, 0 vulnérabilité mesurés). Prochaine étape possible : une condition de couverture sur le code nouveau (la couverture globale est de 43 %).
 
 ## 3. Résultat de référence (run n°6, 2026-12-06)
 
