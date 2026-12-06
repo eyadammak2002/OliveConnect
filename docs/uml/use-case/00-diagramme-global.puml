@@ -23,40 +23,63 @@ skinparam rectangle {
   FontStyle bold
 }
 
-actor "Agriculteur" as AGR
 actor "Visiteur" as VIS
+actor "//Utilisateur authentifié//" as UA
+actor "Agriculteur" as AGR
 actor "Responsable de collecte" as RC
-actor "Administrateur" as ADM
-actor "Responsable du pressoir" as RP
 actor "Chef d'équipe de récolte" as CE
+actor "Responsable du pressoir" as RP
 actor "Responsable logistique" as RL
+actor "Administrateur" as ADM
+
+AGR -up-|> UA
+RC -up-|> UA
+CE -up-|> UA
+RP -up-|> UA
+RL -up-|> UA
+ADM -up-|> UA
 
 rectangle "OliveConnect" {
-  usecase "Déclarer et suivre les récoltes" as G03
-  usecase "Gérer les vergers" as G02
-  usecase "Gérer les alertes terrain" as G04
-  usecase "Gérer les comptes utilisateurs" as G01
-  usecase "Planifier les tournées" as G05
+  usecase "Consulter la carte publique" as G11
+  usecase "Demander son inscription" as G12
+  usecase "S'authentifier" as G13
   usecase "Consulter les indicateurs de performance" as G09
-  usecase "Administrer la plateforme" as G10
-  usecase "Réceptionner les olives au pressoir" as G08
+  usecase "Gérer ses vergers" as G15
+  usecase "Déclarer une récolte" as G16
+  usecase "Suivre ses demandes de récolte" as G17
+  usecase "Signaler une alerte terrain" as G18
+  usecase "Valider les demandes de récolte" as G20
+  usecase "Planifier les tournées" as G05
+  usecase "Affecter les ressources" as G24
+  usecase "Traiter les alertes terrain" as G19
   usecase "Superviser la récolte terrain" as G07
+  usecase "Signaler un incident terrain" as G21
+  usecase "Réceptionner les olives au pressoir" as G08
   usecase "Gérer les ressources" as G06
+  usecase "Gérer les comptes utilisateurs" as G01
+  usecase "Gérer les variétés d'olives" as G22
+  usecase "Consulter le journal d'activité" as G23
+
+  G05 ..> G24 : <<include>>
+  G07 <.. G21 : <<extend>>
+  G08 <.. G21 : <<extend>>
 }
 
-AGR -- G03
-AGR -- G02
-AGR -- G04
-VIS -- G02
-VIS -- G01
-RC -- G04
+VIS -- G11
+VIS -- G12
+UA -- G13
+UA -- G09
+AGR -- G15
+AGR -- G16
+AGR -- G17
+AGR -- G18
+RC -- G20
 RC -- G05
-RC -- G09
-ADM -- G01
-ADM -- G09
-ADM -- G10
-RP -- G09
-RP -- G08
+RC -- G19
 CE -- G07
+RP -- G08
 RL -- G06
+ADM -- G01
+ADM -- G22
+ADM -- G23
 @enduml

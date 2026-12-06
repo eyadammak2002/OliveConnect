@@ -1,0 +1,232 @@
+@startuml diagramme-classes-entites
+' Source éditable du diagramme de classes des entités OliveConnect (version française).
+' Rendu « entreprise » (PNG + SVG) : python tools/render_class_diagram.py
+' Aperçu PlantUML : java -jar plantuml.jar -charset UTF-8 -tsvg diagramme-classes-entites.puml
+' Les types techniques (UUID, String, Boolean, Instant, LocalDate, Double, Integer, Map)
+' et les énumérations Java (UserRole, TourStatus, HarvestRequestType, HarvestRequestStatus) ne sont pas traduits.
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #DCE5C8
+  BorderColor #3A3F44
+  ArrowColor #3A3F44
+}
+skinparam package {
+  BackgroundColor #FAFAF5
+  BorderColor #556B2F
+  FontColor #3B4A1F
+}
+
+title OLIVECONNECT — DIAGRAMME DE CLASSES DES ENTITÉS
+
+package "Utilisateurs et authentification" as P1 {
+  class Utilisateur {
+    id : UUID
+    courriel : String
+    nomComplet : String
+    rôle : UserRole
+    actif : Boolean
+  }
+  class Agriculteur {
+    idUtilisateur : UUID
+    téléphone : String
+    adresse : String
+  }
+  class Notification {
+    id : UUID
+    idUtilisateur : UUID
+    typeEntité : String
+    idEntité : UUID
+  }
+  class DemandeInscription {
+    id : UUID
+    courriel : String
+    statut : String
+  }
+  class JetonInvitation {
+    id : UUID
+    jeton : String
+    dateExpiration : Instant
+  }
+}
+
+package "Gestion agricole" as P2 {
+  class Verger {
+    clé : CléVerger
+    nom : String
+    latitude : Double
+    longitude : Double
+    nomVariétéOlive : String
+  }
+  class CléVerger {
+    idAgriculteur : UUID
+    id : UUID
+  }
+  class VariétéOlive {
+    id : UUID
+    nom : String
+  }
+  class Diagnostic {
+    idAgriculteur : UUID
+    idVerger : UUID
+    maladie : String
+    confiance : Double
+    dateCréation : Instant
+  }
+  class RésuméAlerte <<(U,#B8A15A) UDT>> {
+    idDiagnostic : UUID
+    maladie : String
+    dateCréation : Instant
+  }
+}
+
+package "Gestion des récoltes" as P3 {
+  class DemandeRécolte {
+    clé : CléDemandeRécolte
+    idVerger : UUID
+    typeDemande : HarvestRequestType
+    statut : HarvestRequestStatus
+    datePréférée : LocalDate
+    quantitéEstiméeKg : Integer
+    idTournée : UUID
+  }
+  class CléDemandeRécolte {
+    idAgriculteur : UUID
+    id : UUID
+  }
+  class Incident {
+    id : UUID
+    idTournée : UUID
+    idDemande : UUID
+    priorité : String
+    statut : String
+  }
+}
+
+package "Logistique et tournées" as P4 {
+  class Tournée {
+    id : UUID
+    datePlanifiée : Instant
+    statut : TourStatus
+    idChefÉquipe : UUID
+    idPressoir : UUID
+  }
+  class ÉtapeTournée <<(U,#B8A15A) UDT>> {
+    idDemande : UUID
+    idVerger : UUID
+    ordreÉtape : Integer
+    quantitéKg : Integer
+  }
+  class Ressource {
+    clé : CléRessource
+    statut : String
+  }
+  class CléRessource {
+    catégorie : String
+    id : UUID
+  }
+  class AttributsRessource {
+    attributs : Map
+  }
+  class InstantanéRessource <<(U,#B8A15A) UDT>> {
+    idRessource : UUID
+    catégorie : String
+    nomAffiché : String
+  }
+}
+
+package "Gestion des pressoirs" as P5 {
+  class Pressoir {
+    id : UUID
+    nom : String
+    capacité : Double
+    actif : Boolean
+  }
+  class RéceptionParTournée {
+    idTournée : UUID
+    idPressoir : UUID
+    quantitéKg : Double
+  }
+  class RéceptionParPressoirJour {
+    clé : CléRéceptionPressoirJour
+    idTournée : UUID
+    quantitéKg : Double
+  }
+  class CléRéceptionPressoirJour {
+    idPressoir : UUID
+    jourRéception : LocalDate
+  }
+}
+
+package "Événements et journalisation" as P6 {
+  abstract class ÉvénementMétier {
+    id : UUID
+    typeÉvénement : String
+    dateCréation : Instant
+  }
+  class ÉvénementMétierParJour
+  class ÉvénementMétierParEntité
+}
+
+package "Météo et recommandations" as P7 {
+  class RelevéMétéo {
+    id : UUID
+    dateRelevé : Instant
+  }
+  class AlerteMétéo {
+    id : UUID
+    message : String
+  }
+  class RecommandationAgricole {
+    id : UUID
+    contenu : String
+  }
+}
+
+hide ÉvénementMétierParJour members
+hide ÉvénementMétierParEntité members
+
+' ---------------- Généralisation
+ÉvénementMétier <|-- ÉvénementMétierParJour
+ÉvénementMétier <|-- ÉvénementMétierParEntité
+
+' ---------------- Compositions (UDT et éléments embarqués)
+Tournée "1" *-- "0..*" ÉtapeTournée : étapes embarquées
+Tournée "1" *-- "0..*" InstantanéRessource : ressources embarquées
+Ressource "1" *-- "1" CléRessource
+Ressource "1" *-- "1" AttributsRessource
+RéceptionParPressoirJour "1" *-- "1" CléRéceptionPressoirJour
+Verger "1" *-- "0..*" RésuméAlerte : alertes récentes embarquées
+
+' ---------------- Associations orientées (clé primaire composite)
+Verger --> CléVerger
+DemandeRécolte --> CléDemandeRécolte
+
+' ---------------- Dépendances par identifiant (UUID)
+RéceptionParTournée ..> Pressoir : idPressoir
+RéceptionParTournée ..> Tournée : idTournée
+RéceptionParPressoirJour ..> Tournée : idTournée
+Tournée ..> Pressoir : pressoir référencé
+Tournée ..> Utilisateur : idChefÉquipe
+Tournée ..> Ressource : ressources référencées
+Pressoir ..> Ressource : même UUID pour le pressoir
+DemandeRécolte "0..*" ..> "0..1" Tournée : idTournée
+DemandeRécolte "0..*" ..> "1" Verger : idVerger
+ÉtapeTournée ..> DemandeRécolte : idDemande
+ÉtapeTournée ..> Verger : idVerger
+Incident ..> Tournée : idTournée
+Incident ..> DemandeRécolte : idDemande
+Incident ..> Agriculteur : idAgriculteur
+Verger "0..*" ..> "1" VariétéOlive : variété référencée
+Verger "0..*" ..> "1" Agriculteur : idAgriculteur dans CléVerger
+Diagnostic ..> Verger : idVerger
+Diagnostic ..> Agriculteur : idAgriculteur
+Agriculteur "1" ..> "1" Utilisateur : idUtilisateur
+Notification ..> Utilisateur : idUtilisateur
+DemandeInscription ..> Utilisateur : compte associé
+JetonInvitation ..> Utilisateur : invitation destinée à
+@enduml

@@ -1,0 +1,485 @@
+@startuml OliveConnect - Diagramme de classes global
+' Rendu : https://www.plantuml.com/plantuml  ou  extension "PlantUML" de VS Code (Alt+D)
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FDFDF5
+  BorderColor #3D5A2A
+  ArrowColor #3D5A2A
+}
+hide empty members
+
+' ===================================================================
+' ENUMS
+' ===================================================================
+package "Enums" #F1F5E9 {
+  enum Role {
+    ADMIN
+    FARMER
+    COLLECTION_MANAGER
+    TEAM_LEADER
+    LOGISTICS_MANAGER
+    MILL_MANAGER
+  }
+  enum AgriculturalStatus { OWNER\nOPERATOR }
+  enum RegistrationRequestStatus { PENDING\nAPPROVED\nREJECTED }
+  enum OrchardStatus { ACTIVE\nINACTIVE\nHARVESTING }
+  enum MaturityStatus { UNKNOWN\nNOT_READY\nOPTIMAL\nURGENT }
+  enum HarvestRequestType { PLANNED\nURGENT }
+  enum HarvestRequestStatus { PENDING\nAPPROVED\nSCHEDULED\nCANCELLED\nCOMPLETED }
+  enum TourStatus { PLANNED\nIN_PROGRESS\nCOMPLETED\nCANCELLED }
+  enum ResourceCategory { TRACTOR\nBENNE\nWORKER\nEQUIPMENT\nPRESSOIR }
+  enum EquipmentType { NET\nSHAKER }
+  enum ReceiptQuality { EXCELLENT\nGOOD\nAVERAGE\nPOOR }
+  enum ReceiptStatus { RECEIVED\nVALIDATED\nREFUSED\nCLOSED }
+  enum DiagnosisStatus { DETECTED\nNO_DETECTION\nUNCERTAIN }
+  enum IncidentPriority { LOW\nMEDIUM\nHIGH }
+  enum IncidentStatus { OPEN\nIN_PROGRESS\nRESOLVED\nCLOSED }
+  enum NotificationPriority { LOW\nNORMAL\nHIGH\nURGENT }
+  enum NotificationDirection { FORWARD\nBACKWARD }
+}
+
+' ===================================================================
+' UTILISATEURS & COMPTES
+' ===================================================================
+package "Utilisateurs et accès" #EEF3FB {
+  class User <<users>> {
+    +id : UUID <<PK>>
+    +email : String
+    -passwordHash : String
+    +fullName : String
+    +role : String
+    +enabled : boolean
+    +preferredLanguage : String
+    +createdAt : Instant
+  }
+  class UserByEmail <<users_by_email>> {
+    +email : String <<PK>>
+    +userId : UUID
+  }
+  class InvitationToken <<invitation_tokens>> {
+    +tokenHash : String <<PK>>
+    +userId : UUID
+    +expiresAt : Instant
+    +used : boolean
+  }
+  class RegistrationRequest <<registration_requests>> {
+    +email : String <<PK>>
+    +fullName : String
+    +status : RegistrationRequestStatus
+    +requestedAt : Instant
+    +phone : String
+    +farmName : String
+    +governorate : String
+    +delegation : String
+    +totalAreaHectares : BigDecimal
+    +orchardCount : Integer
+    +oliveTreeCount : Integer
+    +supportingDocumentKey : String
+  }
+  class Farmer <<farmers>> {
+    +userId : UUID <<PK>>
+    +firstName : String
+    +lastName : String
+    +phone : String
+    +agriculturalStatus : AgriculturalStatus
+    +farmName : String
+    +governorate : String
+    +delegation : String
+    +farmAddress : String
+    +totalAreaHectares : BigDecimal
+    +orchardCount : Integer
+    +oliveTreeCount : Integer
+    +updatedAt : Instant
+  }
+}
+
+' ===================================================================
+' VERGERS & MÉTÉO
+' ===================================================================
+package "Vergers et météo" #EEF7EE {
+  class OliveVariety <<olive_varieties>> {
+    +id : UUID <<PK>>
+    +label : String
+    +active : boolean
+    +createdAt : Instant
+    +updatedAt : Instant
+  }
+  class OrchardKey <<PrimaryKeyClass>> {
+    +farmerId : UUID <<partition>>
+    +id : UUID <<clustering>>
+  }
+  class Orchard <<orchards>> {
+    +key : OrchardKey <<PK>>
+    +name : String
+    +governorate : String
+    +delegation : String
+    +address : String
+    +latitude : Double
+    +longitude : Double
+    +area : BigDecimal
+    +oliveTreeCount : Integer
+    +orchardStatus : OrchardStatus
+    +maturityStatus : MaturityStatus
+    +farmerName : String
+    +oliveVarietyName : String
+  }
+  class WeatherRecordKey <<PrimaryKeyClass>> {
+    +orchardId : UUID <<partition>>
+    +recordId : UUID <<clustering>>
+  }
+  class WeatherSnapshot <<weather_data>> {
+    +orchardId : UUID <<partition>>
+    +capturedAt : Instant <<clustering>>
+    +payload : String
+  }
+  class WeatherAlert <<weather_alerts>> {
+    +key : WeatherRecordKey <<PK>>
+    +generatedAt : Instant
+    +payload : String
+  }
+  class AgriculturalRecommendation <<agricultural_recommendations>> {
+    +key : WeatherRecordKey <<PK>>
+    +generatedAt : Instant
+    +payload : String
+  }
+}
+
+' ===================================================================
+' DEMANDES DE RÉCOLTE
+' ===================================================================
+package "Demandes de récolte" #FFF8E7 {
+  class HarvestRequestKey <<PrimaryKeyClass>> {
+    +farmerId : UUID <<partition>>
+    +id : UUID <<clustering DESC>>
+  }
+  class HarvestRequest <<harvest_requests>> {
+    +key : HarvestRequestKey <<PK>>
+    +orchardId : UUID
+    +requestType : HarvestRequestType
+    +status : HarvestRequestStatus
+    +preferredDate : LocalDate
+    +preferredHour : Integer
+    +estimatedQuantityKg : Integer
+    +urgencyReason : String
+    +rejectionReason : String
+    +notes : String
+    +tourId : UUID
+    +scheduledDate : Instant
+    +tourStatus : TourStatus
+    +farmerName : String
+    +orchardName : String
+    +oliveVarietyName : String
+    +latitude : Double
+    +longitude : Double
+    +createdAt : Instant
+    +updatedAt : Instant
+  }
+  class HarvestRequestQueueKey <<PrimaryKeyClass>> {
+    +scope : String = "ALL" <<partition>>
+    +createdAt : Instant <<clustering DESC>>
+    +requestId : UUID <<clustering>>
+  }
+  class HarvestRequestQueue <<harvest_requests_queue>> {
+    +key : HarvestRequestQueueKey <<PK>>
+    +farmerId : UUID
+    +orchardId : UUID
+    +status : HarvestRequestStatus
+    +requestType : HarvestRequestType
+    +tourId : UUID
+    ..copie dénormalisée de HarvestRequest..
+  }
+  class HarvestRequestLookup <<harvest_request_lookup>> {
+    +requestId : UUID <<PK>>
+    +farmerId : UUID
+  }
+}
+
+' ===================================================================
+' RESSOURCES & TOURNÉES
+' ===================================================================
+package "Ressources et tournées" #FDEFEF {
+  class ResourceKey <<PrimaryKeyClass>> {
+    +category : ResourceCategory <<partition>>
+    +id : UUID <<clustering>>
+  }
+  class Resource <<resources>> {
+    +key : ResourceKey <<PK>>
+    +nameOrMatricule : String
+    +status : String
+    +attributes : Map<String,String>
+    +createdAt : Instant
+  }
+  class Mill <<mills>> {
+    +id : UUID <<PK>>
+    +name : String
+    +location : String
+    +dailyCapacityKg : double
+    +availableCapacityKg : double
+    +capacityUpdatedAt : Instant
+    +active : boolean
+    +createdAt : Instant
+  }
+  class Tour <<tours>> {
+    +id : UUID <<PK>>
+    +scheduledDate : Instant
+    +status : TourStatus
+    +teamLeaderId : UUID
+    +teamLeaderName : String
+    +createdByManagerId : UUID
+    +pressoirId : UUID
+    +pressoirName : String
+    +resourcesSummary : String
+    +harvestedQuantityKg : Integer
+    +notes : String
+    +createdAt : Instant
+    +updatedAt : Instant
+  }
+  class TourStop <<UDT tour_stop>> {
+    +requestId : UUID
+    +orchardId : UUID
+    +orchardName : String
+    +farmerName : String
+    +latitude : Double
+    +longitude : Double
+    +estimatedQuantity : Double
+    +harvestedQuantity : Double
+    +status : HarvestRequestStatus
+    +stopOrder : Integer
+  }
+  class ResourceSnapshot <<UDT resource_snapshot>> {
+    +resourceId : UUID
+    +nameOrMatricule : String
+    +category : ResourceCategory
+  }
+  class TourAll <<tours_all>> {
+    +scope : String = "ALL" <<partition>>
+    +scheduledDate : Instant <<clustering DESC>>
+    +tourId : UUID <<clustering>>
+    ..copie de Tour..
+  }
+  class TourByTeamLeader <<tours_by_team_leader>> {
+    +teamLeaderId : UUID <<partition>>
+    +scheduledDate : Instant <<clustering DESC>>
+    +tourId : UUID <<clustering>>
+    ..copie de Tour..
+  }
+}
+
+' ===================================================================
+' RÉCEPTION AU PRESSOIR
+' ===================================================================
+package "Réception au pressoir" #F3EEFB {
+  class ReceiptByTour <<receipts_by_tour>> {
+    +tourId : UUID <<partition>>
+    +receivedAt : Instant <<clustering DESC>>
+    +receiptId : UUID <<clustering>>
+    +millId : UUID
+    +benneReference : String
+    +weightKg : double
+    +quality : ReceiptQuality
+    +acidityPercent : Double
+    +status : ReceiptStatus
+    +statusReason : String
+    +receivedBy : UUID
+    +updatedBy : UUID
+    +notes : String
+  }
+  class ReceiptByMillDay <<receipts_by_mill_day>> {
+    +millId : UUID <<partition>>
+    +receiptDay : LocalDate <<partition>>
+    +receivedAt : Instant <<clustering DESC>>
+    +receiptId : UUID <<clustering>>
+    +tourId : UUID
+    ..copie de ReceiptByTour..
+  }
+}
+
+' ===================================================================
+' DIAGNOSTIC IA, INCIDENTS, NOTIFICATIONS, ÉVÉNEMENTS
+' ===================================================================
+package "Suivi et communication" #EAF6F6 {
+  class DiagnosisKey <<PrimaryKeyClass>> {
+    +farmerId : UUID <<partition>>
+    +id : UUID <<clustering DESC>>
+  }
+  class Diagnosis <<diagnoses>> {
+    +key : DiagnosisKey <<PK>>
+    +orchardId : UUID
+    +orchardName : String
+    +diseaseName : String
+    +confidence : Double
+    +detectionCount : Integer
+    +status : String
+    +imageKey : String
+    +predictionsJson : String
+    +createdAt : Instant
+  }
+  class AlertSummary <<UDT alert_summary>> {
+    +diagnosisId : UUID
+    +alertType : String
+    +description : String
+    +status : DiagnosisStatus
+    +createdAt : Instant
+  }
+  class Incident <<incidents>> {
+    +scope : String = "ALL" <<partition>>
+    +createdAt : Instant <<clustering DESC>>
+    +id : UUID <<clustering>>
+    +tourId : UUID
+    +requestId : UUID
+    +farmerId : UUID
+    +reportedBy : UUID
+    +assigneeId : UUID
+    +type : String
+    +priority : IncidentPriority
+    +status : IncidentStatus
+    +description : String
+    +resolutionNote : String
+  }
+  class NotificationKey <<PrimaryKeyClass>> {
+    +userId : UUID <<partition>>
+    +createdAt : Instant <<clustering DESC>>
+    +id : UUID <<clustering>>
+  }
+  class Notification <<notifications>> {
+    +key : NotificationKey <<PK>>
+    +title : String
+    +message : String
+    +type : String
+    +isRead : boolean
+    +targetRoute : String
+    +entityType : String
+    +entityId : UUID
+    +senderId : UUID
+    +direction : NotificationDirection
+    +priority : NotificationPriority
+    +previousStatus : String
+    +newStatus : String
+    +readAt : Instant
+  }
+  abstract class BusinessEventRecord {
+    +entityType : String
+    +entityId : UUID
+    +eventType : String
+    +oldStatus : String
+    +newStatus : String
+    +actorId : UUID
+    +actorRole : String
+    +title : String
+    +description : String
+    +referenceId : UUID
+  }
+  class BusinessEventByDay <<business_events_by_day>> {
+    +eventDay : LocalDate <<partition>>
+    +createdAt : Instant <<clustering DESC>>
+    +eventId : UUID <<clustering>>
+  }
+  class BusinessEventByEntity <<business_events_by_entity>> {
+    +timelineId : UUID <<partition>>
+    +createdAt : Instant <<clustering DESC>>
+    +eventId : UUID <<clustering>>
+  }
+}
+
+' ===================================================================
+' RELATIONS - utilisateurs
+' ===================================================================
+User "1" -- "0..1" Farmer : profil (userId)
+User "1" -- "1" UserByEmail : index par e-mail
+User "1" -- "0..*" InvitationToken : invitation
+User "1" -- "0..*" Notification : reçoit
+User ..> Role : role
+Farmer ..> AgriculturalStatus
+RegistrationRequest ..> RegistrationRequestStatus
+RegistrationRequest ..> AgriculturalStatus
+
+' ===================================================================
+' RELATIONS - vergers
+' ===================================================================
+Farmer "1" *-- "0..*" Orchard : possède
+Orchard *-- OrchardKey
+Orchard ..> OrchardStatus
+Orchard ..> MaturityStatus
+Orchard "0..*" ..> "0..*" OliveVariety : variétés (libellés)
+Orchard "1" -- "0..*" WeatherSnapshot : relevés
+Orchard "1" -- "0..*" WeatherAlert : alertes
+Orchard "1" -- "0..*" AgriculturalRecommendation : recommandations
+WeatherAlert *-- WeatherRecordKey
+AgriculturalRecommendation *-- WeatherRecordKey
+
+' ===================================================================
+' RELATIONS - demandes de récolte
+' ===================================================================
+Farmer "1" -- "0..*" HarvestRequest : soumet
+Orchard "1" -- "0..*" HarvestRequest : concerne
+HarvestRequest *-- HarvestRequestKey
+HarvestRequest ..> HarvestRequestType
+HarvestRequest ..> HarvestRequestStatus
+HarvestRequest "0..*" -- "0..1" Tour : affectée à (tourId)
+HarvestRequest ..> HarvestRequestQueue : copie « file globale »
+HarvestRequest ..> HarvestRequestLookup : index id → farmerId
+HarvestRequestQueue *-- HarvestRequestQueueKey
+HarvestRequestLookup ..> Farmer
+
+' ===================================================================
+' RELATIONS - tournées et ressources
+' ===================================================================
+Tour "1" *-- "1..*" TourStop : stops (liste)
+Tour "1" *-- "0..*" ResourceSnapshot : assignedResources (liste)
+TourStop "0..*" ..> "1" HarvestRequest : requestId
+TourStop "0..*" ..> "1" Orchard : orchardId
+ResourceSnapshot "0..*" ..> "1" Resource : resourceId
+Resource *-- ResourceKey
+ResourceKey ..> ResourceCategory
+Tour "0..*" -- "0..1" User : chef d'équipe (teamLeaderId)
+Tour "0..*" -- "0..1" User : créée par (createdByManagerId)
+Tour "0..*" -- "0..1" Mill : pressoir (pressoirId)
+Tour ..> TourStatus
+Tour ..> TourAll : projection globale
+Tour ..> TourByTeamLeader : projection par chef
+TourAll "1" *-- "1..*" TourStop
+TourByTeamLeader "1" *-- "1..*" TourStop
+
+' ===================================================================
+' RELATIONS - réception
+' ===================================================================
+Tour "1" -- "0..*" ReceiptByTour : réceptionnée
+Mill "1" -- "0..*" ReceiptByTour : millId
+ReceiptByTour ..> ReceiptByMillDay : copie « par pressoir / jour »
+Mill "1" -- "0..*" ReceiptByMillDay
+ReceiptByTour ..> ReceiptQuality
+ReceiptByTour ..> ReceiptStatus
+ReceiptByTour "0..*" -- "1" User : reçue par
+
+' ===================================================================
+' RELATIONS - suivi
+' ===================================================================
+Farmer "1" -- "0..*" Diagnosis : diagnostics IA
+Orchard "1" -- "0..*" Diagnosis
+Diagnosis *-- DiagnosisKey
+Diagnosis ..> AlertSummary : résumé d'alerte
+AlertSummary ..> DiagnosisStatus
+Incident "0..*" -- "0..1" Tour
+Incident "0..*" -- "0..1" HarvestRequest
+Incident "0..*" -- "1" User : signalé par
+Incident "0..*" -- "0..1" User : assigné à
+Incident ..> IncidentPriority
+Incident ..> IncidentStatus
+Notification *-- NotificationKey
+Notification ..> NotificationPriority
+Notification ..> NotificationDirection
+BusinessEventRecord <|-- BusinessEventByDay
+BusinessEventRecord <|-- BusinessEventByEntity
+BusinessEventRecord "0..*" ..> "0..1" User : actorId
+
+note bottom of HarvestRequestQueue
+  Tables « projection » (<<*_queue, tours_all, tours_by_team_leader,
+  receipts_by_mill_day, business_events_by_*>>) : mêmes données que la
+  table source, réécrites avec une autre clé de partition pour répondre
+  à une autre requête (modélisation Cassandra, pas de JOIN).
+  Les liens entre entités sont des UUID (aucune clé étrangère en base).
+end note
+@enduml

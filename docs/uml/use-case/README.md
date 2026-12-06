@@ -12,7 +12,7 @@ Source : cahier des charges `docs/specs/Projet_OliveConnect.pdf`.
 
 | Figure | N° | Titre | Acteurs | Cas | Code | Explication |
 |---|---|---|---|---|---|---|
-| 1 | 00 | Diagramme global | 7 acteurs principaux | 10 (G01 à G10) | [puml](00-diagramme-global.puml) | [md](00-diagramme-global.md) |
+| 1 | 00 | Diagramme global | 7 acteurs principaux + Utilisateur authentifié | 19 (G01, G05–G09, G11–G24) | [puml](00-diagramme-global.puml) | [md](00-diagramme-global.md) |
 | 2 | 00b | Hiérarchie des acteurs | Utilisateur authentifié + 6 profils | 0 | [puml](00b-hierarchie-des-acteurs.puml) | [md](00b-hierarchie-des-acteurs.md) |
 | 3 | 01 | Authentification et comptes | Visiteur, Utilisateur authentifié, Administrateur, Service de messagerie | 10 | [puml](01-authentification-et-comptes.puml) | [md](01-authentification-et-comptes.md) |
 | 4 | 02 | Vergers et carte interactive | Visiteur, Agriculteur, Resp. collecte, Administrateur | 10 | [puml](02-vergers-et-carte-interactive.puml) | [md](02-vergers-et-carte-interactive.md) |
@@ -52,7 +52,7 @@ Un même cas d'utilisation garde **le même identifiant et le même libellé** d
 
 | Diagramme | Identifiants utilisés | Cas partagés |
 |---|---|---|
-| 00 | G01 à G10 (synthèse) | — |
+| 00 | G01, G05 à G09, G11 à G24 (synthèse) ; G02, G03, G04, G10 retirés | — |
 | 01 | UC01 à UC04, UC06 à UC11 | — |
 | 02 | UC12 à UC21 | — |
 | 03 | UC25 à UC31, UC33 | — |

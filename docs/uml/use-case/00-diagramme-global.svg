@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1510" height="1708" viewBox="0 0 1510 1708" font-family="Tahoma, 'Liberation Sans', Arial, sans-serif" font-size="14" fill="#000">
+<rect width="100%" height="100%" fill="white"/>
+<defs>
+<linearGradient id="gUc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFF4"/><stop offset="1" stop-color="#F7EFC0"/></linearGradient>
+<radialGradient id="gHead" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#FFFFF4"/><stop offset="1" stop-color="#F7EFC0"/></radialGradient>
+</defs>
+<rect x="8" y="8" width="1494.0" height="1692.0" fill="none" stroke="#3A3A3A" stroke-width="1"/>
+<path d="M8,8 H311.0 V22.0 L299.0,32 H8 Z" fill="white" stroke="#3A3A3A" stroke-width="1"/>
+<text x="16" y="26" font-weight="bold">uc Diagramme de cas d'utilisation global</text>
+<rect x="484" y="74" width="790" height="1598" fill="#000" fill-opacity="0.08"/>
+<rect x="480" y="70" width="790" height="1598" fill="white" stroke="#3A3A3A" stroke-width="1.3"/>
+<text x="490" y="92" font-weight="bold">OliveConnect</text>
+<line x1="1384.0" y1="183.0" x2="824.5" y2="155.2" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="1384.0" y1="183.0" x2="821.7" y2="210.9" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="146.0" y1="1573.0" x2="654.5" y2="1543.8" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="146.0" y1="1573.0" x2="580.3" y2="1598.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="429.0" x2="662.9" y2="345.1" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="429.0" x2="637.9" y2="403.2" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="429.0" x2="610.4" y2="452.3" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="429.0" x2="654.8" y2="510.7" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="706.0" x2="632.8" y2="655.4" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="706.0" x2="631.0" y2="706.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="706.0" x2="642.0" y2="758.2" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="880.0" x2="610.5" y2="880.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="1030.0" x2="589.0" y2="1030.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="1170.0" x2="633.5" y2="1170.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="1366.0" x2="635.3" y2="1315.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="1366.0" x2="617.5" y2="1366.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="346.0" y1="1366.0" x2="635.7" y2="1417.1" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="809.0" y1="706.0" x2="1017.0" y2="706.0" stroke="#3A3A3A" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="1007.1,710.8 1017.0,706.0 1007.1,701.2" fill="none" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="913.0" y="702.0" text-anchor="middle" font-style="italic" stroke="white" stroke-width="4" paint-order="stroke">«include»</text>
+<line x1="1031.3" y1="939.9" x2="799.1" y2="895.2" stroke="#3A3A3A" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="809.7,892.4 799.1,895.2 807.9,901.8" fill="none" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="917.9" y="908.2" text-anchor="middle" font-style="italic" stroke="white" stroke-width="4" paint-order="stroke">«extend»</text>
+<line x1="1031.3" y1="970.1" x2="806.2" y2="1013.4" stroke="#3A3A3A" stroke-width="1.2" stroke-dasharray="6,4"/>
+<polyline points="815.0,1006.9 806.2,1013.4 816.8,1016.3" fill="none" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="916.0" y="982.5" text-anchor="middle" font-style="italic" stroke="white" stroke-width="4" paint-order="stroke">«extend»</text>
+<line x1="306.0" y1="425.0" x2="130" y2="425.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="306.0" y1="702.0" x2="130" y2="702.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="306.0" y1="876.0" x2="130" y2="876.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="306.0" y1="1026.0" x2="130" y2="1026.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="306.0" y1="1166.0" x2="130" y2="1166.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="306.0" y1="1362.0" x2="130" y2="1362.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="130" y1="425.0" x2="130" y2="1523.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<polygon points="123.3,1524.7 130.0,1537.0 136.7,1524.7" fill="white" stroke="#3A3A3A" stroke-width="1.2"/>
+<ellipse cx="723.0" cy="153.0" rx="107.5" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="150.0" rx="107.5" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="155.0" text-anchor="middle">Consulter la carte publique</text>
+<ellipse cx="723.0" cy="219.0" rx="104.5" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="216.0" rx="104.5" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="221.0" text-anchor="middle">Demander son inscription</text>
+<ellipse cx="723.0" cy="1543.0" rx="66.5" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="1540.0" rx="66.5" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="1545.0" text-anchor="middle">S'authentifier</text>
+<ellipse cx="723.0" cy="1609.0" rx="150.0" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="1606.0" rx="150.0" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="1611.0" text-anchor="middle">Consulter les indicateurs de performance</text>
+<ellipse cx="723.0" cy="333.0" rx="78.5" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="330.0" rx="78.5" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="335.0" text-anchor="middle">Gérer ses vergers</text>
+<ellipse cx="723.0" cy="399.0" rx="87.0" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="396.0" rx="87.0" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="401.0" text-anchor="middle">Déclarer une récolte</text>
+<ellipse cx="723.0" cy="465.0" rx="122.0" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="462.0" rx="122.0" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="467.0" text-anchor="middle">Suivre ses demandes de récolte</text>
+<ellipse cx="723.0" cy="531.0" rx="105.0" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="528.0" rx="105.0" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="533.0" text-anchor="middle">Signaler une alerte terrain</text>
+<ellipse cx="723.0" cy="643.0" rx="122.0" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="640.0" rx="122.0" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="645.0" text-anchor="middle">Valider les demandes de récolte</text>
+<ellipse cx="723.0" cy="709.0" rx="89.0" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="706.0" rx="89.0" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="711.0" text-anchor="middle">Planifier les tournées</text>
+<ellipse cx="1113.0" cy="709.0" rx="93.0" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="1110.0" cy="706.0" rx="93.0" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="1110.0" y="711.0" text-anchor="middle">Affecter les ressources</text>
+<ellipse cx="723.0" cy="775.0" rx="100.0" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="772.0" rx="100.0" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="777.0" text-anchor="middle">Traiter les alertes terrain</text>
+<ellipse cx="723.0" cy="883.0" rx="109.5" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="880.0" rx="109.5" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="885.0" text-anchor="middle">Superviser la récolte terrain</text>
+<ellipse cx="1113.0" cy="958.0" rx="108.5" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="1110.0" cy="955.0" rx="108.5" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="1110.0" y="960.0" text-anchor="middle">Signaler un incident terrain</text>
+<ellipse cx="723.0" cy="1033.0" rx="131.0" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="1030.0" rx="131.0" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="1035.0" text-anchor="middle">Réceptionner les olives au pressoir</text>
+<ellipse cx="723.0" cy="1173.0" rx="86.5" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="1170.0" rx="86.5" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="1175.0" text-anchor="middle">Gérer les ressources</text>
+<ellipse cx="723.0" cy="1303.0" rx="115.5" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="1300.0" rx="115.5" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="1305.0" text-anchor="middle">Gérer les comptes utilisateurs</text>
+<ellipse cx="723.0" cy="1369.0" rx="102.5" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="1366.0" rx="102.5" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="1371.0" text-anchor="middle">Gérer les variétés d'olives</text>
+<ellipse cx="723.0" cy="1435.0" rx="114.5" ry="22" fill="#000" fill-opacity="0.16"/>
+<ellipse cx="720.0" cy="1432.0" rx="114.5" ry="22" fill="url(#gUc)" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="720.0" y="1437.0" text-anchor="middle">Consulter le journal d'activité</text>
+<g class="actor">
+<circle cx="1400.0" cy="161.0" r="10" fill="url(#gHead)" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="1400.0" y1="171.0" x2="1400.0" y2="195.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="1384.0" y1="179.0" x2="1416.0" y2="179.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="1400.0" y1="195.0" x2="1386.0" y2="215.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="1400.0" y1="195.0" x2="1414.0" y2="215.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="1400.0" y="233.0" text-anchor="middle">Visiteur</text>
+</g>
+<g class="actor">
+<circle cx="130.0" cy="1551.0" r="10" fill="url(#gHead)" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="130.0" y1="1561.0" x2="130.0" y2="1585.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="114.0" y1="1569.0" x2="146.0" y2="1569.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="130.0" y1="1585.0" x2="116.0" y2="1605.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="130.0" y1="1585.0" x2="144.0" y2="1605.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="130.0" y="1623.0" text-anchor="middle" font-style="italic">Utilisateur authentifié</text>
+</g>
+<g class="actor">
+<circle cx="330.0" cy="407.0" r="10" fill="url(#gHead)" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="417.0" x2="330.0" y2="441.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="314.0" y1="425.0" x2="346.0" y2="425.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="441.0" x2="316.0" y2="461.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="441.0" x2="344.0" y2="461.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="330.0" y="479.0" text-anchor="middle">Agriculteur</text>
+</g>
+<g class="actor">
+<circle cx="330.0" cy="684.0" r="10" fill="url(#gHead)" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="694.0" x2="330.0" y2="718.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="314.0" y1="702.0" x2="346.0" y2="702.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="718.0" x2="316.0" y2="738.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="718.0" x2="344.0" y2="738.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="330.0" y="756.0" text-anchor="middle">Responsable de collecte</text>
+</g>
+<g class="actor">
+<circle cx="330.0" cy="858.0" r="10" fill="url(#gHead)" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="868.0" x2="330.0" y2="892.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="314.0" y1="876.0" x2="346.0" y2="876.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="892.0" x2="316.0" y2="912.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="892.0" x2="344.0" y2="912.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="330.0" y="930.0" text-anchor="middle">Chef d'équipe de récolte</text>
+</g>
+<g class="actor">
+<circle cx="330.0" cy="1008.0" r="10" fill="url(#gHead)" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="1018.0" x2="330.0" y2="1042.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="314.0" y1="1026.0" x2="346.0" y2="1026.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="1042.0" x2="316.0" y2="1062.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="1042.0" x2="344.0" y2="1062.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="330.0" y="1080.0" text-anchor="middle">Responsable du pressoir</text>
+</g>
+<g class="actor">
+<circle cx="330.0" cy="1148.0" r="10" fill="url(#gHead)" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="1158.0" x2="330.0" y2="1182.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="314.0" y1="1166.0" x2="346.0" y2="1166.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="1182.0" x2="316.0" y2="1202.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="1182.0" x2="344.0" y2="1202.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="330.0" y="1220.0" text-anchor="middle">Responsable logistique</text>
+</g>
+<g class="actor">
+<circle cx="330.0" cy="1344.0" r="10" fill="url(#gHead)" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="1354.0" x2="330.0" y2="1378.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="314.0" y1="1362.0" x2="346.0" y2="1362.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="1378.0" x2="316.0" y2="1398.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<line x1="330.0" y1="1378.0" x2="344.0" y2="1398.0" stroke="#3A3A3A" stroke-width="1.2"/>
+<text x="330.0" y="1416.0" text-anchor="middle">Administrateur</text>
+</g>
+</svg>
