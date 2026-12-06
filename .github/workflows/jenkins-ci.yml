@@ -57,7 +57,7 @@ jobs:
           sudo chown -R 1000:1000 /opt/jenkins
 
       - name: Cache des dépendances et de la base Trivy
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /opt/jenkins/cache
           key: jenkins-cache-${{ runner.os }}-${{ hashFiles('oliveconnectBE/pom.xml', 'oliveconnectFE/package-lock.json', 'oliveconnect-ai/requirements*.txt') }}
