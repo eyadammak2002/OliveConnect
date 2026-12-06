@@ -22,7 +22,7 @@ pipeline {
     choice(name: 'SECURITY_GATE_MODE', choices: ['enforce', 'report'], description: 'enforce = bloque ; report = journalise seulement')
     choice(name: 'SONAR_GATE_MODE', choices: ['enforce', 'report'], description: 'Quality Gate SonarQube')
     booleanParam(name: 'RUN_ZAP', defaultValue: false, description: 'Scan passif OWASP ZAP des URLs autorisées')
-    string(name: 'ZAP_TARGETS', defaultValue: 'https://olive-connect-m0epvxzcz-ing-f21a.vercel.app,https://oliveconnect-api.onrender.com', description: 'URLs OliveConnect autorisées uniquement, séparées par des virgules')
+    string(name: 'ZAP_TARGETS', defaultValue: 'https://olive-connect.vercel.app,https://oliveconnect-api.onrender.com', description: 'URLs OliveConnect autorisées uniquement, séparées par des virgules')
     booleanParam(name: 'PUSH_TO_ACR', defaultValue: false, description: 'Pousser les images vers Azure Container Registry (main uniquement)')
     booleanParam(name: 'DEPLOY_TO_AKS', defaultValue: false, description: 'Déployer sur AKS staging (main uniquement)')
   }
