@@ -1,0 +1,34 @@
+# Mises à jour automatiques de dépendances : Dependabot ouvre des pull requests, jamais de fusion automatique.
+# Chaque PR passe par le CI complet ; une PR dans oliveconnectBE/ redéploie Render à la fusion : à relire avant.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /oliveconnectBE
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 3
+    groups:
+      maven-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /oliveconnectFE
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 3
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: pip
+    directory: /oliveconnect-ai
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 3
+  - package-ecosystem: docker
+    directory: /oliveconnectBE
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: docker
+    directory: /oliveconnectFE
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: docker
+    directory: /oliveconnect-ai
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
