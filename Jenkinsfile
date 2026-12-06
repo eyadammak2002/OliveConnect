@@ -68,7 +68,8 @@ pipeline {
               agent { docker { image 'maven:3.9-eclipse-temurin-21'; reuseNode true; args "-e HOME=/tmp -v ${CI_CACHE}/m2:/tmp/.m2" } }
               steps {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-                  dir('oliveconnectBE') { sh 'mvn $MVN_ARGS -DskipTests package' }
+                  // Maven Central répond parfois 429 aux machines partagées de GitHub : jusqu'à 3 essais.
+                  retry(3) { dir('oliveconnectBE') { sh 'mvn $MVN_ARGS -DskipTests package' } }
                 }
               }
             }
@@ -78,9 +79,12 @@ pipeline {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                   // OliveconnectBeApplicationTests charge tout le contexte Spring et exige une vraie base Astra DB + secrets :
                   // exclu de la CI (exception documentée dans docs/devsecops/SECURITY.md). Les 116 autres tests s'exécutent.
-                  dir('oliveconnectBE') {
-                    sh '''mvn $MVN_ARGS ${JACOCO}:prepare-agent test ${JACOCO}:report \
-                          -Dtest='!OliveconnectBeApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false'''
+                  // 3 essais pour les téléchargements Maven (429) ; un vrai test en échec échoue aussi après 3 essais.
+                  retry(3) {
+                    dir('oliveconnectBE') {
+                      sh '''mvn $MVN_ARGS ${JACOCO}:prepare-agent test ${JACOCO}:report \
+                            -Dtest='!OliveconnectBeApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false'''
+                    }
                   }
                 }
               }
@@ -261,7 +265,11 @@ pipeline {
               steps {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                   sh '''
-                    docker build -f oliveconnectBE/Dockerfile.hardened -t oliveconnect-be:${GIT_SHORT} oliveconnectBE
+                    for i in 1 2 3; do
+                      docker build -f oliveconnectBE/Dockerfile.hardened -t oliveconnect-be:${GIT_SHORT} oliveconnectBE && break
+                      [ "$i" = 3 ] && exit 1
+                      echo "docker build backend : nouvel essai ($i/3) dans 20 s"; sleep 20
+                    done
                     docker build -t oliveconnect-fe:${GIT_SHORT} oliveconnectFE
                     docker build -t oliveconnect-ai:${GIT_SHORT} oliveconnect-ai
                   '''
