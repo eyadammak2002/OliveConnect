@@ -8,7 +8,7 @@ COPY src ./src
 RUN mvn -q -B -DskipTests package
 
 # --- Run ---
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 
 # Utilisateur non-root (UID/GID fixes, utiles pour Kubernetes runAsUser/fsGroup).
