@@ -1,101 +1,84 @@
-# JENKINS — Hébergement CI/CD en ligne (VM Azure for Students)
+# JENKINS — CI/CD DevSecOps (mode retenu : Jenkins éphémère sur GitHub Actions)
 
-Objectif : Jenkins et SonarQube tournent **en ligne, sans votre PC**, et chaque `git push` sur GitHub déclenche le pipeline (webhook).
+Le pipeline est décrit par le [`Jenkinsfile`](../../Jenkinsfile). À chaque push sur `main` ou pull request vers `main`, GitHub Actions démarre une pile **temporaire** (Jenkins + SonarQube + PostgreSQL), lance le pipeline, conserve les rapports en artefact puis détruit la pile. Coût : 0 $ (quota GitHub Actions), aucune VM à administrer.
 
-> **Choix d'hébergement** : Oracle Cloud Always Free (0 $) a été écarté car il exige une carte bancaire. Retenu : **VM Azure sur le crédit Azure for Students** (sans carte). Ce n'est **pas gratuit** : le crédit s'épuise (voir §5). Le code de `docker/` fonctionne aussi sur Oracle ARM64.
+> **Historique du choix** : Oracle Cloud Always Free écarté (carte bancaire exigée) ; VM Azure for Students tentée mais aucun abonnement actif ; **retenu : Jenkins éphémère sur GitHub Actions**. L'option « VM permanente » reste décrite en annexe (non testée).
 
-## 1. Architecture
+## 1. Fonctionnement
 
 ```
-GitHub ──push (webhook HTTPS)──▶ Caddy (80/443, TLS Let's Encrypt)
-                                   ├─▶ Jenkins   (interne :8080)  ── docker.sock ──▶ conteneurs d'étape
-                                   └─▶ SonarQube (interne :9000) ──▶ PostgreSQL (interne)
-VM Azure Standard_B2as_v2 (2 vCPU, 8 Go) · Ubuntu 24.04 · x86_64 · identité managée système
+push / pull request vers main
+  └─▶ .github/workflows/jenkins-ci.yml  (runner GitHub ubuntu, 2 vCPU / 7 Go + 8 Go de swap)
+        1. checkout + branche locale « ci-checkout » (voir §4, leçon 1)
+        2. préparation (espace disque, swap, caches, mots de passe aléatoires masqués)
+        3. SonarQube + PostgreSQL           ci/github-actions/start-sonarqube.sh
+        4. Jenkins (JCasC, job oliveconnect-ci)   docker/compose.ci.yml
+        5. déclenchement par l'API REST + flux de la console   ci/github-actions/run-pipeline.sh
+        6. upload des rapports (artefact « rapports-devsecops », 14 jours)
+        7. destruction de la pile
 ```
 
-Seuls les ports 80 et 443 sont publiés. SSH n'est ouvert que depuis votre IP.
+Aucun secret n'est à créer : les mots de passe Jenkins/SonarQube sont générés à chaque exécution et masqués dans les journaux ; le jeton d'analyse SonarQube est créé à la volée. Le `GITHUB_TOKEN` fourni par GitHub suffit.
 
 | Fichier | Rôle |
 |---|---|
-| `docker/azure/create-vm.sh` | Crée la VM Azure (Cloud Shell) après confirmation du coût |
-| `docker/vm-bootstrap.sh` | Prépare la VM (Docker, noyau, swap, pare-feu) |
-| `docker/compose.yml`, `Caddyfile` | Pile Caddy + Jenkins + SonarQube Community Build + PostgreSQL |
-| `docker/jenkins/` | Image Jenkins LTS (JDK 21), plugins, configuration JCasC |
-| `docker/.env.example` | Modèle des variables (le vrai `.env` reste sur la VM) |
+| `.github/workflows/jenkins-ci.yml` | Orchestration GitHub Actions (déclencheurs `push`/`pull_request` sur `main` hors docs/*.md, et `workflow_dispatch` avec `run_zap` et `security_gate_mode`) |
+| `Jenkinsfile` | Pipeline déclaratif |
+| `docker/compose.ci.yml` | Pile éphémère (sonarqube-db, sonarqube, jenkins) |
+| `docker/jenkins/` | Image Jenkins LTS (JDK 21), `plugins.txt`, configuration JCasC (`casc/ci.yaml`) |
+| `docker/ci/Dockerfile.node-chrome` | Image des tests frontend (Node + Chrome headless) |
+| `ci/github-actions/*.sh` | Amorçage SonarQube, déclenchement du pipeline |
 
-## 2. Ce qui a été vérifié, et ce qui ne l'a pas été
+## 2. Étapes du pipeline
 
-| Élément | Statut |
+| # | Étape | Rôle | Bloque le build ? |
+|---|---|---|---|
+| 1 | Checkout | Récupère le commit testé, prépare les caches | oui |
+| 2–4 | Backend Build / Unit Tests, Frontend Build / Tests, AI Build / Tests | Maven + JaCoCo, Karma (Chrome headless), pytest + couverture | oui |
+| 5 | Semgrep | Analyse statique (règles `p/default`, `owasp-top-ten`, `java`, `typescript`, `javascript`, `python`, `secrets`) → JSON + SARIF | non (alimente SonarQube et le gate) |
+| 6 | SonarQube Analysis | Analyse + import du SARIF filtré (voir SONARQUBE.md) | oui |
+| 7 | SonarQube Quality Gate | Attend le résultat par webhook, exporte les rapports | oui (mode `enforce`) |
+| 8 | Trivy Filesystem Scan | Dépendances (pom, package-lock, requirements) + mauvaises configurations | via le gate de sécurité |
+| 9 | Trivy Secret Scan | Secrets dans le dépôt | via le gate de sécurité |
+| 10 | Docker Build | 3 images (le backend est construit depuis `Dockerfile.hardened`) | oui |
+| 11 | Trivy Image Scan | Vulnérabilités des 3 images | via le gate de sécurité |
+| 12 | Security Quality Gate | `security/quality_gate.py` agrège Trivy + Semgrep | oui (mode `enforce`) |
+| 13–14 | Push to ACR, Deploy to AKS | **Désactivés** (aucun Azure créé), réservés à `main` | — |
+| 15 | OWASP ZAP Scan | Passif uniquement (`zap-baseline.py`), paramètre `RUN_ZAP`, sur des URL autorisées | non testé |
+| 16 | Publish Reports | Rapports HTML, JUnit, archivage | — |
+
+Paramètres : `GIT_REF`, `BRANCH_NAME_OVERRIDE`, `SECURITY_GATE_MODE` (`enforce`/`report`), `SONAR_GATE_MODE`, `RUN_ZAP`, `ZAP_TARGETS`, `PUSH_TO_ACR`, `DEPLOY_TO_AKS`.
+
+**Aucune étape ne déploie sur Render ni Vercel.** Ces déploiements restent déclenchés par les plateformes elles-mêmes à chaque modification de `main`.
+
+## 3. État vérifié (exécution réelle du 2026-12-06)
+
+Pull request #50, run n°6 de GitHub Actions (commit `13e037e`) : **succès**.
+
+| Contrôle | Résultat |
 |---|---|
-| Images (Jenkins, SonarQube, PostgreSQL, Caddy, Trivy, Semgrep, ZAP, Maven, Node, Python) disponibles en amd64 et arm64 | Vérifié |
-| `compose.yml` et `Caddyfile` valides ; scripts shell sans erreur de syntaxe | Vérifié |
-| Image Jenkins construite, plugins valides ; JCasC chargé : anonyme 403, admin 200, mauvais mot de passe 401, SonarQube configuré, 2 credentials et job multibranche créés | Vérifié sur un conteneur local jetable (supprimé) |
-| Tarifs Azure | Lus dans le catalogue public `prices.azure.com` le 2026-12-06 |
-| `create-vm.sh` (commandes `az`), `vm-bootstrap.sh` sur une vraie VM, démarrage de SonarQube, certificat HTTPS, webhook | **NON TESTÉ** : Azure CLI absent de ma machine et aucune VM créée |
+| Tests backend | 149 sur 149 (`OliveconnectBeApplicationTests` exclu : exige un vrai JWT et Astra) |
+| Tests frontend | 52 sur 52 |
+| Quality Gate SonarQube | OK (sécurité A, fiabilité C, doublons 2 %) |
+| Gate de sécurité | OK : 0 finding bloquant, 0 secret, 3 images sans vulnérabilité HIGH/CRITICAL corrigeable |
+| ZAP, Push ACR, Deploy AKS | **non exécutés** (désactivés) |
 
-## 3. Étapes pour vous
+## 4. Leçons du premier déploiement (pour ne pas les revivre)
 
-### 3.1 Obtenir Azure for Students (sans carte)
-1. Allez sur [azure.microsoft.com/free/students](https://azure.microsoft.com/free/students/) et inscrivez-vous avec **l'e-mail de votre établissement**. Il faut être étudiant à temps plein ; selon la région, l'offre affichée peut différer (100 $ ou plus). Notez le montant exact affiché.
-2. Ouvrez [portal.azure.com](https://portal.azure.com), puis **Cloud Shell** (icône `>_` en haut), mode **Bash**. Il n'y a rien à installer.
+1. **Pull request : commit introuvable.** GitHub teste un commit de fusion temporaire rattaché à aucune branche, et Jenkins ne clone que `refs/heads/*`. Correction : `git branch -f ci-checkout HEAD` dans le workflow.
+2. **Trivy : HTTP 429.** Trivy résolvait le `pom.xml` via Maven Central, qui limite les runners partagés. Correction : `--offline-scan` + cache Maven monté en lecture seule.
+3. **Webhook SonarQube → Jenkins refusé.** SonarQube 26.x refuse les adresses privées et la variable d'environnement `SONAR_VALIDATE_WEBHOOKS` n'est pas lue (le paramètre est `sonar.validateWebhooks`, en camelCase). Correction : réglage par l'API dans `start-sonarqube.sh`. Symptôme sinon : `waitForQualityGate` expire après 5 min et le build passe `ABORTED`.
+4. **Alertes déjà justifiées réimportées par SonarQube.** Voir `SONARQUBE.md` (filtre du SARIF).
+5. **Python absent du shell Jenkins.** Tout script Python s'exécute dans une image `python:3.11-slim`.
+6. **Images de base périmées.** Les images construites appliquent `apk upgrade` / `apt-get upgrade`.
 
-### 3.2 Créer la VM (après votre accord sur le coût, §5)
-Dans Cloud Shell, récupérez le script (le dépôt doit être poussé sur GitHub) :
-```bash
-git clone https://github.com/<owner>/<repo>.git && cd <repo>/docker/azure
-MY_IP=$(curl -s https://ifconfig.me) bash create-vm.sh
-```
-Le script affiche les ressources et le coût, puis **demande de taper `OUI`**. Sans cela, rien n'est créé. Il affiche ensuite l'IP et les deux noms de domaine à mettre dans `.env`.
-- Si une région est refusée par votre abonnement étudiant : `LOCATION=northeurope MY_IP=... bash create-vm.sh`.
-- Option : `AUTO_SHUTDOWN_UTC=2100` éteint la VM chaque soir (économise le crédit, mais le webhook ne fonctionne pas VM éteinte).
+## 5. Risques et limites
 
-### 3.3 Jeton GitHub à permissions minimales
-GitHub > Settings > Developer settings > *Fine-grained tokens* : limité à **ce seul dépôt**, **Contents : Read** et **Metadata : Read**, 90 jours. Il ira dans `.env` sur la VM, jamais dans Git, jamais dans un chat.
+- **Éphémère** : SonarQube est détruit à la fin ; seuls les JSON exportés (artefact, 14 jours) subsistent. Pas d'historique ni d'analyse par branche (SonarQube Community Build). Alternative : SonarQube Cloud (offre gratuite jusqu'à 50 000 lignes ; le projet en compte environ 43 600), à envisager après stabilisation.
+- **Socket Docker** : Jenkins pilote Docker par `docker.sock`, équivalent à root sur le runner. Acceptable car le runner est jetable ; à ne pas reproduire tel quel sur une VM permanente partagée.
+- **Quota** : un run dure environ 12 à 25 minutes. Le quota gratuit des dépôts privés est à vérifier dans *Settings → Billing* (les sources divergent).
+- **Premier run lent** : les caches Maven/npm/Trivy démarrent vides.
 
-### 3.4 Installer la pile (sur la VM)
-```bash
-ssh azureuser@<IP>
-git clone https://github.com/<owner>/<repo>.git && cd <repo>
-sudo bash docker/vm-bootstrap.sh          # puis déconnexion/reconnexion SSH
-cd docker && cp .env.example .env && nano .env
-#  - JENKINS_DOMAIN / SONAR_DOMAIN : valeurs affichées par create-vm.sh
-#  - DOCKER_GID : stat -c %g /var/run/docker.sock
-#  - mots de passe : openssl rand -base64 24
-docker compose up -d --build
-```
-Jenkins : `https://<JENKINS_DOMAIN>` (compte `admin`, mot de passe de `.env`). SonarQube : `https://<SONAR_DOMAIN>`. Si le dépôt est privé, le `git clone` demande le jeton GitHub.
+## 6. Annexe — VM permanente (non testée)
 
-### 3.5 Premier réglage de SonarQube
-1. Connexion `admin` / `admin`, puis **changement immédiat du mot de passe**.
-2. *My Account > Security* : créez un jeton d'analyse, mettez-le dans `.env` (`SONAR_TOKEN=`), puis `docker compose up -d`.
-
-### 3.6 Webhook GitHub
-Dépôt > Settings > Webhooks > *Add webhook* : **Payload URL** `https://<JENKINS_DOMAIN>/github-webhook/`, **Content type** `application/json`, **Events** *Push* et *Pull requests*.
-
-### 3.7 Protection de la branche `main`
-Dépôt > Settings > Branches : pull request obligatoire, statut Jenkins obligatoire, force-push interdit.
-
-## 4. Risques et limites
-
-- **Socket Docker** : Jenkins lance les étapes dans des conteneurs via `/var/run/docker.sock`, ce qui équivaut à root sur la VM. Mesures : HTTPS + authentification, inscription désactivée, SSH restreint à votre IP, et **ne pas construire les pull requests de forks**.
-- **Mémoire** : 8 Go à partager entre Jenkins (3 Go max), SonarQube (3,5 Go max), PostgreSQL et les builds. Un swap de 4 Go est ajouté. Évitez deux builds en parallèle. C'est juste : si SonarQube est tué par manque de mémoire, passez à `Standard_B4as_v2` (16 Go, environ 2 fois plus cher).
-- **SonarQube Community Build** : pas d'analyse de **branches** ni de **pull requests**. L'analyse SonarQube ne tourne que sur `main`. Semgrep et Trivy s'exécutent sur toutes les branches.
-- **Identité Azure** : la VM a une identité managée système. En Phase 7, on lui donnera uniquement `AcrPush` sur le registre et les droits nécessaires sur AKS, **sans secret Azure** stocké dans Jenkins.
-- **Domaine sslip.io** : service tiers gratuit. Pour la durée, prenez un nom de domaine à vous.
-- **Sauvegarde** : aucune sauvegarde automatique de `/opt/jenkins/home` ni des volumes SonarQube.
-- **Fin du crédit** : quand le crédit est épuisé, les ressources sont désactivées ; exportez ce qui compte avant.
-
-## 5. Coût (tarifs publics Azure du 2026-12-06, région `francecentral`, USD)
-
-| Ressource | Calcul | Mensuel |
-|---|---|---|
-| VM `Standard_B2as_v2` (Linux, 2 vCPU, 8 Go) | 0,0850 $/h × 730 h | **~62 $** |
-| Disque Standard SSD E6 (64 Go) | 5,28 $/mois | ~5 $ |
-| IP publique Standard statique | 0,005 $/h × 730 h | ~4 $ |
-| Trafic sortant | non chiffré ici (faible attendu) | à vérifier |
-| **Total, VM allumée 24 h/24** | | **~71 $/mois** |
-| **VM éteinte** (`az vm deallocate`) | disque + IP | **~9 $/mois** |
-
-Autres tailles relevées (Linux, par heure) : `Standard_B2s_v2` 0,0944 $ (8 Go) ; `Standard_B4as_v2` 0,1700 $ (16 Go) ; `Standard_B2s` 0,0472 $ (4 Go, **trop petit**). En `northeurope`, `Standard_B2as_v2` coûte 0,0816 $/h (~60 $/mois).
-
-**Conséquence** : avec un crédit de 100 $, la VM allumée en continu dure environ **1,4 mois**. Pour durer plus longtemps, éteignez-la quand vous ne travaillez pas (environ 9 $/mois à l'arrêt). Les autres services Azure (ACR, AKS, Key Vault) seront chiffrés dans `COSTS.md` et **ne seront créés qu'avec votre accord explicite**.
+`docker/compose.yml`, `Caddyfile`, `docker/azure/create-vm.sh`, `docker/vm-bootstrap.sh` et `docker/.env.example` décrivent une installation permanente (Caddy HTTPS + Jenkins + SonarQube sur une VM). **Rien de cela n'a été exécuté** : aucune VM créée, aucune ressource payante. À n'utiliser qu'après accord explicite sur les coûts (voir `COSTS.md` à venir). `docker/.env.example` ne sert qu'à ce mode : ne rien y renseigner pour le mode GitHub Actions.
