@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - backend.yaml
+  - frontend.yaml
+  - ai.yaml
+  - ingress.yaml
+  - networkpolicies.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: oliveconnect
+    includeSelectors: false
+
+# Valeurs NON secrètes. Les secrets ne sont jamais dans le dépôt (voir kubernetes/README.md).
+configMapGenerator:
+  - name: oliveconnect-be-config
+    literals:
+      # Le service IA est un déploiement séparé : le backend ne doit pas lancer de processus Python lui-même.
+      - DIAGNOSIS_AI_AUTO_START=false
+      - DIAGNOSIS_AI_URL=http://oliveconnect-ai:8000
+      - APP_BASE_URL=https://app.oliveconnect.invalid
+
+# Les images (oliveconnect-be, -fe, -ai) sont sans registre ici : chaque overlay indique le registre et l'étiquette réels.

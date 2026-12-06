@@ -1,0 +1,41 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: oliveconnect-dev
+
+resources:
+  - ../../base
+  - namespace.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/instance: dev
+    includeSelectors: false
+
+# Registre et étiquette à remplacer par la CI (par exemple « kustomize edit set image »).
+images:
+  - name: oliveconnect-be
+    newName: registry.invalid/oliveconnect-be
+    newTag: dev
+  - name: oliveconnect-fe
+    newName: registry.invalid/oliveconnect-fe
+    newTag: dev
+  - name: oliveconnect-ai
+    newName: registry.invalid/oliveconnect-ai
+    newTag: dev
+
+configMapGenerator:
+  - name: oliveconnect-be-config
+    behavior: merge
+    literals:
+      - APP_BASE_URL=https://app.dev.oliveconnect.invalid
+
+patches:
+  - target: { kind: Ingress, name: oliveconnect }
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: app.dev.oliveconnect.invalid
+      - op: replace
+        path: /spec/rules/1/host
+        value: api.dev.oliveconnect.invalid

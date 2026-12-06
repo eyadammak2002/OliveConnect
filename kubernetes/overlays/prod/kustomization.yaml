@@ -1,0 +1,48 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: oliveconnect-prod
+
+resources:
+  - ../../base
+  - namespace.yaml
+  - frontend-pdb.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/instance: prod
+    includeSelectors: false
+
+# Registre et étiquette à remplacer par la CI (par exemple « kustomize edit set image »).
+images:
+  - name: oliveconnect-be
+    newName: registry.invalid/oliveconnect-be
+    newTag: prod
+  - name: oliveconnect-fe
+    newName: registry.invalid/oliveconnect-fe
+    newTag: prod
+  - name: oliveconnect-ai
+    newName: registry.invalid/oliveconnect-ai
+    newTag: prod
+
+configMapGenerator:
+  - name: oliveconnect-be-config
+    behavior: merge
+    literals:
+      - APP_BASE_URL=https://app.prod.oliveconnect.invalid
+
+patches:
+  - target: { kind: Ingress, name: oliveconnect }
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: app.prod.oliveconnect.invalid
+      - op: replace
+        path: /spec/rules/1/host
+        value: api.prod.oliveconnect.invalid
+
+# Le frontend est sans état : deux répliques. Le backend reste à une réplique tant que les fichiers
+# sont stockés dans le conteneur (voir kubernetes/README.md).
+replicas:
+  - name: oliveconnect-fe
+    count: 2

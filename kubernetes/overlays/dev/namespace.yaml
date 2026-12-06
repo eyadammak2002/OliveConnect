@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: oliveconnect-dev
+  labels:
+    # Les pods respectent le profil « restricted » : le cluster refuse tout pod moins sûr.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
