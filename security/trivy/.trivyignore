@@ -32,3 +32,10 @@ CVE-2026-140005 exp:2027-01-31
 CVE-2026-24486 exp:2026-12-31
 CVE-2026-42561 exp:2026-12-31
 CVE-2026-53539 exp:2026-12-31
+
+# --- Backend : oliveconnectBE/Dockerfile (déployé sur Render) tourne encore en root ---
+# Justification : la version durcie (non-root, healthcheck) existe dans oliveconnectBE/Dockerfile.hardened et est construite/scannée
+# par le pipeline, mais elle n'est pas encore appliquée à Render : il faut d'abord valider l'écriture dans /app/.data
+# (disque persistant Render éventuel) pour ne pas casser la production. Le scan d'image porte sur la version durcie.
+# Échéance : 2027-03-31 (migrer Render vers Dockerfile.hardened avant cette date).
+AVD-DS-0002 exp:2027-03-31

@@ -226,7 +226,7 @@ pipeline {
       steps {
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
           sh '''
-            docker build -t oliveconnect-be:${GIT_SHORT} oliveconnectBE
+            docker build -f oliveconnectBE/Dockerfile.hardened -t oliveconnect-be:${GIT_SHORT} oliveconnectBE
             docker build -t oliveconnect-fe:${GIT_SHORT} oliveconnectFE
             docker build -t oliveconnect-ai:${GIT_SHORT} oliveconnect-ai
           '''
