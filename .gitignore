@@ -1,5 +1,30 @@
 .env
 
-# Journaux de plantage JVM
+# --- Secrets & local environment ---
+.env.*
+!.env.example
+
+# --- JVM crash dumps ---
 hs_err_pid*.log
 replay_pid*.log
+
+# --- Runtime data (uploads: photos, registration documents) ---
+.data/
+
+# --- Build outputs & dependencies ---
+node_modules/
+dist/
+.angular/
+target/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# --- Local tooling ---
+.claude/settings.local.json
+
+# --- DevSecOps reports (generated) ---
+reports/
+# Journaux de plantage JVM

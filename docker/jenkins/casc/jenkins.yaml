@@ -1,0 +1,71 @@
+jenkins:
+  systemMessage: "OliveConnect CI/CD - accès restreint. Configuration gérée par JCasC : ne pas modifier via l'interface."
+  numExecutors: 2
+  mode: NORMAL
+  scmCheckoutRetryCount: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_ID}"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  # Protection CSRF (crumb) : activée par défaut dans Jenkins LTS, volontairement non redéfinie ici.
+  remotingSecurity:
+    enabled: true
+
+security:
+  scriptApproval:
+    approvedSignatures: []
+
+unclassified:
+  location:
+    url: "${JENKINS_URL}"
+  sonarGlobalConfiguration:
+    buildWrapperEnabled: true
+    installations:
+      - name: "SonarQube"
+        serverUrl: "http://sonarqube:9000"
+        credentialsId: "sonar-token"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: "sonar-token"
+              description: "Jeton d'analyse SonarQube"
+              secret: "${SONAR_TOKEN:-not-set-yet}"
+          - usernamePassword:
+              scope: GLOBAL
+              id: "github-readonly"
+              description: "GitHub - lecture seule du dépôt"
+              username: "${GITHUB_USER}"
+              password: "${GITHUB_TOKEN}"
+
+jobs:
+  - script: >
+      multibranchPipelineJob('oliveconnect') {
+        displayName('OliveConnect')
+        branchSources {
+          github {
+            id('oliveconnect-github')
+            scanCredentialsId('github-readonly')
+            repoOwner('${GITHUB_OWNER}')
+            repository('${GITHUB_REPO}')
+          }
+        }
+        factory {
+          workflowBranchProjectFactory {
+            scriptPath('Jenkinsfile')
+          }
+        }
+        orphanedItemStrategy {
+          discardOldItems {
+            numToKeep(10)
+          }
+        }
+      }

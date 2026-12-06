@@ -89,4 +89,12 @@ describe('Internationalisation', () => {
     req.flush({});
     sessionStorage.removeItem('oliveconnect.accessToken');
   });
+
+  it('ignore les chemins qui visent le prototype (pas de pollution ni de fuite)', () => {
+    for (const key of ['__proto__.toString', 'constructor.name', 'common.__proto__', 'common.constructor', 'prototype.x', 'common.hasOwnProperty']) {
+      expect(translate(key)).toBe(key);
+    }
+    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+    expect(translate('common.save')).toBe('Enregistrer');
+  });
 });

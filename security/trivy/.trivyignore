@@ -1,0 +1,45 @@
+# Exceptions de sécurité ACCEPTÉES TEMPORAIREMENT (dette technique documentée).
+# Format Trivy : <ID> exp:<AAAA-MM-JJ>  -> l'exception EXPIRE et le pipeline échoue de nouveau après cette date.
+# Toute nouvelle vulnérabilité HIGH/CRITICAL corrigeable fait échouer la « Security Quality Gate ».
+# Voir docs/devsecops/SECURITY.md (section Exceptions). Ne rien ajouter ici sans justification écrite.
+
+# --- Frontend : Angular 19.2.25 (@angular/common, compiler, core, router) ---
+# Justification : les correctifs n'existent que dans Angular 20+ (montée de version majeure à planifier et tester).
+# Échéance : 2027-02-28.
+CVE-2026-54266 exp:2027-02-28
+CVE-2026-54267 exp:2027-02-28
+CVE-2026-54268 exp:2027-02-28
+CVE-2026-68945 exp:2027-02-28
+CVE-2026-69151 exp:2027-02-28
+CVE-2026-101896 exp:2027-02-28
+CVE-2026-111752 exp:2027-02-28
+
+# --- Frontend : websocket-driver 0.7.5 (1 CRITICAL + 5 HIGH) ---
+# Justification : dépendance transitive (webpack-dev-server > sockjs, et sockjs-client > faye-websocket).
+# Vérifié le 2026-12-06 : aucune occurrence de websocket-driver/faye-websocket dans les .js du bundle de production
+# (le navigateur utilise WebSocket natif). Non livré à l'utilisateur ; risque limité à l'outillage de développement.
+# Échéance courte : 2027-01-31.
+CVE-2026-140000 exp:2027-01-31
+CVE-2026-140001 exp:2027-01-31
+CVE-2026-140002 exp:2027-01-31
+CVE-2026-140003 exp:2027-01-31
+CVE-2026-140004 exp:2027-01-31
+CVE-2026-140005 exp:2027-01-31
+# Ajoutées le 2026-12-06 après le premier scan hors-ligne en CI (même paquet, même justification, correctif = websocket-driver 0.8.3).
+# Piste de correction : « overrides » npm vers 0.8.3, à tester (ng serve) avant de retirer ces exceptions.
+CVE-2026-144302 exp:2027-01-31
+CVE-2026-144303 exp:2027-01-31
+
+# --- Service IA : python-multipart 0.0.20 (3 HIGH) ---
+# Justification : correctif = passer à 0.0.30 dans oliveconnect-ai/requirements.txt, ce qui redéploie le service IA
+# sur Render ; à faire en priorité avec validation du propriétaire. Échéance courte : 2026-12-31.
+CVE-2026-24486 exp:2026-12-31
+CVE-2026-42561 exp:2026-12-31
+CVE-2026-53539 exp:2026-12-31
+
+# --- Backend : oliveconnectBE/Dockerfile (déployé sur Render) tourne encore en root ---
+# Justification : la version durcie (non-root, healthcheck) existe dans oliveconnectBE/Dockerfile.hardened et est construite/scannée
+# par le pipeline, mais elle n'est pas encore appliquée à Render : il faut d'abord valider l'écriture dans /app/.data
+# (disque persistant Render éventuel) pour ne pas casser la production. Le scan d'image porte sur la version durcie.
+# Échéance : 2027-03-31 (migrer Render vers Dockerfile.hardened avant cette date).
+AVD-DS-0002 exp:2027-03-31

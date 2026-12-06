@@ -73,10 +73,18 @@ export function locale(): string {
   return currentLang() === 'en' ? 'en-US' : 'fr-FR';
 }
 
+/** Segments de chemin interdits : ils atteindraient le prototype d'Object au lieu d'une entrée du dictionnaire. */
+const FORBIDDEN_KEY_PARTS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function lookup(dict: Dictionary, key: string): string | undefined {
   let node: unknown = dict;
   for (const part of key.split('.')) {
+    if (FORBIDDEN_KEY_PARTS.has(part)) return undefined;
     if (node === null || typeof node !== 'object') return undefined;
+    // Propriété propre uniquement : jamais de remontée dans la chaîne de prototypes.
+    if (!Object.prototype.hasOwnProperty.call(node, part)) return undefined;
+    // Lecture seule d'une propriété propre, après filtrage de __proto__/constructor/prototype : aucune écriture, donc pas de pollution.
+    // nosemgrep: javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop
     node = (node as Record<string, unknown>)[part];
   }
   return typeof node === 'string' ? node : undefined;

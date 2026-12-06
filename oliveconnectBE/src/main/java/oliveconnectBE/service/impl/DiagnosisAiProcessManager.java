@@ -18,12 +18,19 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.concurrent.TimeUnit;
 
 @Component
 public class DiagnosisAiProcessManager {
 
     private static final Logger logger = LoggerFactory.getLogger(DiagnosisAiProcessManager.class);
+
+    /**
+     * Hôte d'écoute accepté pour uvicorn : nom d'hôte ou adresse IP (v4/v6), sans espace, sans guillemet et,
+     * surtout, sans « - » initial (sinon la valeur serait lue comme une option de la ligne de commande).
+     */
+    private static final Pattern SAFE_BIND_HOST = Pattern.compile("^(?!-)[A-Za-z0-9._:\\[\\]-]{1,253}$");
 
     private final boolean autoStart;
     private final Path aiDirectory;
@@ -73,12 +80,23 @@ public class DiagnosisAiProcessManager {
                 throw new IllegalArgumentException(
                         "Le démarrage automatique nécessite un DIAGNOSIS_AI_URL local.");
             }
+            if (uri.getPort() > 65535) {
+                throw new IllegalArgumentException("DIAGNOSIS_AI_URL : port invalide (1 à 65535).");
+            }
+            if (bindHost == null || !SAFE_BIND_HOST.matcher(bindHost).matches()) {
+                throw new IllegalArgumentException(
+                        "DIAGNOSIS_AI_BIND_HOST invalide : un nom d'hôte ou une adresse IP est attendu "
+                                + "(sans espace ni caractère spécial, sans « - » initial).");
+            }
             Path appFile = aiDirectory.resolve("app.py");
             if (!Files.isRegularFile(appFile)) {
                 throw new IOException("Fichier FastAPI introuvable : " + appFile);
             }
 
             Path python = resolvePython();
+            // Revu et durci : pas de shell (liste d'arguments), exécutable = fichier existant résolu depuis la configuration
+            // serveur (jamais une entrée utilisateur), hôte validé par SAFE_BIND_HOST, port entier borné.
+            // nosemgrep: java.lang.security.audit.command-injection-process-builder.command-injection-process-builder
             ProcessBuilder builder = new ProcessBuilder(
                     python.toString(),
                     "-m", "uvicorn",
@@ -112,6 +130,11 @@ public class DiagnosisAiProcessManager {
             startupFailure = ex.getMessage();
             logger.error("Impossible de démarrer automatiquement le service IA : {}", startupFailure);
         }
+    }
+
+    /** Dernier motif d'échec du démarrage automatique (null si aucun) ; visible pour les tests du paquet. */
+    String startupFailure() {
+        return startupFailure;
     }
 
     public void awaitReady() {
@@ -209,7 +232,7 @@ public class DiagnosisAiProcessManager {
             connection.setConnectTimeout(1000);
             connection.setReadTimeout(1000);
             return connection.getResponseCode() == HttpURLConnection.HTTP_OK;
-        } catch (IOException | IllegalArgumentException ex) {
+        } catch (IOException | RuntimeException ex) {
             return false;
         } finally {
             if (connection != null) {

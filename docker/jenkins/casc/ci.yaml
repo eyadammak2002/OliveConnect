@@ -1,0 +1,62 @@
+# JCasC pour la CI éphémère (GitHub Actions). Aucun accès GitHub : le code est monté depuis le runner.
+jenkins:
+  systemMessage: "OliveConnect CI éphémère (GitHub Actions) - détruit à la fin du job"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_ID}"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  remotingSecurity:
+    enabled: true
+
+unclassified:
+  location:
+    url: "${JENKINS_URL}"
+  sonarGlobalConfiguration:
+    buildWrapperEnabled: true
+    installations:
+      - name: "SonarQube"
+        serverUrl: "http://sonarqube:9000"
+        credentialsId: "sonar-token"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: "sonar-token"
+              description: "Jeton d'analyse SonarQube (éphémère)"
+              secret: "${SONAR_TOKEN:-not-set-yet}"
+
+jobs:
+  - script: >
+      pipelineJob('oliveconnect-ci') {
+        parameters {
+          stringParam('GIT_REF', '', 'Commit à construire')
+          stringParam('BRANCH_NAME_OVERRIDE', '', 'Nom de la branche')
+          choiceParam('SECURITY_GATE_MODE', ['enforce', 'report'], '')
+          choiceParam('SONAR_GATE_MODE', ['enforce', 'report'], '')
+          booleanParam('RUN_ZAP', false, '')
+          stringParam('ZAP_TARGETS', 'https://olive-connect-m0epvxzcz-ing-f21a.vercel.app,https://oliveconnect-api.onrender.com', '')
+          booleanParam('PUSH_TO_ACR', false, '')
+          booleanParam('DEPLOY_TO_AKS', false, '')
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('file:///repo-src') }
+                branch('^${GIT_REF}')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(false)
+          }
+        }
+      }
