@@ -32,6 +32,11 @@ cond security_rating GT 3
 cond duplicated_lines_density GT 20
 curl -fsS -u "$AUTH" -X POST "$SONAR/api/qualitygates/set_as_default" -d name=$GATE >/dev/null
 
+# Jenkins est un hôte interne du réseau Docker : SonarQube 26.x refuse par défaut les webhooks vers une adresse privée
+# (« Invalid URL ... private network addresses »). La variable d'environnement SONAR_VALIDATE_WEBHOOKS n'est pas lue
+# (le paramètre est en camelCase) : on le règle par l'API. Sans cela, waitForQualityGate attend 5 min puis le build est ABORTED.
+curl -fsS -u "$AUTH" -X POST "$SONAR/api/settings/set" -d key=sonar.validateWebhooks -d value=false >/dev/null
+
 # Webhook SonarQube -> Jenkins (waitForQualityGate)
 curl -fsS -u "$AUTH" -X POST "$SONAR/api/webhooks/create" -d name=jenkins --data-urlencode "url=http://jenkins:8080/sonarqube-webhook/" >/dev/null
 
