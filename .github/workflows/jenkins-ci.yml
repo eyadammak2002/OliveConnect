@@ -39,6 +39,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Sur une pull_request, HEAD est le commit de fusion temporaire de GitHub, rattaché à aucune branche :
+      # Jenkins ne clone que refs/heads/* et ne le trouverait pas (« Couldn't find any revision to build »).
+      - name: Rattacher le commit testé à une branche locale
+        run: git branch -f ci-checkout HEAD
+
       - name: Libérer de l'espace et ajouter du swap
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
