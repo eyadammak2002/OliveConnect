@@ -3,3 +3,4 @@ target/
 .data/
 *.log
 .idea/
+# Test du deploiement automatique Render (Root Directory oliveconnectBE) : commentaire sans effet.
