@@ -7,6 +7,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Correctifs de sécurité Debian publiés depuis la construction de l'image de base, puis retrait des
+# outils de build inutiles à l'exécution (setuptools/wheel embarquent des bibliothèques vulnérables).
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && pip uninstall -y setuptools wheel || true
+
 # Utilisateur non-root (UID/GID fixes)
 RUN groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app

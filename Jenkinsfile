@@ -201,8 +201,8 @@ pipeline {
           // Dépendances (pom, package-lock, requirements) + mauvaises configurations (Dockerfiles, YAML).
           sh '''
             docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e TRIVY_CACHE_DIR=/cache \
-              -v "${CI_CACHE}/trivy:/cache" -v "$PWD:/src" -w /src ${TRIVY_IMG} \
-              fs --no-progress --scanners vuln,misconfig ${TRIVY_SCAN} \
+              -v "${CI_CACHE}/trivy:/cache" -v "${CI_CACHE}/m2:/tmp/.m2:ro" -v "$PWD:/src" -w /src ${TRIVY_IMG} \
+              fs --no-progress --offline-scan --scanners vuln,misconfig ${TRIVY_SCAN} \
               --format json --output reports/trivy/trivy-fs.json .
           '''
         }
@@ -214,8 +214,8 @@ pipeline {
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
           sh '''
             docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e TRIVY_CACHE_DIR=/cache \
-              -v "${CI_CACHE}/trivy:/cache" -v "$PWD:/src" -w /src ${TRIVY_IMG} \
-              fs --no-progress --scanners secret --skip-dirs node_modules,.venv,.angular,target,dist,reports,.scannerwork \
+              -v "${CI_CACHE}/trivy:/cache" -v "${CI_CACHE}/m2:/tmp/.m2:ro" -v "$PWD:/src" -w /src ${TRIVY_IMG} \
+              fs --no-progress --offline-scan --scanners secret --skip-dirs node_modules,.venv,.angular,target,dist,reports,.scannerwork \
               --format json --output reports/trivy/trivy-secrets.json .
           '''
         }

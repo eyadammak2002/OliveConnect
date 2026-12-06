@@ -9,6 +9,9 @@ RUN npx ng build --configuration production
 # --- Run (Nginx sans privilèges, port 8080) ---
 # Utilisé pour Kubernetes / tests locaux. Le déploiement Vercel actuel n'utilise PAS ce fichier.
 FROM nginxinc/nginx-unprivileged:1.27-alpine
+# Correctifs de sécurité des paquets Alpine publiés depuis la construction de l'image de base.
+USER root
+RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/oliveconnect-fe/browser /usr/share/nginx/html
 EXPOSE 8080

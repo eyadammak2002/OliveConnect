@@ -25,6 +25,10 @@ CVE-2026-140002 exp:2027-01-31
 CVE-2026-140003 exp:2027-01-31
 CVE-2026-140004 exp:2027-01-31
 CVE-2026-140005 exp:2027-01-31
+# Ajoutées le 2026-12-06 après le premier scan hors-ligne en CI (même paquet, même justification, correctif = websocket-driver 0.8.3).
+# Piste de correction : « overrides » npm vers 0.8.3, à tester (ng serve) avant de retirer ces exceptions.
+CVE-2026-144302 exp:2027-01-31
+CVE-2026-144303 exp:2027-01-31
 
 # --- Service IA : python-multipart 0.0.20 (3 HIGH) ---
 # Justification : correctif = passer à 0.0.30 dans oliveconnect-ai/requirements.txt, ce qui redéploie le service IA
