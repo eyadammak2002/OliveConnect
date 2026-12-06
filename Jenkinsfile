@@ -136,6 +136,9 @@ pipeline {
               --exclude node_modules --exclude .venv --exclude .angular --exclude dist --exclude target --exclude reports --exclude .data \
               --json-output=reports/semgrep/semgrep.json --sarif-output=reports/semgrep/semgrep.sarif \
               oliveconnectBE/src oliveconnectFE/src oliveconnect-ai/app.py oliveconnect-ai/download_model.py
+            # SonarQube ignore les suppressions « nosemgrep » du SARIF : on retire ces résultats (déjà relus et justifiés dans
+            # le code) avant l'import ; la liste reste dans reports/semgrep/semgrep.suppressed.json (audit).
+            python -I security/semgrep/filter_sarif.py reports/semgrep/semgrep.sarif
           '''
         }
       }
