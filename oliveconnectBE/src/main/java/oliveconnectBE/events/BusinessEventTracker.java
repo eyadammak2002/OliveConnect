@@ -28,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -432,7 +433,7 @@ public class BusinessEventTracker {
             changes.add("oliviers " + nz(b.getOliveTreeCount()) + " → " + nz(a.getOliveTreeCount()));
         }
         if (!Objects.equals(b.getOliveVarieties(), a.getOliveVarieties())) changes.add("variétés " + nz(a.getOliveVarieties()));
-        if (!Objects.equals(b.getArea(), a.getArea())) changes.add("surface " + nz(a.getArea()) + " ha");
+        if (!sameDecimal(b.getArea(), a.getArea())) changes.add("surface " + nz(a.getArea()) + " ha");
         if (!Objects.equals(b.getLatitude(), a.getLatitude()) || !Objects.equals(b.getLongitude(), a.getLongitude())
                 || !Objects.equals(b.getAddress(), a.getAddress())) {
             changes.add("localisation");
@@ -839,6 +840,12 @@ public class BusinessEventTracker {
 
     private static String shortId(UUID id) {
         return id == null ? "—" : id.toString().substring(0, 8).toUpperCase(Locale.ROOT);
+    }
+
+    /** Égalité numérique : 1.0 et 1.00 sont la même surface (BigDecimal.equals compare aussi l'échelle, S9351). */
+    static boolean sameDecimal(BigDecimal x, BigDecimal y) {
+        if (x == null || y == null) return x == y;
+        return x.compareTo(y) == 0;
     }
 
     private static String nz(Object value) {

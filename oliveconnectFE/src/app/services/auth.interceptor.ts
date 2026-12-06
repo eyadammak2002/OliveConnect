@@ -28,7 +28,8 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && !isLoginRequest) {
         authService.logout();
         if (!router.url.startsWith('/login')) {
-          router.navigate(['/login']);
+          // Promesse volontairement ignorée : la redirection ne doit pas bloquer la propagation de l'erreur 401.
+          void router.navigate(['/login']);
         }
       }
       return throwError(() => error);
