@@ -54,144 +54,122 @@ pipeline {
       }
     }
 
-    stage('Backend Build') {
-      agent { docker { image 'maven:3.9-eclipse-temurin-21'; reuseNode true; args "-e HOME=/tmp -v ${CI_CACHE}/m2:/tmp/.m2" } }
-      steps {
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          dir('oliveconnectBE') { sh 'mvn $MVN_ARGS -DskipTests package' }
-        }
-      }
-    }
+    // ---------------------------------------------------------------------------------------------------------------
+    // Phase 1 — construction, tests et premiers scans EN PARALLÈLE (les 5 branches sont indépendantes).
+    // Chaque branche garde son propre catchError : une branche rouge n'interrompt pas les autres (pas de failFast),
+    // le rapport final contient donc toujours tous les résultats.
+    // ---------------------------------------------------------------------------------------------------------------
+    stage('Build, tests et scans (parallèle)') {
+      parallel {
 
-    stage('Backend Unit Tests') {
-      agent { docker { image 'maven:3.9-eclipse-temurin-21'; reuseNode true; args "-e HOME=/tmp -v ${CI_CACHE}/m2:/tmp/.m2" } }
-      steps {
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          // OliveconnectBeApplicationTests charge tout le contexte Spring et exige une vraie base Astra DB + secrets :
-          // exclu de la CI (exception documentée dans docs/devsecops/SECURITY.md). Les 116 autres tests s'exécutent.
-          dir('oliveconnectBE') {
-            sh '''mvn $MVN_ARGS ${JACOCO}:prepare-agent test ${JACOCO}:report \
-                  -Dtest='!OliveconnectBeApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false'''
-          }
-        }
-      }
-    }
-
-    stage('Frontend Build') {
-      agent { dockerfile { filename 'docker/ci/Dockerfile.node-chrome'; dir '.'; reuseNode true; args "-e HOME=/tmp -v ${CI_CACHE}/npm:/tmp/.npm" } }
-      steps {
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          dir('oliveconnectFE') {
-            sh 'npm ci --no-audit --no-fund --cache /tmp/.npm'
-            sh 'npx ng build --configuration production'
-          }
-        }
-      }
-    }
-
-    stage('Frontend Tests') {
-      agent { dockerfile { filename 'docker/ci/Dockerfile.node-chrome'; dir '.'; reuseNode true; args "-e HOME=/tmp -v ${CI_CACHE}/npm:/tmp/.npm" } }
-      steps {
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          dir('oliveconnectFE') {
-            sh 'npx ng test --watch=false --code-coverage --karma-config=karma.conf.js'
-          }
-        }
-      }
-    }
-
-    stage('AI Build') {
-      agent { docker { image 'python:3.11-slim'; reuseNode true; args "-e HOME=/tmp -v ${CI_CACHE}/pip:/tmp/.cache/pip" } }
-      steps {
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          dir('oliveconnect-ai') {
-            sh 'python -m venv .venv && .venv/bin/pip install --quiet -r requirements.txt -r requirements-dev.txt'
-          }
-        }
-      }
-    }
-
-    stage('AI Tests') {
-      agent { docker { image 'python:3.11-slim'; reuseNode true; args '-e HOME=/tmp' } }
-      steps {
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          dir('oliveconnect-ai') {
-            sh '.venv/bin/python -m pytest tests --cov=app --cov-report=xml:coverage.xml --junitxml=pytest-report.xml'
-            // Chemins relatifs à la racine du dépôt : SonarScanner s'exécute dans un autre conteneur.
-            sh "sed -i -e '/<source>/d' -e 's#filename=\"app.py\"#filename=\"oliveconnect-ai/app.py\"#' coverage.xml"
-          }
-        }
-      }
-    }
-
-    // Semgrep s'exécute AVANT SonarQube : son rapport SARIF est importé dans SonarQube (issues externes).
-    stage('Semgrep') {
-      steps {
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '''
-            docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e SEMGREP_SEND_METRICS=off -v "$PWD:/src" -w /src ${SEMGREP_IMG} \
-              semgrep scan --metrics=off --quiet \
-              --config p/default --config p/owasp-top-ten --config p/java --config p/typescript \
-              --config p/javascript --config p/python --config p/secrets \
-              --exclude node_modules --exclude .venv --exclude .angular --exclude dist --exclude target --exclude reports --exclude .data \
-              --json-output=reports/semgrep/semgrep.json --sarif-output=reports/semgrep/semgrep.sarif \
-              oliveconnectBE/src oliveconnectFE/src oliveconnect-ai/app.py oliveconnect-ai/download_model.py
-            # SonarQube ignore les suppressions « nosemgrep » du SARIF : on retire ces résultats (déjà relus et justifiés dans
-            # le code) avant l'import ; la liste reste dans reports/semgrep/semgrep.suppressed.json (audit).
-            docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src python:3.11-slim \
-              python -I security/semgrep/filter_sarif.py reports/semgrep/semgrep.sarif
-          '''
-        }
-      }
-    }
-
-    stage('SonarQube Analysis') {
-      when { expression { env.SONAR_ANALYZE_ALL == 'true' || env.IS_MAIN == 'true' } }
-      steps {
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          withSonarQubeEnv('SonarQube') {
-            sh '''
-              docker run --rm -u "$(id -u):$(id -g)" --network cicd-net \
-                -e SONAR_HOST_URL="$SONAR_HOST_URL" -e SONAR_TOKEN="$SONAR_AUTH_TOKEN" \
-                -v "$PWD:/usr/src" ${SCANNER_IMG} \
-                -Dsonar.scm.disabled=true -Dsonar.working.directory=/usr/src/.scannerwork
-            '''
-          }
-        }
-      }
-    }
-
-    stage('SonarQube Quality Gate') {
-      when { expression { env.SONAR_ANALYZE_ALL == 'true' || env.IS_MAIN == 'true' } }
-      steps {
-        // catchError : un Quality Gate rouge fait échouer le build SANS empêcher les scans Trivy et la gate de sécurité.
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          timeout(time: 5, unit: 'MINUTES') {
-            script {
-              def qg = waitForQualityGate()
-              echo "SonarQube Quality Gate : ${qg.status}"
-              if (qg.status != 'OK') {
-                if (params.SONAR_GATE_MODE == 'enforce') {
-                  error "Quality Gate SonarQube non respecté (${qg.status})"
-                } else {
-                  unstable "Quality Gate SonarQube non respecté (${qg.status}) - mode report"
+        stage('Backend') {
+          stages {
+            stage('Backend Build') {
+              agent { docker { image 'maven:3.9-eclipse-temurin-21'; reuseNode true; args "-e HOME=/tmp -v ${CI_CACHE}/m2:/tmp/.m2" } }
+              steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                  dir('oliveconnectBE') { sh 'mvn $MVN_ARGS -DskipTests package' }
+                }
+              }
+            }
+            stage('Backend Unit Tests') {
+              agent { docker { image 'maven:3.9-eclipse-temurin-21'; reuseNode true; args "-e HOME=/tmp -v ${CI_CACHE}/m2:/tmp/.m2" } }
+              steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                  // OliveconnectBeApplicationTests charge tout le contexte Spring et exige une vraie base Astra DB + secrets :
+                  // exclu de la CI (exception documentée dans docs/devsecops/SECURITY.md). Les 116 autres tests s'exécutent.
+                  dir('oliveconnectBE') {
+                    sh '''mvn $MVN_ARGS ${JACOCO}:prepare-agent test ${JACOCO}:report \
+                          -Dtest='!OliveconnectBeApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false'''
+                  }
                 }
               }
             }
           }
         }
-      }
-      post {
-        always {
-          // SonarQube est éphémère sur GitHub Actions : on exporte les résultats pour qu'ils restent consultables (artefacts).
-          catchError(buildResult: 'SUCCESS', stageResult: 'SUCCESS') {
-            withSonarQubeEnv('SonarQube') {
+
+        stage('Frontend') {
+          stages {
+            stage('Frontend Build') {
+              agent { dockerfile { filename 'docker/ci/Dockerfile.node-chrome'; dir '.'; reuseNode true; args "-e HOME=/tmp -v ${CI_CACHE}/npm:/tmp/.npm" } }
+              steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                  dir('oliveconnectFE') {
+                    sh 'npm ci --no-audit --no-fund --cache /tmp/.npm'
+                    sh 'npx ng build --configuration production'
+                  }
+                }
+              }
+            }
+            stage('Frontend Tests') {
+              agent { dockerfile { filename 'docker/ci/Dockerfile.node-chrome'; dir '.'; reuseNode true; args "-e HOME=/tmp -v ${CI_CACHE}/npm:/tmp/.npm" } }
+              steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                  dir('oliveconnectFE') {
+                    sh 'npx ng test --watch=false --code-coverage --karma-config=karma.conf.js'
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        stage('AI') {
+          stages {
+            stage('AI Build') {
+              agent { docker { image 'python:3.11-slim'; reuseNode true; args "-e HOME=/tmp -v ${CI_CACHE}/pip:/tmp/.cache/pip" } }
+              steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                  dir('oliveconnect-ai') {
+                    sh 'python -m venv .venv && .venv/bin/pip install --quiet -r requirements.txt -r requirements-dev.txt'
+                  }
+                }
+              }
+            }
+            stage('AI Tests') {
+              agent { docker { image 'python:3.11-slim'; reuseNode true; args '-e HOME=/tmp' } }
+              steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                  dir('oliveconnect-ai') {
+                    sh '.venv/bin/python -m pytest tests --cov=app --cov-report=xml:coverage.xml --junitxml=pytest-report.xml'
+                    // Chemins relatifs à la racine du dépôt : SonarScanner s'exécute dans un autre conteneur.
+                    sh "sed -i -e '/<source>/d' -e 's#filename=\"app.py\"#filename=\"oliveconnect-ai/app.py\"#' coverage.xml"
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Semgrep doit être terminé AVANT SonarQube (phase 2) : son rapport SARIF est importé dans SonarQube (issues externes).
+        stage('Semgrep') {
+          steps {
+            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
               sh '''
-                mkdir -p reports/sonar
-                M="ncloc,bugs,vulnerabilities,code_smells,security_hotspots,coverage,duplicated_lines_density,reliability_rating,security_rating,sqale_rating,alert_status"
-                curl -fsS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/measures/component?component=oliveconnect&metricKeys=$M" -o reports/sonar/measures.json || true
-                curl -fsS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=oliveconnect" -o reports/sonar/quality-gate.json || true
-                curl -fsS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/issues/search?componentKeys=oliveconnect&resolved=false&ps=500&facets=types,severities" -o reports/sonar/issues.json || true
+                docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e SEMGREP_SEND_METRICS=off -v "$PWD:/src" -w /src ${SEMGREP_IMG} \
+                  semgrep scan --metrics=off --quiet \
+                  --config p/default --config p/owasp-top-ten --config p/java --config p/typescript \
+                  --config p/javascript --config p/python --config p/secrets \
+                  --exclude node_modules --exclude .venv --exclude .angular --exclude dist --exclude target --exclude reports --exclude .data \
+                  --json-output=reports/semgrep/semgrep.json --sarif-output=reports/semgrep/semgrep.sarif \
+                  oliveconnectBE/src oliveconnectFE/src oliveconnect-ai/app.py oliveconnect-ai/download_model.py
+                # SonarQube ignore les suppressions « nosemgrep » du SARIF : on retire ces résultats (déjà relus et justifiés dans
+                # le code) avant l'import ; la liste reste dans reports/semgrep/semgrep.suppressed.json (audit).
+                docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src python:3.11-slim \
+                  python -I security/semgrep/filter_sarif.py reports/semgrep/semgrep.sarif
+              '''
+            }
+          }
+        }
+
+        stage('Trivy Secret Scan') {
+          steps {
+            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+              sh '''
+                docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e TRIVY_CACHE_DIR=/cache \
+                  -v "${CI_CACHE}/trivy:/cache" -v "${CI_CACHE}/m2:/tmp/.m2:ro" -v "$PWD:/src" -w /src ${TRIVY_IMG} \
+                  fs --no-progress --offline-scan --scanners secret --skip-dirs node_modules,.venv,.angular,target,dist,reports,.scannerwork \
+                  --format json --output reports/trivy/trivy-secrets.json .
               '''
             }
           }
@@ -199,59 +177,115 @@ pipeline {
       }
     }
 
-    stage('Trivy Filesystem Scan') {
-      steps {
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          // Dépendances (pom, package-lock, requirements) + mauvaises configurations (Dockerfiles, YAML).
-          sh '''
-            docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e TRIVY_CACHE_DIR=/cache \
-              -v "${CI_CACHE}/trivy:/cache" -v "${CI_CACHE}/m2:/tmp/.m2:ro" -v "$PWD:/src" -w /src ${TRIVY_IMG} \
-              fs --no-progress --offline-scan --scanners vuln,misconfig ${TRIVY_SCAN} \
-              --format json --output reports/trivy/trivy-fs.json .
-          '''
-        }
-      }
-    }
+    // ---------------------------------------------------------------------------------------------------------------
+    // Phase 2 — dépend de la phase 1 : SonarQube a besoin des couvertures (JaCoCo, lcov, coverage.xml) et du SARIF Semgrep ;
+    // Trivy « fs » lit le cache Maven rempli par « Backend Build ». Les images Docker, elles, sont indépendantes.
+    // ---------------------------------------------------------------------------------------------------------------
+    stage('Analyses et images (parallèle)') {
+      parallel {
 
-    stage('Trivy Secret Scan') {
-      steps {
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '''
-            docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e TRIVY_CACHE_DIR=/cache \
-              -v "${CI_CACHE}/trivy:/cache" -v "${CI_CACHE}/m2:/tmp/.m2:ro" -v "$PWD:/src" -w /src ${TRIVY_IMG} \
-              fs --no-progress --offline-scan --scanners secret --skip-dirs node_modules,.venv,.angular,target,dist,reports,.scannerwork \
-              --format json --output reports/trivy/trivy-secrets.json .
-          '''
+        stage('SonarQube') {
+          stages {
+            stage('SonarQube Analysis') {
+              when { expression { env.SONAR_ANALYZE_ALL == 'true' || env.IS_MAIN == 'true' } }
+              steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                  withSonarQubeEnv('SonarQube') {
+                    sh '''
+                      docker run --rm -u "$(id -u):$(id -g)" --network cicd-net \
+                        -e SONAR_HOST_URL="$SONAR_HOST_URL" -e SONAR_TOKEN="$SONAR_AUTH_TOKEN" \
+                        -v "$PWD:/usr/src" ${SCANNER_IMG} \
+                        -Dsonar.scm.disabled=true -Dsonar.working.directory=/usr/src/.scannerwork
+                    '''
+                  }
+                }
+              }
+            }
+            stage('SonarQube Quality Gate') {
+              when { expression { env.SONAR_ANALYZE_ALL == 'true' || env.IS_MAIN == 'true' } }
+              steps {
+                // catchError : un Quality Gate rouge fait échouer le build SANS empêcher les scans Trivy et la gate de sécurité.
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                  timeout(time: 5, unit: 'MINUTES') {
+                    script {
+                      def qg = waitForQualityGate()
+                      echo "SonarQube Quality Gate : ${qg.status}"
+                      if (qg.status != 'OK') {
+                        if (params.SONAR_GATE_MODE == 'enforce') {
+                          error "Quality Gate SonarQube non respecté (${qg.status})"
+                        } else {
+                          unstable "Quality Gate SonarQube non respecté (${qg.status}) - mode report"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+              post {
+                always {
+                  // SonarQube est éphémère sur GitHub Actions : on exporte les résultats pour qu'ils restent consultables (artefacts).
+                  catchError(buildResult: 'SUCCESS', stageResult: 'SUCCESS') {
+                    withSonarQubeEnv('SonarQube') {
+                      sh '''
+                        mkdir -p reports/sonar
+                        M="ncloc,bugs,vulnerabilities,code_smells,security_hotspots,coverage,duplicated_lines_density,reliability_rating,security_rating,sqale_rating,alert_status"
+                        curl -fsS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/measures/component?component=oliveconnect&metricKeys=$M" -o reports/sonar/measures.json || true
+                        curl -fsS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=oliveconnect" -o reports/sonar/quality-gate.json || true
+                        curl -fsS -u "$SONAR_AUTH_TOKEN:" "$SONAR_HOST_URL/api/issues/search?componentKeys=oliveconnect&resolved=false&ps=500&facets=types,severities" -o reports/sonar/issues.json || true
+                      '''
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
-      }
-    }
 
-    stage('Docker Build') {
-      steps {
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '''
-            docker build -f oliveconnectBE/Dockerfile.hardened -t oliveconnect-be:${GIT_SHORT} oliveconnectBE
-            docker build -t oliveconnect-fe:${GIT_SHORT} oliveconnectFE
-            docker build -t oliveconnect-ai:${GIT_SHORT} oliveconnect-ai
-          '''
+        stage('Trivy Filesystem Scan') {
+          steps {
+            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+              // Dépendances (pom, package-lock, requirements) + mauvaises configurations (Dockerfiles, YAML).
+              sh '''
+                docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e TRIVY_CACHE_DIR=/cache \
+                  -v "${CI_CACHE}/trivy:/cache" -v "${CI_CACHE}/m2:/tmp/.m2:ro" -v "$PWD:/src" -w /src ${TRIVY_IMG} \
+                  fs --no-progress --offline-scan --scanners vuln,misconfig ${TRIVY_SCAN} \
+                  --format json --output reports/trivy/trivy-fs.json .
+              '''
+            }
+          }
         }
-      }
-    }
 
-    stage('Trivy Image Scan') {
-      steps {
-        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '''
-            for app in be fe ai; do
-              docker save oliveconnect-${app}:${GIT_SHORT} -o reports/trivy/image-${app}.tar
-              docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e TRIVY_CACHE_DIR=/cache \
-                -v "${CI_CACHE}/trivy:/cache" -v "$PWD:/src" -w /src ${TRIVY_IMG} \
-                image --no-progress --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
-                --ignorefile security/trivy/.trivyignore --input reports/trivy/image-${app}.tar \
-                --format json --output reports/trivy/trivy-image-${app}.json
-              rm -f reports/trivy/image-${app}.tar
-            done
-          '''
+        stage('Images') {
+          stages {
+            stage('Docker Build') {
+              steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                  sh '''
+                    docker build -f oliveconnectBE/Dockerfile.hardened -t oliveconnect-be:${GIT_SHORT} oliveconnectBE
+                    docker build -t oliveconnect-fe:${GIT_SHORT} oliveconnectFE
+                    docker build -t oliveconnect-ai:${GIT_SHORT} oliveconnect-ai
+                  '''
+                }
+              }
+            }
+            stage('Trivy Image Scan') {
+              steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                  sh '''
+                    for app in be fe ai; do
+                      docker save oliveconnect-${app}:${GIT_SHORT} -o reports/trivy/image-${app}.tar
+                      docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e TRIVY_CACHE_DIR=/cache \
+                        -v "${CI_CACHE}/trivy:/cache" -v "$PWD:/src" -w /src ${TRIVY_IMG} \
+                        image --no-progress --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+                        --ignorefile security/trivy/.trivyignore --input reports/trivy/image-${app}.tar \
+                        --format json --output reports/trivy/trivy-image-${app}.json
+                      rm -f reports/trivy/image-${app}.tar
+                    done
+                  '''
+                }
+              }
+            }
+          }
         }
       }
     }
