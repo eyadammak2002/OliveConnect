@@ -36,6 +36,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -538,6 +539,27 @@ public class TourPlanningServiceImpl {
         }
 
         int toursCount() { return count[0]; }
+
+        // Un record compare les tableaux par référence : on compare leur contenu (SonarQube S6218).
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof DayOccupancy that
+                    && Arrays.equals(count, that.count)
+                    && resourceIds.equals(that.resourceIds)
+                    && teamLeaderIds.equals(that.teamLeaderIds)
+                    && pressoirLoadKg.equals(that.pressoirLoadKg);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(Arrays.hashCode(count), resourceIds, teamLeaderIds, pressoirLoadKg);
+        }
+
+        @Override
+        public String toString() {
+            return "DayOccupancy[count=" + Arrays.toString(count) + ", resourceIds=" + resourceIds
+                    + ", teamLeaderIds=" + teamLeaderIds + ", pressoirLoadKg=" + pressoirLoadKg + "]";
+        }
 
         void add(TourAll tour) {
             count[0]++;
