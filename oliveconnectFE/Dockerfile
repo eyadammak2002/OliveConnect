@@ -8,7 +8,7 @@ RUN npx ng build --configuration production
 
 # --- Run (Nginx sans privilèges, port 8080) ---
 # Utilisé pour Kubernetes / tests locaux. Le déploiement Vercel actuel n'utilise PAS ce fichier.
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 # Correctifs de sécurité des paquets Alpine publiés depuis la construction de l'image de base.
 USER root
 RUN apk upgrade --no-cache
