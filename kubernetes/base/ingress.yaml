@@ -1,0 +1,31 @@
+# Deux noms de domaine, comme en production actuelle (site et API séparés). Les noms réels sont fixés par chaque overlay.
+# Nécessite un contrôleur Ingress NGINX dans le cluster (non installé par ces manifestes).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: oliveconnect
+  annotations:
+    # Photos de diagnostic : 5 Mo + marge (spring.servlet.multipart.max-request-size=6MB).
+    nginx.ingress.kubernetes.io/proxy-body-size: "6m"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: app.oliveconnect.invalid
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: oliveconnect-fe
+                port: { name: http }
+    - host: api.oliveconnect.invalid
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: oliveconnect-be
+                port: { name: http }
+  # TLS : à activer dans l'overlay une fois un certificat disponible (cert-manager ou secret existant).

@@ -1,0 +1,113 @@
+# Backend Spring Boot (oliveconnectBE). Image : Dockerfile.hardened (utilisateur 10001, port 8080).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: oliveconnect-be
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oliveconnect-be
+  labels:
+    app.kubernetes.io/name: oliveconnect-be
+    app.kubernetes.io/component: backend
+spec:
+  # Tant que les fichiers (photos, pièces d'inscription) sont écrits dans ./.data du conteneur,
+  # le backend doit rester à UNE réplique : voir kubernetes/README.md (stockage persistant à prévoir).
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: oliveconnect-be
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: oliveconnect-be
+        app.kubernetes.io/component: backend
+    spec:
+      serviceAccountName: oliveconnect-be
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: oliveconnect-be
+          image: oliveconnect-be
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: oliveconnect-be-config
+          env:
+            # Secrets : créés hors du dépôt (voir kubernetes/README.md). Jamais de valeur ici.
+            - name: ASTRA_DB_TOKEN
+              valueFrom: { secretKeyRef: { name: oliveconnect-be-secrets, key: ASTRA_DB_TOKEN } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: oliveconnect-be-secrets, key: JWT_SECRET } }
+            - name: MAIL_USERNAME
+              valueFrom: { secretKeyRef: { name: oliveconnect-be-secrets, key: MAIL_USERNAME } }
+            - name: MAIL_PASSWORD
+              valueFrom: { secretKeyRef: { name: oliveconnect-be-secrets, key: MAIL_PASSWORD } }
+            - name: METRICS_USER
+              valueFrom: { secretKeyRef: { name: oliveconnect-be-secrets, key: METRICS_USER } }
+            - name: METRICS_PASSWORD
+              valueFrom: { secretKeyRef: { name: oliveconnect-be-secrets, key: METRICS_PASSWORD } }
+            - name: ROBOFLOW_API_KEY
+              valueFrom: { secretKeyRef: { name: oliveconnect-be-secrets, key: ROBOFLOW_API_KEY, optional: true } }
+            # L'image fixe -Xmx300m (offre Render 512 Mo) ; ici la JVM suit la limite mémoire du conteneur.
+            - name: JAVA_OPTS
+              value: "-XX:MaxRAMPercentage=65.0 -Xss512k -XX:MaxMetaspaceSize=128m -XX:+UseSerialGC"
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 768Mi }
+          # /actuator/health est public ; le démarrage Spring + Astra DB peut dépasser 60 s.
+          startupProbe:
+            httpGet: { path: /actuator/health, port: http }
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /actuator/health, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: data, mountPath: /app/.data }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        # Éphémère : les fichiers sont perdus à chaque redémarrage (comme sur l'offre gratuite Render).
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: oliveconnect-be
+  labels:
+    app.kubernetes.io/name: oliveconnect-be
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: oliveconnect-be
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

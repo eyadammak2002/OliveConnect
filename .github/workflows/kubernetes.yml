@@ -1,0 +1,127 @@
+name: Kubernetes (validation et cluster éphémère)
+
+# Valide les manifestes Kustomize, puis les déploie dans un cluster kind éphémère sur le runner GitHub (0 $).
+# Ne déploie rien ailleurs, ne touche ni Render ni Vercel.
+on:
+  pull_request:
+    paths: ['kubernetes/**', '.github/workflows/kubernetes.yml']
+  push:
+    branches: [main]
+    paths: ['kubernetes/**', '.github/workflows/kubernetes.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kubernetes-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TRIVY_IMG: aquasec/trivy:0.77.0
+  KUBECONFORM_IMG: ghcr.io/yannh/kubeconform:v0.6.7
+
+jobs:
+  validate:
+    name: Validation des manifestes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire les trois overlays
+        run: |
+          mkdir -p rendered
+          for env in dev staging prod; do
+            kubectl kustomize "kubernetes/overlays/$env" > "rendered/$env.yaml"
+            echo "$env : $(grep -c '^kind:' rendered/$env.yaml) ressources"
+          done
+
+      - name: Valider contre le schéma Kubernetes (kubeconform)
+        run: |
+          for env in dev staging prod; do
+            docker run --rm -i "$KUBECONFORM_IMG" -strict -summary -ignore-missing-schemas - < "rendered/$env.yaml"
+          done
+
+      - name: Mauvaises configurations (Trivy config, HIGH et CRITICAL)
+        run: |
+          docker run --rm -v "$PWD/rendered:/src:ro" "$TRIVY_IMG" config \
+            --severity HIGH,CRITICAL --exit-code 1 /src
+
+  kind:
+    name: Déploiement dans un cluster kind éphémère
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire les trois images (étiquette « dev », sans registre)
+        run: |
+          docker build -f oliveconnectBE/Dockerfile.hardened -t oliveconnect-be:dev oliveconnectBE
+          docker build -t oliveconnect-fe:dev oliveconnectFE
+          docker build -t oliveconnect-ai:dev oliveconnect-ai
+
+      - name: Créer le cluster kind
+        run: |
+          kind version
+          kind create cluster --name oliveconnect --wait 120s
+
+      - name: Charger les images dans le cluster
+        run: |
+          for app in be fe ai; do kind load docker-image "oliveconnect-$app:dev" --name oliveconnect; done
+
+      - name: Préparer l'overlay dev (images locales)
+        run: sed -i 's#registry.invalid/##' kubernetes/overlays/dev/kustomization.yaml
+
+      - name: Namespace et secrets factices (valeurs aléatoires, jamais réelles)
+        run: |
+          kubectl apply -f kubernetes/overlays/dev/namespace.yaml
+          rnd() { openssl rand -hex 16; }
+          kubectl -n oliveconnect-dev create secret generic oliveconnect-be-secrets \
+            --from-literal=ASTRA_DB_TOKEN="$(rnd)" --from-literal=JWT_SECRET="$(rnd)$(rnd)" \
+            --from-literal=MAIL_USERNAME=ci --from-literal=MAIL_PASSWORD="$(rnd)" \
+            --from-literal=METRICS_USER=ci --from-literal=METRICS_PASSWORD="$(rnd)"
+          kubectl -n oliveconnect-dev create secret generic oliveconnect-ai-secrets \
+            --from-literal=ROBOFLOW_API_KEY="$(rnd)"
+
+      - name: Appliquer l'overlay dev
+        run: kubectl apply -k kubernetes/overlays/dev
+
+      - name: Le frontend doit devenir prêt
+        run: kubectl -n oliveconnect-dev rollout status deployment/oliveconnect-fe --timeout=180s
+
+      - name: Les conteneurs du backend et de l'IA doivent démarrer
+        # Pas « prêts » : il leur faut une vraie base Astra DB / clé Roboflow. On vérifie qu'ils démarrent, sans
+        # erreur de configuration, de droits (Pod Security restricted), de volume ou d'image.
+        run: |
+          fail=0
+          for app in oliveconnect-be oliveconnect-ai; do
+            ok=""
+            for i in $(seq 1 48); do
+              pod="$(kubectl -n oliveconnect-dev get pod -l app.kubernetes.io/name=$app -o json)"
+              started="$(echo "$pod" | jq -r '[.items[0].status.containerStatuses[0] // empty | (.state.running // .state.terminated // .lastState.terminated // empty)] | length')"
+              reason="$(echo "$pod" | jq -r '.items[0].status.containerStatuses[0].state.waiting.reason // ""')"
+              case "$reason" in
+                CreateContainerConfigError|CreateContainerError|ImagePullBackOff|ErrImagePull|InvalidImageName)
+                  echo "$app : ERREUR $reason"; fail=1; break ;;
+              esac
+              if [ "$started" = "1" ]; then ok=1; echo "$app : conteneur démarré"; break; fi
+              sleep 5
+            done
+            [ -n "$ok" ] || { echo "$app : le conteneur n'a pas démarré"; fail=1; }
+          done
+          exit $fail
+
+      - name: Diagnostic en cas d'échec
+        if: failure()
+        run: |
+          kubectl -n oliveconnect-dev get pods -o wide || true
+          kubectl -n oliveconnect-dev describe pods || true
+          for app in oliveconnect-be oliveconnect-ai oliveconnect-fe; do
+            echo "=== journaux $app ==="; kubectl -n oliveconnect-dev logs -l app.kubernetes.io/name=$app --tail=60 --all-containers || true
+          done
+
+      - name: Détruire le cluster
+        if: always()
+        run: kind delete cluster --name oliveconnect || true
