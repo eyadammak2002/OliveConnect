@@ -44,8 +44,10 @@ Aucun secret n'est à créer : les mots de passe Jenkins/SonarQube sont génér�
 | 11 | Trivy Image Scan | Vulnérabilités des 3 images | via le gate de sécurité |
 | 12 | Security Quality Gate | `security/quality_gate.py` agrège Trivy + Semgrep | oui (mode `enforce`) |
 | 13–14 | Push to ACR, Deploy to AKS | **Désactivés** (aucun Azure créé), réservés à `main` | — |
-| 15 | OWASP ZAP Scan | Passif uniquement (`zap-baseline.py`), paramètre `RUN_ZAP`, sur des URL autorisées | non testé |
+| 15 | OWASP ZAP Scan | Passif uniquement (`zap-baseline.py`), paramètre `RUN_ZAP` (désactivé par défaut), sur des URL autorisées | non ; **exécuté pour de vrai le 2026-12-06** (voir SECURITY.md §6) |
 | 16 | Publish Reports | Rapports HTML, JUnit, archivage | — |
+
+**Exécution en deux phases parallèles** (depuis la PR #51) : phase 1 = Backend, Frontend, IA, Semgrep, Trivy secrets ; phase 2 = SonarQube (analyse puis Quality Gate), Trivy fichiers, construction des images puis Trivy images. Mesure réelle : partie Jenkins **7 min 10 s** contre 6 min 44 s en séquentiel — **pas plus rapide**, car le serveur gratuit n'a que 2 processeurs. La structure est conservée (les dépendances sont explicites) ; un gain réel viendrait plutôt de la préparation avant Jenkins (libération d'espace ≈ 2 min, démarrage de SonarQube puis Jenkins ≈ 1 min 45 s).
 
 Paramètres : `GIT_REF`, `BRANCH_NAME_OVERRIDE`, `SECURITY_GATE_MODE` (`enforce`/`report`), `SONAR_GATE_MODE`, `RUN_ZAP`, `ZAP_TARGETS`, `PUSH_TO_ACR`, `DEPLOY_TO_AKS`.
 

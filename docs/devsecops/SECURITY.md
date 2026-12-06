@@ -53,5 +53,7 @@ Le pipeline ne déploie ni sur Render ni sur Vercel. Pour ne pas les casser : le
 
 - 4 bugs SonarQube (fiabilité C) et couverture globale de 43 %.
 - Le frontend appelle directement l'API Render, sans passer par la gateway (voir `AUDIT.md`).
-- ZAP (analyse passive) est implémenté mais n'a pas été exécuté.
+- **En-têtes de sécurité du frontend absents** (constat ZAP réel du 2026-12-06 sur `https://olive-connect.vercel.app`, aucune alerte de risque élevé) : `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Permissions-Policy`, COOP/COEP absents ; CORS `*` sur les fichiers statiques (réglage Vercel par défaut). Seul `Strict-Transport-Security` est présent. Correction possible dans `oliveconnectFE/vercel.json` (redéploie la production : accord préalable). La CSP doit d'abord être testée en mode « rapport seulement ».
+- Scan ZAP de l'API Render peu parlant : l'API répond 401 sans connexion, le scan passif n'en voit que peu (1 remarque d'information).
+- Une première exécution de ZAP visait l'URL de déploiement Vercel protégée par SSO (redirection vers la page de connexion) : résultat écarté, cible corrigée vers l'URL publique.
 - Azure (ACR, AKS, Key Vault) et Kubernetes : non créés ; aucune ressource payante sans accord explicite.
