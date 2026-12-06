@@ -43,7 +43,7 @@ jobs:
           choiceParam('SECURITY_GATE_MODE', ['enforce', 'report'], '')
           choiceParam('SONAR_GATE_MODE', ['enforce', 'report'], '')
           booleanParam('RUN_ZAP', false, '')
-          stringParam('ZAP_TARGETS', 'https://olive-connect-m0epvxzcz-ing-f21a.vercel.app,https://oliveconnect-api.onrender.com', '')
+          stringParam('ZAP_TARGETS', 'https://olive-connect.vercel.app,https://oliveconnect-api.onrender.com', '')
           booleanParam('PUSH_TO_ACR', false, '')
           booleanParam('DEPLOY_TO_AKS', false, '')
         }
