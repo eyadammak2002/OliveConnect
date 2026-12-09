@@ -11,9 +11,13 @@ RUN mvn -q -B -DskipTests package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
+# Inclut la mise a jour des paquets glibc (CVE-2026-136270, corrige en 2.43-2ubuntu2.8).
 # Utilisateur non-root (UID/GID fixes, utiles pour Kubernetes runAsUser/fsGroup).
 # /app lui appartient : l'application écrit ses fichiers dans ./.data (photos, pièces d'inscription).
-RUN groupadd --system --gid 10001 app \
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends --only-upgrade libc-bin libc-gconv-modules-extra libc6 locales \
+ && rm -rf /var/lib/apt/lists/* \
+ && groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app \
  && mkdir -p /app/.data \
  && chown -R app:app /app
